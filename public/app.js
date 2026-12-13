@@ -467,7 +467,7 @@ function drawRoe() {
     <div><h3>Weapon skill books</h3><ul><li>200 ${SPK()} each. A book raises that weapon skill when it has fallen behind your level</li><li>Your skill also rises as you hit, so buy one only if your weapon skill is behind</li></ul></div>
   </div>
   <div class="gear">${books.map(([id, sk]) => `<div class="gi${MAINSK[gJob].includes(sk) ? '' : ' up'}" data-item="${id}" tabindex="0">${icon(id, '')}<b>${I(id)}</b><span class="meta">${L2(SKILLS[sk])} · 200 ${SPK()}${MAINSK[gJob].includes(sk) ? ` <span class="tag h">${JB(JOBS[gJob])}</span>` : ''}</span><span class="src">Isakoth, ${ZN(235)}</span></div>`).join('')}</div>
-  <p class="cnt">Books for your job's main weapons are marked; the job comes from the ${TL('gear')} tab. You can earn up to 100,000 ${SPK()} a week.</p>`;
+  <p class="cnt">Books for your job's main weapons are marked; the job comes from the ${TL('gear')} tab. You can spend up to 100,000 ${SPK()} a week; the limit resets on Sunday at 3 pm UK time (midnight in Japan).</p>`;
 }
 
 /* login campaign (December 2026, campaign 162) */
@@ -759,6 +759,29 @@ for (const r of D.recipes) if (!CRAFT.has(r.r) || CRAFT.get(r.r).lv > r.lv) CRAF
 let gJob = +(store('ffxi-trial:job:v1') ?? 5), gSlot = 'wpn', gSrc = 'all', gWt = 'main';
 const MAINSK = [[6, 5], [1], [11], [12], [3, 2], [2], [3], [7, 4], [5], [2], [25, 26]];
 if (!(gJob >= 0 && gJob < 11)) gJob = 5;
+// gil a shop pays for an item (0: won't buy it), from desc.js
+const sellOf = id => (window.DESC && window.DESC[id] && window.DESC[id][3]) || 0;
+function drawSparksGear() {
+  const bit = 1 << gJob, lo = Math.max(1, level - 9), hi = Math.min(75, level + 5);
+  const typeOf = d => d.sk ? L2(SKILLS[d.sk]) : esc((SLOTS.find(s => s[0] !== 'wpn' && d.slot & s[3]) || ['', 'Other', 'その他'])[lang === 'ja' ? 2 : 1]);
+  const rows = D.sparks.filter(([id]) => { const d = D.items[id]; return d && d.lv >= lo && d.lv <= hi && d.jobs & bit })
+    .sort((a, b) => D.items[b[0]].lv - D.items[a[0]].lv || a[1] - b[1]);
+  const ratio = D.sparks.filter(([id, c]) => sellOf(id)).map(([id, c]) => sellOf(id) / c);
+  const avg = ratio.reduce((t, r) => t + r, 0) / ratio.length;
+  $('sparksGear').innerHTML = `<h3 style="margin-top:38px">Gear from ${ROE()}: earn ${SPK()}, buy at Isakoth, sell it on</h3>
+  <p class="sub">${ROE()} objectives pay ${SPK()}. Isakoth in Bastok Markets (E-11) trades them for ${n(D.sparks.length)} pieces of gear, from 50 ${SPK()} for level 1 pieces. When you outgrow a piece, a shop pays about ${Math.round(avg)} gil for each ${lang === 'ja' ? SPK() : 'Spark'} it cost.</p>
+  <ol class="steps">
+    <li><h3>1. Start</h3>Talk to Isakoth, then take and finish the objective "First Step Forward" (Tutorial, Basics): 100 ${SPK()} and 300 EXP, and the rest of the list opens.</li>
+    <li><h3>2. Earn</h3>Keep objectives active while you level (see the ${TL('roe')} tab). "Gain Experience Points" is the big one: 300 ${SPK()} and 1,500 EXP for every 5,000 EXP. It comes up on Sundays, Mondays and Wednesdays for 4 hours each time.</li>
+    <li><h3>3. Buy</h3>Talk to Isakoth and choose the menu for your level: Lv.1–9, 10–19, 20–29, 30–39, 40–50, 51–70 or 71–98. You can spend up to 100,000 ${SPK()} a week; the limit resets on Sunday at 3 pm UK time.</li>
+    <li><h3>4. Wear it</h3>From its level, if your job is listed on it. The table below lists only what your job can wear.</li>
+    <li><h3>5. Sell it</h3>Sell what you outgrow to any shop. The trial lets you hold only 100,000 gil, so spend gil before you sell more.</li>
+  </ol>
+  <h3 style="margin-top:30px">${SPK()} gear for ${JB(JOBS[gJob])}, levels ${lo} to ${hi}</h3>
+  <div class="tbl"><table class="stack"><thead><tr><th>Item</th><th>Lv</th><th>Type</th><th>${SPK()}</th><th>A shop pays</th></tr></thead><tbody>
+    ${rows.slice(0, 60).map(([id, c]) => { const d = D.items[id]; return `<tr><td data-l="Item">${itemChip(id)}${d.lv > level ? ' <span class="tag h">soon</span>' : ''}</td><td data-l="Lv">${d.lv}</td><td data-l="Type">${typeOf(d)}${d.dmg ? ` · DMG ${d.dmg}` : ''}</td><td data-l="${SPK()}">${n(c)}</td><td data-l="Shop">${sellOf(id) ? `${n(sellOf(id))} gil` : "won't buy"}</td></tr>` }).join('') || `<tr><td colspan="5">Nothing for this job between these levels.</td></tr>`}</tbody></table></div>
+  <p class="cnt">${rows.length} pieces${rows.length > 60 ? ', first 60 shown' : ''}, highest level first, from ten levels below yours to five above. Job and level come from My character. Prices and shop values are from the game's data; hover over an item for its stats.</p>`;
+}
 function drawGear() {
   $('gJob').innerHTML = JOBS.map((j, i) => `<option value="${i}"${i === gJob ? ' selected' : ''}>${JBP(j)}</option>`).join('');
   $('gSlot').innerHTML = SLOTS.map(s => `<option value="${s[0]}"${s[0] === gSlot ? ' selected' : ''}>${esc(lang === 'ja' ? s[2] : s[1])}</option>`).join('');
@@ -773,7 +796,7 @@ function drawGear() {
     if (gSlot === 'wpn' && gWt !== 'all' && !(gWt === 'main' ? d.sk && MAINSK[gJob].includes(d.sk) : d.sk == gWt)) continue;
     const src = [];
     if (d.buy && SHOPPED.has(+id)) src.push(['shop', 'Shop', `${esc(d.buy[1])}, ${ZN(d.buy[2])} · ${n(d.buy[0])} gil`]);
-    if (SPARKS.has(+id)) src.push(['sparks', SPK(), `Isakoth · ${n(SPARKS.get(+id))}`]);
+    if (SPARKS.has(+id)) src.push(['sparks', SPK(), `Isakoth · ${n(SPARKS.get(+id))}${sellOf(id) ? ` · sells for ${n(sellOf(id))} gil` : ''}`]);
     if (CRAFT.has(+id)) { const r = CRAFT.get(+id); src.push(['craft', lang === 'ja' ? '合成' : 'Craft', `${L2(CRAFTS[r.c])} ${r.lv}`]) }
     const use = gSrc === 'all' ? src : src.filter(s => s[0] === gSrc);
     if (use.length) rows.push([d, id, use]);
@@ -781,6 +804,7 @@ function drawGear() {
   rows.sort((a, b) => b[0].lv - a[0].lv || a[0].en.localeCompare(b[0].en));
   $('gearList').innerHTML = rows.slice(0, 90).map(([d, id, src]) => `<div class="gi${d.lv > level ? ' up' : ''}" data-item="${id}" tabindex="0">${icon(id, '')}<b>${I(id)}</b><span class="meta">Lv ${d.lv}${d.sk ? ` · ${L2(SKILLS[d.sk])} · DMG ${d.dmg} · Delay ${d.delay}` : ''}${d.lv > level ? ' <span class="tag h">soon</span>' : ''}</span><span class="src">${src.map(s => `<span class="tag">${s[1]}</span>${s[2]}`).join('<br>')}</span></div>`).join('') || '<p class="sub">Nothing for this job and type near this level. Try another type or source.</p>';
   $('gearCnt').textContent = `${rows.length} items from level ${Math.max(1, level - 12)} to ${Math.min(75, level + 5)}${rows.length > 90 ? ', highest 90 shown' : ''}. Dashed cards are for the next few levels.`;
+  drawSparksGear();
   $('equipHow').innerHTML = `
     <div><h3>Change equipment</h3><ul><li>Main menu, ${TE('term:Equipment', 'Equipment')}: pick a slot, then the item</li><li>Or type <code>/equip main "${IP(16465)}"</code>. Slots: main, sub, range, ammo, head, body, hands, legs, feet, neck, waist, ear1, ear2, ring1, ring2, back</li><li>You can wear an item from its level, if your job is listed on it</li></ul></div>
     <div><h3>Swap sets with one key</h3><ul><li>Put several <code>/equip</code> lines in one macro, for example your weapon and armour for fighting</li><li>Keep a second macro for resting gear, so you swap back with one key</li></ul></div>
@@ -863,6 +887,7 @@ function itemTip(id) {
   const src = [];
   if (d.buy && SHOPPED.has(+id)) src.push(`Shop: ${esc(d.buy[1])}, ${ZN(d.buy[2])} · ${n(d.buy[0])} gil`);
   if (SPARKS.has(+id)) src.push(`Isakoth, Bastok Markets (E-11) · ${n(SPARKS.get(+id))} ${SPK()}`);
+  if (DESC[id]) src.push(DESC[id][3] ? `A shop pays ${n(DESC[id][3])} gil for it` : "Shops won't buy it");
   const meta = `${fl & 1 ? '<span class="tag">Rare</span>' : ''}${fl & 2 ? '<span class="tag">Ex</span>' : ''}${d.lv ? `Lv ${d.lv}${jobs ? ' · ' + jobs : ''}` : ''}`;
   return `<b>${esc(main)}</b>${other && other !== main ? `<span class="o">${esc(other)}</span>` : ''}${meta ? `<p class="m">${meta}</p>` : ''}${d1 ? `<p>${esc(d1)}</p>` : ''}${d2 ? `<p class="m">${esc(d2)}</p>` : ''}${src.length ? `<p class="m">${src.join('<br>')}</p>` : ''}`;
 }
