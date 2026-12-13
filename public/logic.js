@@ -19,6 +19,17 @@
     return {info: !from, done: !!from && level > to, need: level >= from};
   }
 
+  // EXP rings you can own on the trial; you can own only one of the three bands
+  const RING_KEYS = ['echad', 'caliber', 'empress', 'chariot', 'emperor'], BANDS = ['empress', 'chariot', 'emperor'];
+
+  // The rings you own after ticking (on) or unticking one: ticking a band drops the other two. Unknown keys change nothing.
+  function setRing(rings, key, on) {
+    if (!RING_KEYS.includes(key)) return RING_KEYS.filter(k => rings.includes(k));
+    const keep = rings.filter(r => r !== key && !(on && BANDS.includes(key) && BANDS.includes(r)));
+    if (on) keep.push(key);
+    return RING_KEYS.filter(k => keep.includes(k));
+  }
+
   const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
   const strings = a => Array.isArray(a) ? [...new Set(a.filter(x => typeof x === 'string'))] : [];
 
@@ -32,12 +43,13 @@
       subLv: clamp(Math.round(+m.subLv) || 0, 0, 75),
       rank: clamp(Math.round(+m.rank) || 1, 1, 10),
       trusts: strings(m.trusts),
+      rings: strings(m.rings).reduce((rs, r) => setRing(rs, r, true), []),
       done: strings(m.done),
       all: m.all === true
     };
   }
 
-  const api = {stepStates, levelRow, parseMe};
+  const api = {stepStates, levelRow, parseMe, setRing, RING_KEYS};
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.Logic = api;
 })(typeof window !== 'undefined' ? window : globalThis);

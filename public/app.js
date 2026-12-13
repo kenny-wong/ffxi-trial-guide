@@ -86,6 +86,9 @@ function drawMe() {
     <h3 style="margin-top:22px">${lang === 'ja' ? 'フェイス' : 'Trusts'} you have: ${ME.trusts.length} of ${total}</h3>
     <p class="meta" style="margin-top:6px">The normal way</p><div class="tchips">${TRUSTS.map(t => chip(t[0])).join('')}</div>
     <p class="meta" style="margin-top:12px">Login ciphers</p><div class="tchips">${CIPHERS.map(c => chip(c[0])).join('')}</div>
+    <h3 style="margin-top:22px">EXP rings you have</h3>
+    <div class="mef">${RINGS.map(([k, nm]) => ringBox(k, ringName(nm))).join('')}</div>
+    <p class="meta" style="margin-top:6px">You can own only one of the three bands: ticking one clears the others.</p>
     <div class="mef" style="margin-top:20px">
       <label class="tg"><input type="checkbox" id="meAll"${ME.all ? ' checked' : ''}>Open every step, not only the current ones</label>
       <button type="button" class="btn" id="meReset">Clear my progress</button>
@@ -110,11 +113,12 @@ $('me').addEventListener('click', e => {
   if (e.target.id === 'meClose') { $('me').hidden = true; drawMe(); $('meBtn').focus() }
   if (e.target.id === 'meReset') {
     if (!resetArmed) { resetArmed = true; e.target.textContent = 'Click again to clear'; return }
-    resetArmed = false; Object.assign(ME, {sub: -1, subLv: 0, rank: 1, trusts: [], done: [], all: false}); OPEN.clear(); saveMe(); set(1);
+    resetArmed = false; Object.assign(ME, {sub: -1, subLv: 0, rank: 1, trusts: [], rings: [], done: [], all: false}); OPEN.clear(); saveMe(); set(1);
   }
 });
 document.addEventListener('click', e => { const b = e.target.closest('[data-trust]'); if (!b) return; setList(ME.trusts, [b.dataset.trust], !hasT(b.dataset.trust)); saveMe(); all() });
 document.addEventListener('change', e => { const c = e.target.closest && e.target.closest('input[data-step]'); if (c) markStep(c.dataset.step, c.checked) });
+document.addEventListener('change', e => { const r = e.target.closest && e.target.closest('input[data-ring]'); if (!r) return; ME.rings = Logic.setRing(ME.rings, r.dataset.ring, r.checked); saveMe(); all() });
 document.addEventListener('toggle', e => { const d = e.target; if (!d.matches || !d.matches('details[data-id]')) return;
   const def = d.dataset.def === '1'; if (d.open === def) OPEN.delete(d.dataset.id); else OPEN.set(d.dataset.id, d.open) }, true);
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('me').hidden) { $('me').hidden = true; drawMe(); $('meBtn').focus() } });
@@ -221,7 +225,7 @@ function drawPlan() {
   $('setup').innerHTML = stepList([
     {id: 'set:roe', label: ROE(), body: roeBody, done: isDone('set:roe') || isDone('tut:4'), check: true},
     {id: 'set:tut', label: 'Signet and tutorial', body: `Talk to Gulldago in Bastok Markets (D-11) and do his ten tutorial quests as you go (below). The fifth gives a free ${itemChip(15762)}, the seventh ${itemChip(28540)}, and the tenth, once you have a support job, ${itemChip(27556)}. See EXP rings in the ${TL('fast')} tab.`,
-      done: isDone('tut:10'), check: true, mark: on => setList(ME.done, ['tut:10'], on)},
+      done: isDone('tut:10'), check: true, mark: on => { setList(ME.done, ['tut:10'], on); if (on) ME.rings = Logic.setRing(ME.rings, 'echad', true) }},
     {id: 'set:trust', label: `${TRUST()} at level 5`, body: `Talk to Clarion Star in Port Bastok (K-7), then ${SP('Naji')} in Metalworks (J-8). Call ${SP('Naji')} once in Gustaberg and go back to him. See the ${TL('trust')} tab.`,
       done: hasT('Naji'), need: level >= 5, check: true, mark: on => setList(ME.trusts, ['Naji'], on)},
     {id: 'set:three', label: 'Build your three', body: `${ROE()} tutorials give ciphers for ${ROE5.map(SP).join(', ')}. Trade them to Clarion Star.`,
@@ -240,7 +244,8 @@ function drawPlan() {
     ['Survival Guides', `Examine the guides in Bastok Mines (I-9) and North Gustaberg (D-10), then take the free Outpost teleport home.`],
     ['Level 18', `Reach level 18. Reward: a Copper A.M.A.N. Voucher, which the trial can't use.`, level >= 18],
     ['A support job', `Unlock one with ${Q('Elder Memories')} or Rhapsodies mission 1-4. Reward: 12 Chocopasses and ${itemChip(27556)}.`, subOn]];
-  $('tutorial').innerHTML = stepList(tut.map(([h, t, need], k) => ({id: `tut:${k + 1}`, label: `${k + 1}<small>${h}</small>`, body: t, done: isDone(`tut:${k + 1}`), need, check: true})), true);
+  $('tutorial').innerHTML = stepList(tut.map(([h, t, need], k) => ({id: `tut:${k + 1}`, label: `${k + 1}<small>${h}</small>`, body: t, done: isDone(`tut:${k + 1}`), need, check: true,
+    mark: k === 9 ? on => { setList(ME.done, ['tut:10'], on); if (on) ME.rings = Logic.setRing(ME.rings, 'echad', true) } : undefined})), true);
   $('missionNote').innerHTML = `The 60 → 65 quest needs Rank 4 and Bastok Mission 4-1 (${TE('mission0:Magicite', 'Magicite')}) started. This is the easiest place to get stuck, so do missions as you level. Rank 3 also unlocks the ${TRUST()} ${SP('Ayame')}.${level >= 45 && ME.rank < 4 ? ` <b>You are Rank ${ME.rank}: reach Rank 4 and start Mission 4-1 before level 56.</b>` : ''}`;
   $('quests').innerHTML = stepList(quests().map(([a, b, s, t, d, mons]) => ({id: `cap:${a}`, label: `${a} → ${b}<small>from level ${s}</small>`,
     body: `<h3>${Q(t)}</h3>${mons.length ? `<div class="mons">${mons.map(([f, nm]) => `<span class="mon"><span class="pic">${famPic(f, nm)}</span>${esc(nm)}</span>`).join('')}</div>` : ''}<p>${d}</p>`,
@@ -620,12 +625,25 @@ function drawTrust() {
 
 /* faster fights */
 // EXP rings on BG Wiki (13 December 2026): [name, bonus, cap, uses, reuse, how to get]
+// [key, item id or name, bonus, cap, uses, reuse, how to get]
 const RINGS = [
-  [() => itemChip(27556), '+150%', '30,000', 'No limit', '2 hours', () => `Tenth tutorial quest: unlock a support job (level 18), then talk to Gulldago in Bastok Markets (D-11)`],
-  [() => itemChip(26164), '+150%', '30,000', '3, never recharged', '15 minutes', () => `500 points in December's login campaign, at the Greeter Moogle in Port Bastok (J-13)`],
-  [() => itemChip(15762), '+50%', '15,000', '7; recharge for 100 Conquest Points each', '15 minutes', () => `Free with the fifth tutorial quest's voucher, or 1,000 Conquest Points. That quest has you click an auction house counter, which the trial may not allow: if it fails, buy the band. From Rabid Wolf, I.M. in Bastok Markets (E-11), Flying Axe, I.M. in Port Bastok (L-7) or Crying Wind, I.M. in Bastok Mines (H-10)`],
-  [() => 'Chariot Band', '+75%', '10,000', '7; recharge for 100 Conquest Points each', '15 minutes', () => 'The voucher instead, or 500 Conquest Points, from the same three'],
-  [() => 'Emperor Band', '+50%', '30,000', '3; recharge for 200 Conquest Points each', '15 minutes', () => 'The voucher instead, or 2,000 Conquest Points']];
+  ['echad', 27556, '+150%', '30,000', 'No limit', '2 hours', () => `Tenth tutorial quest: unlock a support job (level 18), then talk to Gulldago in Bastok Markets (D-11)`],
+  ['caliber', 26164, '+150%', '30,000', '3, never recharged', '15 minutes', () => `500 points in December's login campaign, at the Greeter Moogle in Port Bastok (J-13)`],
+  ['empress', 15762, '+50%', '15,000', '7; recharge for 100 Conquest Points each', '15 minutes', () => `Free with the fifth tutorial quest's voucher, or 1,000 Conquest Points. That quest has you click an auction house counter, which the trial may not allow: if it fails, buy the band. From Rabid Wolf, I.M. in Bastok Markets (E-11), Flying Axe, I.M. in Port Bastok (L-7) or Crying Wind, I.M. in Bastok Mines (H-10)`],
+  ['chariot', 'Chariot Band', '+75%', '10,000', '7; recharge for 100 Conquest Points each', '15 minutes', () => 'The voucher instead, or 500 Conquest Points, from the same three'],
+  ['emperor', 'Emperor Band', '+50%', '30,000', '3; recharge for 200 Conquest Points each', '15 minutes', () => 'The voucher instead, or 2,000 Conquest Points']];
+const ringName = (x, chip) => typeof x === 'number' ? (chip ? itemChip(x) : I(x)) : esc(x);
+const hasRing = k => ME.rings.includes(k);
+const ringBox = (k, label) => `<label class="tg"><input type="checkbox" data-ring="${k}"${hasRing(k) ? ' checked' : ''}>${label}</label>`;
+// what the rings you own mean for you, in a sentence
+function ringAdvice() {
+  if (!ME.rings.length) return 'Tick the rings you have, here or in My character, and this line says what to get next.';
+  const have = RINGS.filter(r => hasRing(r[0])).map(r => ringName(r[1])).join(', '), next = [];
+  if (!hasRing('echad')) next.push(`${I(27556)} from Gulldago's tenth tutorial quest, once you have a support job`);
+  if (!['empress', 'chariot', 'emperor'].some(hasRing)) next.push(`a band from Rabid Wolf, I.M. (Bastok Markets E-11): ${I(15762)} is the tutorial's pick`);
+  if (!hasRing('caliber')) next.push(`${I(26164)} for 500 login points, until 11 January 2027`);
+  return `You have ${have}.${next.length ? ` Still to get: ${next.join('; ')}.` : ' That is every ring the trial can get.'}`;
+}
 function drawFast() {
   $('fastPane').innerHTML = `<h2>How to kill faster and level sooner</h2>
   <p class="sub">EXP per hour comes from three things: killing each monster quickly, not waiting between monsters, and bonuses on every kill.</p>
@@ -639,8 +657,9 @@ function drawFast() {
   </div>
   <h3 style="margin-top:38px">EXP rings: they can't be used together</h3>
   <p class="sub">Using an EXP ring puts a bonus on you that adds to every kill, until it has paid its maximum or 12 hours have passed. You can have only one ring bonus at a time. Using a second ring replaces the first, and whatever the first had left is lost. So take turns: start the next ring only when the last one's bonus has run out.</p>
-  <div class="tbl"><table class="stack"><thead><tr><th>Ring</th><th>Bonus</th><th>Most per use</th><th>Uses</th><th>Wait between uses</th><th>How to get it on the trial</th></tr></thead><tbody>
-    ${RINGS.map(([nm, b, cap, uses, wait, get]) => `<tr><td data-l="Ring"><b>${nm()}</b></td><td data-l="Bonus">${b}</td><td data-l="Most">${cap} EXP</td><td data-l="Uses">${uses}</td><td data-l="Wait">${wait}</td><td data-l="How">${get()}</td></tr>`).join('')}</tbody></table></div>
+  <p class="sub" style="margin-top:10px"><b>${ringAdvice()}</b></p>
+  <div class="tbl"><table class="stack"><thead><tr><th>Have</th><th>Ring</th><th>Bonus</th><th>Most per use</th><th>Uses</th><th>Wait between uses</th><th>How to get it on the trial</th></tr></thead><tbody>
+    ${RINGS.map(([k, nm, b, cap, uses, wait, get]) => `<tr><td data-l="Have">${ringBox(k, '<span class="sr">Have</span>')}</td><td data-l="Ring"><b>${ringName(nm, true)}</b></td><td data-l="Bonus">${b}</td><td data-l="Most">${cap} EXP</td><td data-l="Uses">${uses}</td><td data-l="Wait">${wait}</td><td data-l="How">${get()}</td></tr>`).join('')}</tbody></table></div>
   <p class="cnt">You can own only one of the three bands. The tutorial recommends ${I(15762)}: it pays the most bonus EXP in total. Not on the trial: the Allied Ring (a Wings of the Goddess campaign), the Anniversary Ring (old events), Kupofried's Ring (a seasonal event) and the Resolution Ring (level 73 Alchemy).</p>
   <div class="tips">
     <div><h3>The order to use them</h3><ul><li>${I(27556)} first, every time it is ready: it is free and comes back every 2 hours</li><li>When its bonus has run out and it is still waiting, use the band</li><li>Save the ${I(26164)}'s three uses for 60–75, where 30,000 bonus EXP is a big part of a level</li><li>Before 18, when you have no ${I(27556)} yet, use the band</li></ul></div>
