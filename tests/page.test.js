@@ -1,0 +1,52 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+
+const pub = path.join(__dirname, '..', 'public');
+const read = f => fs.readFileSync(path.join(pub, f), 'utf8');
+const html = read('index.html');
+const app = read('app.js');
+
+// load the data files the way the page does, into a window of their own
+const win = {};
+vm.runInNewContext(read('data.js') + read('desc.js') + read('regimes.js'), { window: win });
+const D = win.D, DESC = win.DESC;
+
+test('the version on the page is the version in package.json', () => {
+  const { version } = require('../package.json');
+  assert.match(version, /^\d+\.\d+\.\d+$/);
+  assert.ok(html.includes(`id="ver">v${version}<`), `index.html should show v${version}`);
+});
+
+test('every tab has its pane, and every link to a tab names a real tab', () => {
+  const tabs = [...app.match(/const TABS = \[(.*)\];/)[1].matchAll(/\['(\w+)', '/g)].map(m => m[1]);
+  assert.ok(tabs.length >= 13);
+  for (const k of tabs) assert.ok(html.includes(`id="p-${k}"`), `pane p-${k}`);
+  for (const [, k] of app.matchAll(/TL\('(\w+)'\)/g)) assert.ok(tabs.includes(k), `TL('${k}')`);
+});
+
+test('the page loads only its own scripts, in order, and logic.js before app.js', () => {
+  const scripts = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map(m => m[1]);
+  assert.deepEqual(scripts, ['data.js', 'desc.js', 'regimes.js', 'logic.js', 'app.js']);
+  assert.ok(!/<script>/.test(html), 'no inline script (the Content-Security-Policy forbids it)');
+  for (const s of scripts) assert.ok(fs.existsSync(path.join(pub, s)), s);
+});
+
+test('every item has its description, and every item marked with an icon has its picture', () => {
+  const ids = Object.keys(D.items);
+  assert.ok(ids.length > 1000);
+  for (const id of ids) assert.ok(DESC[id], `description for ${id}`);
+  for (const [id, d] of Object.entries(D.items)) if (d.ic) assert.ok(fs.existsSync(path.join(pub, 'img', 'items', `${id}.png`)), `icon ${id}`);
+});
+
+test('the item chips the page names exist in the data', () => {
+  for (const [, id] of app.matchAll(/itemChip\((\d+)\)/g)) assert.ok(D.items[id], `item ${id}`);
+});
+
+test('the security headers forbid inline scripts', () => {
+  const headers = read('_headers');
+  assert.match(headers, /Content-Security-Policy: [^\n]*script-src 'self';/);
+  assert.match(headers, /X-Content-Type-Options: nosniff/);
+});

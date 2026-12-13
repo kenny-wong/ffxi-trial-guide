@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bastok trial to 75: a Final Fantasy XI free trial guide</title>
+<meta name="description" content="A solo plan for a Bastok character on the Final Fantasy XI free trial: levelling to 75 with Trusts, EXP rings, Records of Eminence, login points and a glossary in English and Japanese.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<nav class="top" aria-label="Guide sections"><div class="in">
+  <div class="tabs" role="tablist" id="tabs"></div>
+  <button class="lang" id="lang" type="button" aria-label="Switch names to Japanese">日本語</button>
+</div>
+<div class="mebar"><div class="in"><button class="mebtn" id="meBtn" type="button" aria-expanded="false" aria-controls="me"></button><span class="ver" id="ver">v0.1.0</span></div></div>
+<div class="me" id="me" hidden></div></nav>
+
+<main id="main">
+<section class="pane" id="p-plan" role="tabpanel">
+  <header class="hero band"><div class="in">
+    <h1>Level 50 is only 29% of the way to 75</h1>
+    <p class="sub">A solo plan for a Bastok character on the Final Fantasy XI free trial, using Trusts and base-game areas only. Level 75 takes 801,350 EXP in total.</p>
+    <p class="chartT" id="ct">EXP needed for each level, with the five level-cap quests marked</p>
+    <svg id="climb" role="img" aria-labelledby="ct"></svg>
+    <div class="lvl">
+      <label for="lv">My level<output id="lo" for="lv">1</output></label>
+      <input id="lv" type="range" min="1" max="75" value="1">
+    </div>
+    <dl class="now" aria-live="polite">
+      <div><dt>Level here</dt><dd id="nCamp"></dd></div>
+      <div><dt>Next level-cap quest</dt><dd id="nQuest"></dd></div>
+      <div><dt>EXP left to 75</dt><dd id="nExp"></dd></div>
+    </dl>
+  </div></header>
+  <section class="band"><div class="in two">
+    <div>
+      <h2>The last five levels take 24% of all the EXP</h2>
+      <p class="sub">Going from 70 to 75 takes 190,000 EXP. Going from 1 to 50 takes 235,550. From 50 up, use the Echad Ring whenever it is ready and keep repeating training regimes.</p>
+    </div>
+    <div><p style="font-weight:600;margin-bottom:12px">EXP needed between level caps</p><ul class="bars" id="bars"></ul></div>
+  </div></section>
+  <section class="band plane"><div class="in">
+    <h2>Set up in Bastok before you grind</h2>
+    <p class="sub" id="jobPick"></p>
+    <div id="setup"></div>
+  </div></section>
+  <section class="band"><div class="in">
+    <h2>Gulldago's ten tutorial quests</h2>
+    <p class="sub">Talk to Gulldago in Bastok Markets (D-11) after each one. Tick them off as you go: the next one opens by itself.</p>
+    <div id="tutorial"></div>
+  </div></section>
+</section>
+
+<section class="pane" id="p-job" role="tabpanel" hidden><div class="band"><div class="in" id="jobPane"></div></div></section>
+
+<section class="pane" id="p-roe" role="tabpanel" hidden><div class="band"><div class="in" id="roePane"></div></div></section>
+
+<section class="pane" id="p-login" role="tabpanel" hidden><div class="band"><div class="in" id="loginPane"></div></div></section>
+
+<section class="pane" id="p-camps" role="tabpanel" hidden><div class="band"><div class="in">
+  <h2>Where to level: a tested route, and every other choice</h2>
+  <p class="sub">All areas below are in the original game, so the trial can enter them. Each card is one area with its training regimes: take one from the Field Manual (outdoors) or the Grounds of Valor book (dungeons) when you arrive, then kill the monsters it lists.</p>
+  <div id="route"></div>
+  <h3 style="margin-top:34px">Every choice for one level range</h3>
+  <div class="chips" id="bandChips" role="group" aria-label="Level range"></div>
+  <div class="grid" id="campGrid"></div>
+  <p class="cnt">Grounds of Valor rewards start at the first number and grow 4% each time you repeat a regime, up to the second number. Monster pictures show the monster's family.</p>
+</div></div></section>
+
+<section class="pane" id="p-trust" role="tabpanel" hidden><div class="band"><div class="in" id="trustPane"></div></div></section>
+<section class="pane" id="p-fast" role="tabpanel" hidden><div class="band"><div class="in" id="fastPane"></div></div></section>
+
+<section class="pane" id="p-gear" role="tabpanel" hidden><div class="band"><div class="in">
+  <h2>Gear for your job and level</h2>
+  <p class="sub">Every item here can be bought from an NPC shop in Bastok, Jeuno, Selbina or Mhaura, bought with Sparks from Isakoth in Bastok Markets (E-11), or made by crafting. The auction house is closed to the trial, so these are your sources.</p>
+  <div class="ctl plain">
+    <label>Job<select id="gJob"></select></label>
+    <label>Type<select id="gSlot"></select></label>
+    <label id="gWtL">Weapon<select id="gWt"></select></label>
+    <label>Source<select id="gSrc"><option value="all">Any</option><option value="shop">NPC shop</option><option value="sparks">Sparks</option><option value="craft">Crafting</option></select></label>
+    <label class="r">Level <output id="gLo">1</output><input id="gLv" type="range" min="1" max="75" value="1"></label>
+  </div>
+  <div class="gear" id="gearList"></div>
+  <p class="cnt" id="gearCnt"></p>
+  <div class="tips" id="equipHow"></div>
+</div></div></section>
+
+<section class="pane" id="p-craft" role="tabpanel" hidden><div class="band"><div class="in">
+  <h2>Making your own gear</h2>
+  <p class="sub" id="craftIntro"></p>
+  <div class="tips" id="craftHow"></div>
+  <h3 style="margin-top:30px">Guild shops that sell materials</h3>
+  <div class="tbl"><table><thead><tr><th>Craft</th><th>Guild shop</th><th>Area</th></tr></thead><tbody id="guildRows"></tbody></table></div>
+  <h3 style="margin-top:30px">Recipes for your job's gear</h3>
+  <div class="ctl plain">
+    <label>Craft<select id="cCraft"></select></label>
+    <label>Job<select id="cJob"></select></label>
+    <label class="r">Craft skill up to <output id="cLo">20</output><input id="cLv" type="range" min="1" max="60" value="20"></label>
+  </div>
+  <div class="gear" id="recList"></div>
+  <p class="cnt" id="recCnt"></p>
+</div></div></section>
+
+<section class="pane" id="p-rov" role="tabpanel" hidden><div class="band"><div class="in" id="rovPane"></div></div></section>
+
+<section class="pane" id="p-caps" role="tabpanel" hidden><div class="band"><div class="in">
+  <h2>Five quests from Maat raise the cap to 75</h2>
+  <p class="sub">All of them start with Maat in Ru'Lude Gardens (H-5), Jeuno. You stop gaining levels at each cap until its quest is done.</p>
+  <div class="note"><h3>Start Bastok missions early</h3><p id="missionNote"></p></div>
+  <div id="quests"></div>
+</div></div></section>
+
+<section class="pane" id="p-terms" role="tabpanel" hidden><div class="band"><div class="in" id="termsPane"></div></div></section>
+
+<section class="pane" id="p-rules" role="tabpanel" hidden><div class="band"><div class="in">
+  <h2>What the free trial allows</h2>
+  <div class="rules">
+    <div><h3>You can</h3><ul>
+      <li>Play with no time limit, up to level 75</li>
+      <li>Use the original areas and the original jobs: Warrior, Monk, White Mage, Black Mage, Red Mage, Thief, Paladin, Dark Knight, Beastmaster, Bard, Ranger</li>
+      <li>Have up to 3 characters</li>
+      <li>Join a party if a paying player invites you</li>
+      <li>Call up to 3 Trusts, or 4 with Rhapsody in White. They aren't on the official restriction list, but Square Enix doesn't name them either</li></ul></div>
+    <div><h3>You can't</h3><ul>
+      <li>Enter expansion areas, or play Samurai, Ninja, Dragoon, Summoner or later jobs</li>
+      <li>Use the auction house, trading, bazaars or the delivery box</li>
+      <li>Hold more than 100,000 gil</li>
+      <li>Invite people to a party, or start a /tell</li>
+      <li>Join Unity Concord</li></ul></div>
+  </div>
+  <div class="foot" style="margin-top:40px">
+    <p>Unofficial fan guide, not made or endorsed by Square Enix. Checked 11 to 13 December 2026. The route comes from published guides and has not been tested on a trial account. Shop stock, prices, item levels, recipes, item texts and Japanese names come from the game's own data; shop prices change a little with your nation's conquest standing.</p>
+    <p>Item icons come from the game client and monster pictures are family pictures from BG Wiki. FINAL FANTASY XI © SQUARE ENIX CO., LTD. Your character settings stay in your own browser.</p>
+    <p>Sources: <a href="https://na.store.square-enix-games.com/final-fantasy_-xi_-free-trial---digital">Square Enix free trial page</a>, and BG Wiki:
+    <a href="https://www.bg-wiki.com/ffxi/Free_Trial">Free Trial</a>, <a href="https://www.bg-wiki.com/ffxi/Experience_Points">Experience Points</a>,
+    <a href="https://www.bg-wiki.com/ffxi/Fields_of_Valor">Fields of Valor</a>, <a href="https://www.bg-wiki.com/ffxi/Grounds_of_Valor">Grounds of Valor</a>,
+    <a href="https://www.bg-wiki.com/ffxi/Fantastic_EXPs_and_Where_to_Find_Them">EXP camps</a>, <a href="https://www.bg-wiki.com/ffxi/New_Player_Leveling_Guide">New Player Leveling Guide</a>,
+    <a href="https://www.bg-wiki.com/ffxi/Category:Trust">Trust</a>, <a href="https://www.bg-wiki.com/ffxi/Shattering_Stars">Shattering Stars</a>, <a href="https://www.bg-wiki.com/ffxi/Repeat_Login_Campaign">Repeat Login Campaign</a>; a June 2026 Red Mage speed run to 99 posted by a player; and the r/ffxi thread <a href="https://www.reddit.com/r/ffxi/comments/57u6u6/planning_speedrun_to_level_99/">Planning speedrun to level 99</a> (2016).</p>
+  </div>
+</div></div></section>
+</main>
+<div id="tip"></div>
+
+<script src="data.js"></script>
+<script src="desc.js"></script>
+<script src="regimes.js"></script>
+<script src="logic.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

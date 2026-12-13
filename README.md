@@ -1,0 +1,44 @@
+# Bastok trial to 75
+
+An unofficial guide for playing a Bastok character on the Final Fantasy XI free trial, alone with Trusts, from level 1 to the trial's cap of 75.
+
+Live: https://ffxi-trial.pages.dev
+
+What it covers:
+
+- **Plan**: the EXP curve to 75, set-up steps in Bastok, and Gulldago's ten tutorial quests
+- **Job**: every trial job rated for solo play with Trusts, with a level-by-level path, abilities, spells and the Maat fight
+- **Trust**: the order to get every Trust the trial can reach, this month's login ciphers, and which three to call for your job
+- **Eminence, Login points, Faster fights**: Records of Eminence, the monthly login campaign, and EXP rings (which can't be used together)
+- **Where to level, Gear, Crafting**: training-regime camps, gear from shops, Sparks and crafting, by job and level
+- **Level caps, Rhapsodies**: Maat's five quests, and how far the trial can follow Rhapsodies of Vana'diel
+- **Glossary**: the game's words in English and Japanese, with their meaning in both languages
+
+**My character** (the bar under the tabs) keeps your job, support job, levels, nation rank and Trusts in your browser. Every tab then marks the steps you have done and opens only the ones for now. **日本語** shows game names as the Japanese client does, with the English beside them.
+
+## Running it
+
+The site is plain HTML, CSS and JavaScript in `public/`, with no build step.
+
+```sh
+npm install        # Wrangler, the only dev dependency
+npm run dev        # http://localhost:8892
+npm test           # Node's built-in test runner
+npm run deploy     # Cloudflare Pages project "ffxi-trial"
+```
+
+`public/index.html` also works when opened straight from disk.
+
+## Files
+
+- `public/app.js`: the page (tabs, step lists, the character panel, the item hover box)
+- `public/logic.js`: the progress logic with no DOM, shared with the tests
+- `public/data.js`, `desc.js`, `regimes.js`: items, shops, recipes, zones, item descriptions and training regimes, from the game's data
+- `public/img/`: item icons and monster family pictures
+- `tests/`: unit tests for the logic, and checks that the page, its data and its version fit together
+
+## Sources and notice
+
+Facts come from [BG Wiki](https://www.bg-wiki.com/) and the Japanese [FF11用語辞典](https://wiki.ffo.jp/), checked in December 2026; each tab lists the pages it used. Item names, texts and icons come from the game client; monster pictures are BG Wiki's family pictures.
+
+This is a fan project, not made or endorsed by Square Enix. FINAL FANTASY XI © SQUARE ENIX CO., LTD.
