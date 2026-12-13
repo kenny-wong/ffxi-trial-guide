@@ -34,12 +34,13 @@ npm run deploy     # Cloudflare Pages project "ffxi-trial"
 - `public/app.js`: the page (tabs, step lists, the character panel, the item hover box)
 - `public/logic.js`: the progress logic with no DOM, shared with the tests
 - `public/data.js`, `desc.js`, `regimes.js`: items, shops, recipes, zones, item descriptions and training regimes, from the game's data
-- `public/img/`: item icons and monster family pictures
+- `public/img/`: item icons, monster family pictures, Trust portraits and job artwork
+- `public/pics.js`, `tools/fetch_pics.py`: the list of Trust and job pictures, and the script that fetched them from BG Wiki
 - `public/icon.svg`, `icons/`, `manifest.webmanifest`: the site icon (tab, home screen) and the app manifest for installing it
 - `tests/`: unit tests for the logic, and checks that the page, its data and its version fit together
 
 ## Sources and notice
 
-Facts come from [BG Wiki](https://www.bg-wiki.com/) and the Japanese [FF11用語辞典](https://wiki.ffo.jp/), checked in December 2026; each tab lists the pages it used. Item names, texts and icons come from the game client; monster pictures are BG Wiki's family pictures.
+Facts come from [BG Wiki](https://www.bg-wiki.com/) and the Japanese [FF11用語辞典](https://wiki.ffo.jp/), checked in December 2026; each tab lists the pages it used. Item names, texts and icons come from the game client; monster family pictures, Trust portraits and job artwork come from BG Wiki.
 
 This is a fan project, not made or endorsed by Square Enix. FINAL FANTASY XI © SQUARE ENIX CO., LTD.

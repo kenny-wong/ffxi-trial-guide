@@ -132,6 +132,14 @@ tr.ok td{background:var(--plane)}
 .meters span:last-child{font-variant-numeric:tabular-nums;color:var(--soft);white-space:nowrap}
 .mef.jobs label{font-size:12.5px}.mef.jobs input{min-width:0;width:4.4em}
 @media(max-width:760px){.dash{grid-template-columns:minmax(0,1fr)}}
+.av{width:28px;height:28px;border-radius:50%;object-fit:cover;object-position:50% 22%;vertical-align:middle;margin-right:6px;flex:none;background:var(--plane)}
+.av.s{width:18px;height:18px;margin-right:4px}.av.l{width:60px;height:60px;border-radius:8px;margin:0}
+.av.xl{width:84px;height:84px;border-radius:10px;margin:0}.av.job{object-fit:contain;object-position:50% 50%;background:#fff;border-radius:6px}
+.who{display:flex;gap:10px;align-items:center}
+.team{display:flex;gap:10px;flex-wrap:wrap;margin-top:4px}.team figure{margin:0;width:92px;text-align:center;font-size:13px;line-height:1.3}
+.team figcaption{margin-top:3px;font-weight:600}
+.jobart{float:right;height:130px;width:auto;margin:0 0 6px 14px;border-radius:8px;background:#fff}
+.nowhead{display:flex;gap:14px;align-items:center}.nowhead img{height:84px;width:auto;border-radius:8px;background:#fff;flex:none}
 .mebar{background:#173a92}.mebar .in{display:flex;align-items:center;gap:10px;min-height:30px}
 .ver{margin-left:auto;color:#dbe5ff;font-size:13px;white-space:nowrap}
 .mebtn{display:flex;align-items:center;gap:10px;background:none;border:0;color:#fff;font:inherit;font-size:13.5px;cursor:pointer;padding:3px 0;min-width:0;text-align:left}

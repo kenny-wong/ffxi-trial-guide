@@ -29,7 +29,7 @@ test('every tab has its pane, and every link to a tab names a real tab', () => {
 
 test('the page loads only its own scripts, in order, and logic.js before app.js', () => {
   const scripts = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map(m => m[1]);
-  assert.deepEqual(scripts, ['data.js', 'desc.js', 'regimes.js', 'logic.js', 'app.js']);
+  assert.deepEqual(scripts, ['data.js', 'desc.js', 'regimes.js', 'pics.js', 'logic.js', 'app.js']);
   assert.ok(!/<script>/.test(html), 'no inline script (the Content-Security-Policy forbids it)');
   for (const s of scripts) assert.ok(fs.existsSync(path.join(pub, s)), s);
 });
@@ -73,4 +73,12 @@ test('the page links its icons and manifest, and every icon file exists', () => 
   const manifest = JSON.parse(fs.readFileSync(path.join(pub, 'manifest.webmanifest'), 'utf8'));
   assert.ok(manifest.icons.length >= 3);
   for (const icon of manifest.icons) assert.ok(fs.existsSync(path.join(pub, icon.src)), `${icon.src} should exist`);
+});
+
+test('every Trust and every trial job has its picture on disk', () => {
+  const w = {};
+  vm.runInNewContext(read('pics.js'), { window: w });
+  assert.equal(Object.keys(w.PICS.trust).length, 37);
+  assert.equal(Object.keys(w.PICS.job).length, 11);
+  for (const kind of ['trust', 'job']) for (const [name, [file]] of Object.entries(w.PICS[kind])) assert.ok(fs.existsSync(path.join(pub, file)), `${kind} ${name}: ${file}`);
 });

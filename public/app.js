@@ -35,7 +35,8 @@ const TL = k => { const t = TABS.find(x => x[0] === k); return `<a href="#${k}" 
 /* my character: support job, rank, Trusts and finished steps, kept in this browser (job and level have their own keys) */
 const ME = Logic.parseMe(store('ffxi-trial:me:v1'));
 const saveMe = () => store('ffxi-trial:me:v1', JSON.stringify(ME));
-const NOWDATA = {};   // lists the Now tab reads from other tabs, filled as they draw
+const NOWDATA = {};
+const pic = (kind, name, cls = 'av') => { const p = window.PICS && window.PICS[kind] && window.PICS[kind][name]; return p ? `<img class="${cls}" src="${p[0]}" alt="" loading="lazy">` : '' };   // lists the Now tab reads from other tabs, filled as they draw
 const hasT = t => ME.trusts.includes(t), hasAll = ts => ts.every(hasT), isDone = id => ME.done.includes(id);
 const setList = (arr, xs, on) => { for (const x of xs) { const k = arr.indexOf(x); if (on && k < 0) arr.push(x); if (!on && k >= 0) arr.splice(k, 1) } };
 const ROE5 = ['Valaineral', 'Mihli Aliapoh', 'Tenzen', 'Adelheid', 'Joachim'];
@@ -70,7 +71,7 @@ function markStep(id, on) {
 
 function drawMe() {
   const jobOpts = (sel, none) => (none ? `<option value="-1"${sel < 0 ? ' selected' : ''}>None yet</option>` : '') + JOBS.map((j, k) => `<option value="${k}"${k === sel ? ' selected' : ''}>${JBP(j)}</option>`).join('');
-  const chip = nm => `<button type="button" class="tchip" data-trust="${esc(nm)}" aria-pressed="${hasT(nm)}" data-tip="${esc(RANK.get(nm)[0])} #${RANK.get(nm)[1]}. Click when you have learned it; click again to take it off">${SP(nm)}</button>`;
+  const chip = nm => `<button type="button" class="tchip" data-trust="${esc(nm)}" aria-pressed="${hasT(nm)}" data-tip="${esc(RANK.get(nm)[0])} #${RANK.get(nm)[1]}. Click when you have learned it; click again to take it off">${pic('trust', nm, 'av s')}${SP(nm)}</button>`;
   const total = TRUSTS.length + CIPHERS.length, open = !$('me').hidden;
   $('meBtn').setAttribute('aria-expanded', open);
   $('meBtn').innerHTML = `<b>${lang === 'ja' ? 'マイキャラ' : 'My character'}</b><span>${JBP(JOBS[gJob])} ${level}${ME.sub >= 0 ? ` / ${JBP(JOBS[ME.sub])} ${ME.subLv}` : ''} · Rank ${ME.rank} · ${ME.trusts.length} ${lang === 'ja' ? 'フェイス' : ME.trusts.length === 1 ? 'Trust' : 'Trusts'}</span><i>${open ? 'Close' : 'Edit'}</i>`;
@@ -389,7 +390,7 @@ function genericPath(i) {
 }
 function jobDetail(i) {
   const j = JOBS[i], row = JOBROWS.find(r => r[0] === j), info = JOBINFO[i], adv = ADV[i];
-  const head = `<div class="card" style="margin-top:12px"><div><h3 style="font-size:20px">${JB(j)} <span class="stars" aria-label="${row[1]} of 3">${'★'.repeat(row[1])}${'☆'.repeat(3 - row[1])}</span></h3>
+  const head = `<div class="card" style="margin-top:12px;display:flow-root">${pic('job', j, 'jobart')}<div><h3 style="font-size:20px">${JB(j)} <span class="stars" aria-label="${row[1]} of 3">${'★'.repeat(row[1])}${'☆'.repeat(3 - row[1])}</span></h3>
     <p class="meta">${esc(info ? info.role : i === 4 ? 'Healer and support' : 'Melee attacker')} · ${adv ? `Unlocked by ${Q(adv[0])} at level 30` : 'Starting job'} · Main weapons: ${MAINSK[i].map(k => L2(SKILLS[k])).join(', ')}</p></div>
     <p style="font-size:14px"><b>Good:</b> ${esc(row[2])}. <b>Watch out:</b> ${esc(row[3])}.</p></div>`;
   let body;
@@ -432,7 +433,7 @@ function thiefBlock() {
   ${levelSteps('thf', pathRows)}`;
 }
 function drawJob() {
-  const rows = JOBROWS.map(([j, st, good, bad, how]) => `<tr><td data-l="Job"><b>${JB(j)}</b></td><td data-l="Solo"><span class="stars" aria-label="${st} of 3">${'★'.repeat(st)}${'☆'.repeat(3 - st)}</span></td><td data-l="Good">${esc(good)}</td><td data-l="Watch out">${esc(bad)}</td><td data-l="How to get">${esc(how)}</td></tr>`).join('');
+  const rows = JOBROWS.map(([j, st, good, bad, how]) => `<tr><td data-l="Job"><b>${pic('job', j, 'av job')}${JB(j)}</b></td><td data-l="Solo"><span class="stars" aria-label="${st} of 3">${'★'.repeat(st)}${'☆'.repeat(3 - st)}</span></td><td data-l="Good">${esc(good)}</td><td data-l="Watch out">${esc(bad)}</td><td data-l="How to get">${esc(how)}</td></tr>`).join('');
   $('jobPane').innerHTML = `<h2>${JB('Thief')} is the easiest way to 75 alone; ${JB('Red Mage')} with ${SP('Shantotto II')} is next</h2>
   <p class="sub">${lang === 'ja' ? 'フェイス' : 'Trusts'} already give you a tank and a healer, so your job mostly has to kill fast. Pick a job to see its path, abilities, spells and Maat plan. The six starting jobs can be chosen at character creation or changed in your Mog House; the other five need a quest at level 30.</p>
   <div class="chips" id="jobChips" role="tablist" aria-label="Job">${JOBS.map((j, k) => { const st = JOBROWS.find(r => r[0] === j)[1]; return `<button type="button" role="tab" aria-pressed="${k === gJob}" aria-selected="${k === gJob}" data-j="${k}">${JB(j)} ${'★'.repeat(st)}</button>` }).join('')}</div>
@@ -676,13 +677,13 @@ function drawTrust() {
   </div>
   <h3 style="margin-top:18px">Strongest first, by role</h3>
   <p class="sub">Compare ${lang === 'ja' ? 'フェイス' : 'Trusts'} within a role: a tank and a nuker do different jobs. Lines marked * follow a source: BG Wiki's <a href="https://www.bg-wiki.com/ffxi/New_Player_Leveling_Guide">New Player Leveling Guide</a>, its Trust pages, or the damage test above. The rest is this guide's own order from what each one does. Faded names are ones you don't have yet.</p>
-  <div class="tips">${STRENGTH.map(([role, list]) => `<div><h3>${esc(role)}</h3><ol class="rank">${list.map(([nm, why, src]) => `<li><b>${SPH(nm)}</b>${src ? '<small> *</small>' : ''}<span class="meta">${esc(why)}</span></li>`).join('')}</ol></div>`).join('')}</div>
+  <div class="tips">${STRENGTH.map(([role, list]) => `<div><h3>${esc(role)}</h3><ol class="rank">${list.map(([nm, why, src]) => `<li><b>${pic('trust', nm)}${SPH(nm)}</b>${src ? '<small> *</small>' : ''}<span class="meta">${esc(why)}</span></li>`).join('')}</ol></div>`).join('')}</div>
   <h3 style="margin-top:18px">December's login ciphers: all 19</h3>
   <p class="sub">Campaign 162: exchange by 11 January 2027. All 18 ten-point ciphers cost 180 points together, so take them all with ${SP('Shantotto II')} and choose your three later. Most wiki notes describe them at level 99; at your level they use only what that level allows.</p>
   <div class="tbl"><table class="stack"><thead><tr><th>${TRUST()}</th><th>Job</th><th>Role</th><th>Worth it</th><th>What it does</th><th>Have</th></tr></thead><tbody>
-    ${CIPHERS.slice().sort((a, b) => byRank(a[0], b[0])).map(([nm, j, role, t, does]) => `<tr><td data-l="${TRUST()}"><b>${SP(nm)}</b></td><td data-l="Job">${esc(j)}</td><td data-l="Role">${rankTag(nm)}</td><td data-l="Worth it"><span class="tag${t === 0 ? ' h' : t === 1 ? ' g' : ''}">${TIER[t]}</span></td><td data-l="Does">${esc(does)}</td><td data-l="Have">${haveBtn(nm)}</td></tr>`).join('')}</tbody></table></div>
+    ${CIPHERS.slice().sort((a, b) => byRank(a[0], b[0])).map(([nm, j, role, t, does]) => `<tr><td data-l="${TRUST()}"><b>${pic('trust', nm)}${SP(nm)}</b></td><td data-l="Job">${esc(j)}</td><td data-l="Role">${rankTag(nm)}</td><td data-l="Worth it"><span class="tag${t === 0 ? ' h' : t === 1 ? ' g' : ''}">${TIER[t]}</span></td><td data-l="Does">${esc(does)}</td><td data-l="Have">${haveBtn(nm)}</td></tr>`).join('')}</tbody></table></div>
   <h3 style="margin-top:18px">Every ${TRUST()} you can get on the trial without the event, strongest first</h3>
-  <div class="grid">${TRUSTS.slice().sort((a, b) => byRank(a[0], b[0])).map(([nm, j, role, does, when, get]) => `<article class="card${hasT(nm) ? ' got' : ''}"><div style="display:flex;justify-content:space-between;gap:10px;align-items:start"><h3>${SP(nm)}</h3>${haveBtn(nm)}</div><div><p class="meta">${rankTag(nm)}<span class="tag h" data-tip="When you can get it">${esc(when)}</span>${esc(j)}</p></div><p style="font-size:14px">${esc(does)}</p><p class="meta">How to get: ${get()}</p></article>`).join('')}</div>
+  <div class="grid">${TRUSTS.slice().sort((a, b) => byRank(a[0], b[0])).map(([nm, j, role, does, when, get]) => `<article class="card${hasT(nm) ? ' got' : ''}"><div style="display:flex;justify-content:space-between;gap:10px;align-items:start"><div class="who">${pic('trust', nm, 'av l')}<h3>${SP(nm)}</h3></div>${haveBtn(nm)}</div><div><p class="meta">${rankTag(nm)}<span class="tag h" data-tip="When you can get it">${esc(when)}</span>${esc(j)}</p></div><p style="font-size:14px">${esc(does)}</p><p class="meta">How to get: ${get()}</p></article>`).join('')}</div>
   <p class="cnt">Sources, read 13 December 2026: BG Wiki <a href="https://www.bg-wiki.com/ffxi/BGWiki:Trusts">Trust list</a>, <a href="https://www.bg-wiki.com/ffxi/Trust:_Bastok">Trust: Bastok</a>, <a href="https://www.bg-wiki.com/ffxi/Trust:_San_d%27Oria">Trust: San d'Oria</a>, <a href="https://www.bg-wiki.com/ffxi/Trust:_Windurst">Trust: Windurst</a>, <a href="https://www.bg-wiki.com/ffxi/Records_of_Eminence">Records of Eminence</a>, <a href="https://www.bg-wiki.com/ffxi/Repeat_Login_Campaign">Repeat Login Campaign</a> and each cipher's page. The wiki doesn't say whether trial accounts earn login points; its <a href="https://www.bg-wiki.com/ffxi/Free_Trial">Free Trial</a> page says trial players can take part in events and quests.</p>`;
 }
 
@@ -1054,8 +1055,8 @@ function drawNow() {
   const gx = Logic.nextWindow(now, GAINEXP), reset = Logic.nextWindow(now, SPARKS_RESET);
   const tutDone = NOWDATA.tut.filter((x, k) => isDone(`tut:${k + 1}`)).length, rovDone = NOWDATA.rov.filter(([m]) => isDone('rov:' + m)).length;
   const capsDone = quests().filter(([a]) => level > a).length, totalT = TRUSTS.length + CIPHERS.length;
-  $('nowPane').innerHTML = `<h2>What to do now: ${JB(JOBS[gJob])} ${level}${ME.sub >= 0 ? ` / ${JB(JOBS[ME.sub])} ${ME.subLv}` : ''}, Rank ${ME.rank}</h2>
-  <p class="sub">Worked out from My character (the bar above). Tick a step when you finish it and the next one moves up.</p>
+  $('nowPane').innerHTML = `<div class="nowhead">${pic('job', JOBS[gJob], '')}<div><h2>What to do now: ${JB(JOBS[gJob])} ${level}${ME.sub >= 0 ? ` / ${JB(JOBS[ME.sub])} ${ME.subLv}` : ''}, Rank ${ME.rank}</h2>
+  <p class="sub">Worked out from My character (the bar above). Tick a step when you finish it and the next one moves up.</p></div></div>
   <div class="dash"><div>
     <h3>Do next</h3>
     ${todo ? `<ol class="todo">${todo}</ol>` : `<p class="sub">Nothing urgent. Keep levelling: see where below.</p>`}
@@ -1068,7 +1069,7 @@ function drawNow() {
     <div class="meters" style="margin-top:8px">${xp.rows.filter(r => r.level > 0).sort((a, b) => b.exp - a.exp).map(r => meter(`${JB(JOBS[r.job])} ${r.level}`, r.exp, xp.top, `${n(r.exp)} · ${pct(r.exp, xp.top)}`)).join('')}</div>
     <p class="meta" style="margin-top:6px">EXP to reach each job's level, out of ${n(xp.top)} for level 75. Set every job's level in My character.</p></div>
   </div><div>
-    <div class="panel"><h3>Call these three</h3><p>${team.length ? team.map(SP).join(', ') : `No ${lang === 'ja' ? 'フェイス' : 'Trusts'} yet`}${team.length < 3 ? '. Get more from the Trust tab' : ''}</p>
+    <div class="panel"><h3>Call these three</h3>${team.length ? `<div class="team">${team.map(t => `<figure>${pic('trust', t, 'av xl')}<figcaption>${SP(t)}</figcaption></figure>`).join('')}</div>` : `<p>No ${lang === 'ja' ? 'フェイス' : 'Trusts'} yet</p>`}${team.length && team.length < 3 ? '<p class="meta">Get more from the Trust tab</p>' : ''}
       ${team.join() !== rec.join() ? `<p class="meta" style="margin-top:4px">Best for ${JB(JOBS[gJob])}: ${rec.map(SPH).join(', ')}${ME.trusts.length ? '' : '. Tick the Trusts you have in My character'}</p>` : ''}</div>
     <div class="panel"><h3>Where to level now</h3><p>${level >= 75 ? 'You are at the trial cap.' : camps.slice(0, 4).map(Z).join(', ') + (camps.length > 4 ? `, and ${camps.length - 4} more` : '')}</p>${go('camps')}</div>
     <div class="panel"><h3>Clocks, in your time</h3><ul>
