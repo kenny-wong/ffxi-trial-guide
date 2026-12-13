@@ -35,6 +35,7 @@ npm run deploy     # Cloudflare Pages project "ffxi-trial"
 - `public/logic.js`: the progress logic with no DOM, shared with the tests
 - `public/data.js`, `desc.js`, `regimes.js`: items, shops, recipes, zones, item descriptions and training regimes, from the game's data
 - `public/img/`: item icons and monster family pictures
+- `public/icon.svg`, `icons/`, `manifest.webmanifest`: the site icon (tab, home screen) and the app manifest for installing it
 - `tests/`: unit tests for the logic, and checks that the page, its data and its version fit together
 
 ## Sources and notice

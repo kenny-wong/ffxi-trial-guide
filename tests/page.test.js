@@ -61,3 +61,16 @@ test('the strength ranking covers every Trust on the page exactly once', () => {
   assert.equal(new Set(ranked).size, ranked.length, 'no Trust ranked twice');
   assert.deepEqual([...ranked].sort(), [...trusts, ...ciphers].sort());
 });
+
+test('the page links its icons and manifest, and every icon file exists', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const pub = path.join(__dirname, '..', 'public');
+  for (const href of ['icon.svg', 'icons/icon-180.png', 'icons/icon-192.png', 'manifest.webmanifest']) {
+    assert.ok(html.includes(`href="${href}"`), `index.html should link ${href}`);
+    assert.ok(fs.existsSync(path.join(pub, href)), `${href} should exist`);
+  }
+  const manifest = JSON.parse(fs.readFileSync(path.join(pub, 'manifest.webmanifest'), 'utf8'));
+  assert.ok(manifest.icons.length >= 3);
+  for (const icon of manifest.icons) assert.ok(fs.existsSync(path.join(pub, icon.src)), `${icon.src} should exist`);
+});

@@ -1,0 +1,15 @@
+{
+  "name": "Bastok trial to 75",
+  "short_name": "Trial to 75",
+  "description": "A solo plan for a Bastok character on the Final Fantasy XI free trial, levelling to 75 with Trusts.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#10141f",
+  "theme_color": "#1c49b8",
+  "icons": [
+    { "src": "icon.svg", "type": "image/svg+xml", "sizes": "any" },
+    { "src": "icons/icon-192.png", "type": "image/png", "sizes": "192x192", "purpose": "any maskable" },
+    { "src": "icons/icon-512.png", "type": "image/png", "sizes": "512x512", "purpose": "any maskable" }
+  ]
+}
