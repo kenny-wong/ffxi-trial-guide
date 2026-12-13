@@ -30,6 +30,25 @@
     return RING_KEYS.filter(k => keep.includes(k));
   }
 
+  const DAY = 864e5, HOUR = 36e5;
+
+  // The next weekly window that is open or still to come. windows: [day of the week in UTC (0 = Sunday), hour in UTC,
+  // hours it stays open]. Returns {start, end, active} in ms; active when now is inside it.
+  function nextWindow(now, windows) {
+    const d = new Date(now);
+    const sunday = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()) - d.getUTCDay() * DAY;
+    let best = null;
+    for (const [dow, hour, hours] of windows) for (const week of [-1, 0, 1]) {
+      const start = sunday + (week * 7 + dow) * DAY + hour * HOUR, end = start + hours * HOUR;
+      const ahead = hours > 0 ? end > now : start > now;   // a window of 0 hours is a moment, such as a weekly reset
+      if (ahead && (!best || start < best.start)) best = {start, end};
+    }
+    return {start: best.start, end: best.end, active: best.start <= now && now < best.end};
+  }
+
+  // Whole days left until a moment (0 once it has passed), counting a part day as a day.
+  const daysLeft = (now, until) => Math.max(0, Math.ceil((until - now) / DAY));
+
   const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
   const strings = a => Array.isArray(a) ? [...new Set(a.filter(x => typeof x === 'string'))] : [];
 
@@ -42,6 +61,7 @@
       sub: Number.isInteger(m.sub) && m.sub >= -1 && m.sub < 11 ? m.sub : -1,
       subLv: clamp(Math.round(+m.subLv) || 0, 0, 75),
       rank: clamp(Math.round(+m.rank) || 1, 1, 10),
+      jobs: Array.from({length: 11}, (_, k) => clamp(Math.round(+(Array.isArray(m.jobs) ? m.jobs[k] : 0)) || 0, 0, 75)),
       trusts: strings(m.trusts),
       rings: strings(m.rings).reduce((rs, r) => setRing(rs, r, true), []),
       done: strings(m.done),
@@ -49,7 +69,15 @@
     };
   }
 
-  const api = {stepStates, levelRow, parseMe, setRing, RING_KEYS};
+  // EXP earned to reach each job's level: cum[level - 1] is the EXP from level 1 to that level.
+  // Returns {rows: [{job, level, exp}], total, max} where max is every job at 75.
+  function jobExp(levels, cum) {
+    const top = cum[cum.length - 1];
+    const rows = levels.map((lv, job) => ({job, level: lv, exp: lv > 0 ? cum[lv - 1] : 0}));
+    return {rows, total: rows.reduce((t, r) => t + r.exp, 0), max: top * levels.length, top};
+  }
+
+  const api = {stepStates, levelRow, parseMe, setRing, RING_KEYS, nextWindow, daysLeft, jobExp};
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.Logic = api;
 })(typeof window !== 'undefined' ? window : globalThis);

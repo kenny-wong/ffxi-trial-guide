@@ -35,6 +35,7 @@ const TL = k => { const t = TABS.find(x => x[0] === k); return `<a href="#${k}" 
 /* my character: support job, rank, Trusts and finished steps, kept in this browser (job and level have their own keys) */
 const ME = Logic.parseMe(store('ffxi-trial:me:v1'));
 const saveMe = () => store('ffxi-trial:me:v1', JSON.stringify(ME));
+const NOWDATA = {};   // lists the Now tab reads from other tabs, filled as they draw
 const hasT = t => ME.trusts.includes(t), hasAll = ts => ts.every(hasT), isDone = id => ME.done.includes(id);
 const setList = (arr, xs, on) => { for (const x of xs) { const k = arr.indexOf(x); if (on && k < 0) arr.push(x); if (!on && k >= 0) arr.splice(k, 1) } };
 const ROE5 = ['Valaineral', 'Mihli Aliapoh', 'Tenzen', 'Adelheid', 'Joachim'];
@@ -54,9 +55,9 @@ function stepList(items, sequential = false) {
     const def = ME.all || st === 'now' || st === 'info', open = OPEN.has(it.id) ? OPEN.get(it.id) : def;
     const tag = st === 'done' ? '<span class="tag g" data-tip="You have done this step">Done</span>' : st === 'now' ? '<span class="tag h" data-tip="You can do this step now">Now</span>' : st === 'skip' ? `<span class="tag" data-tip="This chance has passed">${esc(it.skip)}</span>` : '';
     const ck = it.check ? `<input type="checkbox" class="ck" data-step="${esc(it.id)}"${it.done ? ' checked' : ''} aria-label="Done: ${strip(it.label)}" data-tip="Tick when you have done this step: it folds away and the next one opens">` : '<span></span>';
-    return `<li class="${st}">${ck}<details data-id="${esc(it.id)}" data-def="${def ? 1 : 0}"${open ? ' open' : ''}><summary><span class="lv">${it.label}</span><span class="pv">${strip(it.body)}</span>${tag}</summary><div class="b">${it.body}</div></details></li>`;
+    return `<li class="${st}">${ck}<details data-id="${esc(it.id)}" data-def="${def ? 1 : 0}"${open ? ' open' : ''}><summary><span class="lv">${it.label}</span><span class="pv">${strip(it.body)}</span>${it.side !== undefined ? `<span class="sd">${it.side}</span>` : ''}${tag}</summary><div class="b">${it.body}</div></details></li>`;
   });
-  return `<ol class="sl">${rows.join('')}</ol>`;
+  return `<ol class="sl${items.some(it => it.side !== undefined) ? ' side' : ''}">${rows.join('')}</ol>`;
 }
 // rows [from, to, html] of a job's path: done below your level, open at it
 const levelSteps = (key, rows) => stepList(rows.map(([a, b, t]) => ({id: `${key}:${a}`, label: a ? `Lv ${a}–${b}` : 'Gil', body: `<p>${t}</p>`,
@@ -83,6 +84,9 @@ function drawMe() {
       <label data-tip="Your support job's own level. It works at up to half your main level">Support level<input id="meSubLv" type="number" min="0" max="75" value="${ME.subLv}"${ME.sub < 0 ? ' disabled' : ''}></label>
       <label data-tip="Your rank from Bastok missions. Rank 3 and Rank 6 unlock Trusts; the level 56 cap quest needs Rank 4">Bastok rank<select id="meRank">${Array.from({length: 10}, (_, k) => `<option value="${k + 1}"${k + 1 === ME.rank ? ' selected' : ''}>Rank ${k + 1}</option>`).join('')}</select></label>
     </div>
+    <h3 style="margin-top:12px" data-tip="EXP for every job is counted on the Now tab">Levels of all your jobs</h3>
+    <div class="mef jobs">${JOBS.map((j, k) => `<label>${JBP(j)}<input type="number" id="meJobLv${k}" data-job="${k}" min="0" max="75" value="${ME.jobs[k]}"></label>`).join('')}</div>
+    <p class="meta" style="margin-top:4px">0 means not played yet. Your main and support jobs follow the Level and Support level fields above.</p>
     <h3 style="margin-top:12px">${lang === 'ja' ? 'フェイス' : 'Trusts'} you have: ${ME.trusts.length} of ${total}</h3>
     <p class="meta" style="margin-top:6px">The normal way, strongest first in each role</p><div class="tchips">${TRUSTS.map(t => t[0]).sort(byRank).map(chip).join('')}</div>
     <p class="meta" style="margin-top:8px">Login ciphers, strongest first in each role</p><div class="tchips">${CIPHERS.map(c => c[0]).sort(byRank).map(chip).join('')}</div>
@@ -99,10 +103,12 @@ function drawMe() {
 $('meBtn').addEventListener('click', () => { $('me').hidden = !$('me').hidden; drawMe(); if (!$('me').hidden) $('meJob').focus() });
 $('me').addEventListener('change', e => {
   const t = e.target, v = +t.value;
-  if (t.id === 'meJob') { gJob = v; store('ffxi-trial:job:v1', gJob) }
-  else if (t.id === 'meLv') level = Math.min(75, Math.max(1, Math.round(v) || 1));
-  else if (t.id === 'meSub') { ME.sub = v; if (v < 0) ME.subLv = 0 }
-  else if (t.id === 'meSubLv') ME.subLv = Math.min(75, Math.max(0, Math.round(v) || 0));
+  const lv = Math.min(75, Math.max(0, Math.round(v) || 0));
+  if (t.id === 'meJob') { gJob = v; store('ffxi-trial:job:v1', gJob); level = ME.jobs[v] || 1; ME.jobs[v] = level }
+  else if (t.id === 'meLv') { level = Math.max(1, lv); ME.jobs[gJob] = level }
+  else if (t.id === 'meSub') { ME.sub = v; ME.subLv = v >= 0 ? ME.jobs[v] : 0 }
+  else if (t.id === 'meSubLv') { ME.subLv = lv; if (ME.sub >= 0) ME.jobs[ME.sub] = lv }
+  else if (t.dataset.job) { const k = +t.dataset.job; ME.jobs[k] = lv; if (k === gJob) level = Math.max(1, lv); if (k === ME.sub) ME.subLv = lv }
   else if (t.id === 'meRank') ME.rank = v;
   else if (t.id === 'meAll') { ME.all = t.checked; OPEN.clear() }
   else return;
@@ -113,7 +119,7 @@ $('me').addEventListener('click', e => {
   if (e.target.id === 'meClose') { $('me').hidden = true; drawMe(); $('meBtn').focus() }
   if (e.target.id === 'meReset') {
     if (!resetArmed) { resetArmed = true; e.target.textContent = 'Click again to clear'; return }
-    resetArmed = false; Object.assign(ME, {sub: -1, subLv: 0, rank: 1, trusts: [], rings: [], done: [], all: false}); OPEN.clear(); saveMe(); set(1);
+    resetArmed = false; Object.assign(ME, {sub: -1, subLv: 0, rank: 1, jobs: Array(11).fill(0), trusts: [], rings: [], done: [], all: false}); ME.jobs[gJob] = 1; OPEN.clear(); saveMe(); set(1);
   }
 });
 document.addEventListener('click', e => { const b = e.target.closest('[data-trust]'); if (!b) return; setList(ME.trusts, [b.dataset.trust], !hasT(b.dataset.trust)); saveMe(); all() });
@@ -244,8 +250,10 @@ function drawPlan() {
     ['Survival Guides', `Examine the guides in Bastok Mines (I-9) and North Gustaberg (D-10), then take the free Outpost teleport home.`],
     ['Level 18', `Reach level 18. Reward: a Copper A.M.A.N. Voucher, which the trial can't use.`, level >= 18],
     ['A support job', `Unlock one with ${Q('Elder Memories')} or Rhapsodies mission 1-4. Reward: 12 Chocopasses and ${itemChip(27556)}.`, subOn]];
-  $('tutorial').innerHTML = stepList(tut.map(([h, t, need], k) => ({id: `tut:${k + 1}`, label: `${k + 1}<small>${h}</small>`, body: t, done: isDone(`tut:${k + 1}`), need, check: true,
-    mark: k === 9 ? on => { setList(ME.done, ['tut:10'], on); if (on) ME.rings = Logic.setRing(ME.rings, 'echad', true) } : undefined})), true);
+  NOWDATA.tut = tut;
+  $('tutorial').innerHTML = stepList(tut.map(([h, t, need], k) => { const [what, reward] = t.split(' Reward: '); return {id: `tut:${k + 1}`, label: `${k + 1}<small>${h}</small>`, body: what,
+    side: reward ? `<span class="tag g">Reward</span>${reward.replace(/\.$/, '')}` : '', done: isDone(`tut:${k + 1}`), need, check: true,
+    mark: k === 9 ? on => { setList(ME.done, ['tut:10'], on); if (on) ME.rings = Logic.setRing(ME.rings, 'echad', true) } : undefined} }), true);
   $('missionNote').innerHTML = `The 60 → 65 quest needs Rank 4 and Bastok Mission 4-1 (${TE('mission0:Magicite', 'Magicite')}) started. This is the easiest place to get stuck, so do missions as you level. Rank 3 also unlocks the ${TRUST()} ${SP('Ayame')}.${level >= 45 && ME.rank < 4 ? ` <b>You are Rank ${ME.rank}: reach Rank 4 and start Mission 4-1 before level 56.</b>` : ''}`;
   $('quests').innerHTML = stepList(quests().map(([a, b, s, t, d, mons]) => ({id: `cap:${a}`, label: `${a} → ${b}<small>from level ${s}</small>`,
     body: `<h3>${Q(t)}</h3>${mons.length ? `<div class="mons">${mons.map(([f, nm]) => `<span class="mon"><span class="pic">${famPic(f, nm)}</span>${esc(nm)}</span>`).join('')}</div>` : ''}<p>${d}</p>`,
@@ -627,13 +635,14 @@ function drawTrust() {
     ['Rank 3', `<b>After Mission 2-3.</b> ${SP('Ayame')}: talk to her in Metalworks (K-7). ${SP('Curilla')}: after ${Q("Trust: San d'Oria")}, talk to her in Chateau d'Oraguille (I-9). ${SP('Nanaa Mihgo')}: after ${Q('Trust: Windurst')} and the quest Mihgo's Amigo, talk to her in Windurst Woods (J-3). Rank in any nation counts.`],
     ['Rank 6', `<b>After Mission 5-2 (The Shadow Lord).</b> ${SP('Volker')}: talk to Lucius in Metalworks (I-9). ${SP('Trion')}: examine the Door: Prince Royal's Room in Chateau d'Oraguille (H-7). ${SP('Ajido-Marujido')}: talk to Apururu in Windurst Woods (H-9). Then ${SP('Iron Eater')} in Metalworks (J-8), who needs ${SP('Naji')}, ${SP('Ayame')} and ${SP('Volker')}.`],
     ['Nine Trusts', `<b>The original ${SP('Shantotto')}.</b> Once you have the nine nation Trusts (${['Naji', 'Ayame', 'Volker', 'Excenmille', 'Curilla', 'Trion', 'Kupipi', 'Nanaa Mihgo', 'Ajido-Marujido'].map(SP).join(', ')}), do the quest Curses, Foiled A-Golem!? in Windurst Walls (K-7). Check its wiki page before you go: I read only a summary of its requirements.`]];
+  NOWDATA.order = order;
   const job = JOBS[gJob], mine = TEAMS[gJob];
   const row = (i, t) => `<tr><td data-l="Job"><b>${JB(JOBS[i])}</b>${i === gJob ? ' <span class="tag h">Your job</span>' : ''}</td><td data-l="No event">${t[0].map(SPH).join(', ')}</td><td data-l="With ciphers">${t[1].map(SPH).join(', ')}</td><td data-l="Why">${esc(t[2])}</td></tr>`;
   $('trustPane').innerHTML = `<h2>${TRUST()}: get them in this order, then call your best three</h2>
   <p class="sub">${TRUST()} magic calls NPC party members, and the trial lets you call three at once. Everything starts at level 5 with ${Q('Trust: Bastok')}. Five more come from ${ROE()} straight away. After that, Bastok missions unlock more at Rank 3 and Rank 6, and the monthly login campaign adds ciphers.</p>
   <h3 style="margin-top:16px">The order to get them</h3>
   ${stepList(order.map(([lv, t], k) => { const [id, ts, need] = ORDERMETA()[k], done = hasAll(ts);
-    return {id, label: esc(lv), body: `<p>${t}</p>`, done, need, check: true, mark: on => setList(ME.trusts, ts, on), skip: id === 'tr:m23' && ME.rank >= 3 && !done ? 'Missed' : ''} }))}
+    return {id, label: esc(lv), body: `<p>${t}</p>`, side: `<span class="tag g">Gives</span>${ts.map(SPH).join(', ')}`, done, need, check: true, mark: on => setList(ME.trusts, ts, on), skip: id === 'tr:m23' && ME.rank >= 3 && !done ? 'Missed' : ''} }))}
   <div class="note"><h3>Without the login event</h3><p>Every step above except the login ciphers is the normal way, and needs no event. The ciphers in the table below have no quest. Their Trusts come only from the monthly login campaign, or from Mog Pell items, which I haven't checked for the trial. The list changes every month. Ciphers such as ${SP('Shantotto II')} come back from time to time, but not on a fixed date.</p></div>
   <div class="tips">
     <div><h3>Not on the trial</h3><ul><li>Prishe, Ulmia, Cherukiki and Shikaree Z: Chains of Promathia missions</li><li>Zazarg, Gadalar and the other Aht Urhgan Trusts, and the Ark Angels</li><li>Klara, Rainemard, Romaa Mihgo and Excenmille (S): Wings of the Goddess quests</li><li>Unity, Domain Invasion and Mog Garden Trusts</li></ul></div>
@@ -733,6 +742,7 @@ function drawRov() {
     ['1-3', '', 'Emissary from the Seas', `Talk to Naillina in the Mayor's Residence in ${Z('Selbina')} (F-9).`, ''],
     ['1-4', '', 'Set Free', `Get 3 Bee Pollen from Huge Wasps in ${Z('Konschtat Highlands')} or ${Z('La Theine Plateau')}, then trade them to Abelard in ${Z('Selbina')} (G-9). Choose Gilgamesh's introductory letter. At level 18, talk to Isacio in ${Z('Selbina')} (G-10) twice and support jobs are unlocked.`,
       `<b>Gilgamesh's introductory letter</b>Support jobs at level 18, with no ${Q('Elder Memories')}. If you already have a support job, you get a Copper A.M.A.N. Voucher instead, which the trial can't use.`]];
+  NOWDATA.rov = missions;
   const items = missions.map(([m, lv]) => ({done: isDone('rov:' + m), need: lv ? level >= +lv.match(/\d+/)[0] : true}));
   const states = Logic.stepStates(items, true);
   // every reward in chapter 1: [mission, reward, what it does, 1 = the trial gets it]
@@ -994,10 +1004,92 @@ function drawTerms() {
 }
 $('termsPane').addEventListener('input', e => { if (e.target.id !== 'termFind') return; termQ = e.target.value; const at = e.target.selectionStart; drawTerms(); const f = $('termFind'); f.focus(); f.setSelectionRange(at, at) });
 
+/* the Now tab: what to do next, from My character */
+// Gain Experience Points: Sunday 03:00, Monday 19:00 and Wednesday 11:00 Pacific (UTC-8), 4 hours each (BG Wiki)
+const GAINEXP = [[0, 11, 4], [2, 3, 4], [3, 19, 4]], SPARKS_RESET = [[0, 15, 0]];
+const LOGIN_EARN_END = Date.UTC(2027, 0, 4, 14, 0), LOGIN_SWAP_END = Date.UTC(2027, 0, 11, 14, 59);
+const when = ms => new Date(ms).toLocaleString(lang === 'ja' ? 'ja-JP' : 'en-GB', {weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'});
+// the best three you own for your job: the job's team if you have it, else the strongest you own per role
+function teamNow() {
+  const rec = TEAMS[gJob];
+  for (const t of [rec[1], rec[0]]) if (hasAll(t)) return t;
+  const owned = role => STRENGTH.find(x => x[0] === role)[1].map(x => x[0]).filter(hasT);
+  const dmg = [...new Set(['Shantotto II', 'Tenzen', 'Semih Lafihna', ...owned('Melee'), ...owned('Magic damage'), ...owned('Ranged')])].filter(hasT);
+  const team = [];
+  if (gJob !== 6 && owned('Tank')[0]) team.push(owned('Tank')[0]);          // Paladins tank themselves
+  if (gJob !== 2 && gJob !== 4 && owned('Healer')[0]) team.push(owned('Healer')[0]);   // White and Red Mages heal
+  for (const t of [...dmg, ...owned('Tank'), ...owned('Healer'), ...owned('Support')]) if (team.length < 3 && !team.includes(t)) team.push(t);
+  return team;
+}
+function drawNow() {
+  if (!NOWDATA.tut || !NOWDATA.order || !NOWDATA.rov) return;
+  const now = Date.now(), acts = [], go = k => `<a href="#${k}" data-tab="${k}" class="go">Open ${TL(k).replace(/<[^>]+>/g, '')} →</a>`;
+  const add = (pri, title, body, tabKey, step) => acts.push({pri, title, body, tabKey, step});
+  const subOn = ME.sub >= 0 || isDone('set:sub');
+  const cap = quests().find(([a, b, s]) => level >= s && level <= a);
+  if (cap) add(1, `Level cap quest: ${Q(cap[3])}`, level >= cap[0] ? `You are at the cap of ${cap[0]}: you gain no more levels until it is done.` : `You can do it now, before you reach ${cap[0]}.`, 'caps');
+  if (level < 5) add(2, 'Reach level 5', 'Trusts and most tutorial quests start at level 5. Fight just outside Bastok.', 'camps');
+  const tk = NOWDATA.tut.findIndex((x, k) => !isDone(`tut:${k + 1}`));
+  if (tk >= 0 && NOWDATA.tut[tk][2] !== false) add(3, `Tutorial quest ${tk + 1}: ${NOWDATA.tut[tk][0]}`, NOWDATA.tut[tk][1], 'plan', `tut:${tk + 1}`);
+  if (level >= 18 && !subOn) add(4, 'Unlock your support job', `Do ${Q('Elder Memories')} with Isacio in ${Z('Selbina')} (G-10), or use Gilgamesh's letter from Rhapsodies mission 1-4. Then set it in My character.`, 'plan', 'set:sub');
+  if (subOn && !hasRing('echad')) add(4.2, `Collect ${I(27556)}`, `Your support job finishes Gulldago's tenth tutorial quest: talk to him in Bastok Markets (D-11).`, 'fast', 'tut:10');
+  const rk = NOWDATA.rov.findIndex(([m]) => !isDone('rov:' + m));
+  if (rk >= 0 && level >= 3) { const [m, , title, what] = NOWDATA.rov[rk]; add(subOn ? 9 : 4.5, `Rhapsodies ${m}: ${esc(title)}`, what, 'rov', 'rov:' + m) }
+  const om = ORDERMETA();
+  NOWDATA.order.forEach(([lv, t], k) => { const [id, ts, need] = om[k];
+    if (!hasAll(ts) && need) add(5 + k / 100, `${TRUST()}: ${(t.match(/<b>(.*?)<\/b>/) || ['', lv])[1].replace(/\.$/, '')}`, t.replace(/<b>.*?<\/b>\s*/, ''), 'trust', id) });
+  if (level >= 45 && ME.rank < 4) add(6, 'Bastok missions: reach Rank 4', `The level 56 cap quest needs Rank 4 and Mission 4-1 started. You are Rank ${ME.rank}.`, 'caps');
+  else if (ME.rank < 3 && level >= 20) add(8.5, 'Bastok missions', `Rank 3 unlocks ${SP('Ayame')}, ${SP('Curilla')} and ${SP('Nanaa Mihgo')}. You are Rank ${ME.rank}.`, 'trust');
+  if (now < LOGIN_SWAP_END && !hasT('Shantotto II')) add(7, `Login points: ${SP('Shantotto II')}`, `150 points at the Greeter Moogle in Port Bastok (J-13). ${Logic.daysLeft(now, LOGIN_SWAP_END)} days left to exchange.`, 'login');
+  if (level >= 6 && !['empress', 'chariot', 'emperor'].some(hasRing)) add(9.5, 'Get an EXP band', `${I(15762)} for 1,000 Conquest Points from Rabid Wolf, I.M. (Bastok Markets E-11), or free with the fifth tutorial quest's voucher.`, 'fast');
+  acts.sort((a, b) => a.pri - b.pri);
+  const todo = acts.slice(0, 6).map(a => `<li>${a.step ? `<input type="checkbox" class="ck" data-step="${a.step}" aria-label="Done" data-tip="Tick when you have done it">` : '<span></span>'}<div><h3>${a.title}</h3><p>${a.body}</p>${go(a.tabKey)}</div></li>`).join('');
+  const later = acts.slice(6).map(a => `<li>${a.title} ${go(a.tabKey)}</li>`).join('');
+  // EXP earned: this job and every job
+  const xp = Logic.jobExp(ME.jobs.map((lv, k) => k === gJob ? level : lv), cum);
+  const meter = (label, have, of, text) => `<div><span>${label}</span><i><b style="width:${Math.round(Math.min(1, have / of) * 100)}%"></b></i><span>${text}</span></div>`;
+  const pct = (a, b) => `${Math.round(a / b * 100)}%`;
+  const team = teamNow(), rec = TEAMS[gJob][1];
+  const camps = [...new Set([...REG.filter(r => level >= r.lo && level <= r.hi).map(r => r.z), ...EXTRA.filter(e => level >= e[1] && level <= e[2]).map(e => e[0])])];
+  const gx = Logic.nextWindow(now, GAINEXP), reset = Logic.nextWindow(now, SPARKS_RESET);
+  const tutDone = NOWDATA.tut.filter((x, k) => isDone(`tut:${k + 1}`)).length, rovDone = NOWDATA.rov.filter(([m]) => isDone('rov:' + m)).length;
+  const capsDone = quests().filter(([a]) => level > a).length, totalT = TRUSTS.length + CIPHERS.length;
+  $('nowPane').innerHTML = `<h2>What to do now: ${JB(JOBS[gJob])} ${level}${ME.sub >= 0 ? ` / ${JB(JOBS[ME.sub])} ${ME.subLv}` : ''}, Rank ${ME.rank}</h2>
+  <p class="sub">Worked out from My character (the bar above). Tick a step when you finish it and the next one moves up.</p>
+  <div class="dash"><div>
+    <h3>Do next</h3>
+    ${todo ? `<ol class="todo">${todo}</ol>` : `<p class="sub">Nothing urgent. Keep levelling: see where below.</p>`}
+    ${later ? `<h3 style="margin-top:12px">After that</h3><ul class="meta" style="padding-left:18px;margin-top:4px">${later}</ul>` : ''}
+    <h3 style="margin-top:14px">EXP you have earned</h3>
+    <div class="panel" style="margin-top:6px"><div class="meters">
+      ${meter(`<b>${JB(JOBS[gJob])}</b>`, cum[level - 1], total, `${n(cum[level - 1])} of ${n(total)} · ${pct(cum[level - 1], total)}`)}
+      ${meter('<b>All jobs</b>', xp.total, xp.max, `${n(xp.total)} of ${n(xp.max)} · ${pct(xp.total, xp.max)}`)}
+    </div>
+    <div class="meters" style="margin-top:8px">${xp.rows.filter(r => r.level > 0).sort((a, b) => b.exp - a.exp).map(r => meter(`${JB(JOBS[r.job])} ${r.level}`, r.exp, xp.top, `${n(r.exp)} · ${pct(r.exp, xp.top)}`)).join('')}</div>
+    <p class="meta" style="margin-top:6px">EXP to reach each job's level, out of ${n(xp.top)} for level 75. Set every job's level in My character.</p></div>
+  </div><div>
+    <div class="panel"><h3>Call these three</h3><p>${team.length ? team.map(SP).join(', ') : `No ${lang === 'ja' ? 'フェイス' : 'Trusts'} yet`}${team.length < 3 ? '. Get more from the Trust tab' : ''}</p>
+      ${team.join() !== rec.join() ? `<p class="meta" style="margin-top:4px">Best for ${JB(JOBS[gJob])}: ${rec.map(SPH).join(', ')}${ME.trusts.length ? '' : '. Tick the Trusts you have in My character'}</p>` : ''}</div>
+    <div class="panel"><h3>Where to level now</h3><p>${level >= 75 ? 'You are at the trial cap.' : camps.slice(0, 4).map(Z).join(', ') + (camps.length > 4 ? `, and ${camps.length - 4} more` : '')}</p>${go('camps')}</div>
+    <div class="panel"><h3>Clocks, in your time</h3><ul>
+      <li>"Gain Experience Points": ${gx.active ? `<b>on now</b> until ${when(gx.end)}` : `next on ${when(gx.start)}`}, 4 hours: 300 ${SPK()} and 1,500 EXP per 5,000 EXP</li>
+      <li>Weekly ${SPK()} limit resets ${when(reset.start)}</li>
+      <li>${now < LOGIN_EARN_END ? `Login points: ${Logic.daysLeft(now, LOGIN_EARN_END)} days left to earn, ${Logic.daysLeft(now, LOGIN_SWAP_END)} to exchange` : now < LOGIN_SWAP_END ? `Login points: ${Logic.daysLeft(now, LOGIN_SWAP_END)} days left to exchange` : 'December\'s login campaign has ended'}</li></ul></div>
+    <div class="panel"><h3>Progress</h3><div class="meters">
+      ${meter('Level', cum[level - 1], total, `${level} of 75`)}
+      ${meter(lang === 'ja' ? 'フェイス' : 'Trusts', ME.trusts.length, totalT, `${ME.trusts.length} of ${totalT}`)}
+      ${meter('Tutorial', tutDone, 10, `${tutDone} of 10`)}
+      ${meter('Cap quests', capsDone, 5, `${capsDone} of 5`)}
+      ${meter('Rhapsodies', rovDone, NOWDATA.rov.length, `${rovDone} of ${NOWDATA.rov.length}`)}
+      ${meter('EXP rings', ME.rings.length, 3, `${ME.rings.length} of 3`)}
+    </div></div>
+  </div></div>`;
+}
+
 /* tabs and language */
-const TABS = [['plan', 'Plan', '攻略'], ['job', 'Job', 'ジョブ'], ['roe', 'Eminence', 'エミネンス'], ['login', 'Login points', 'ログイン'], ['camps', 'Where to level', '狩場'], ['trust', 'Trust', 'フェイス'], ['fast', 'Faster fights', '効率アップ'], ['gear', 'Gear', '装備'], ['craft', 'Crafting', '合成'], ['caps', 'Level caps', '限界突破'], ['rov', 'Rhapsodies', '星唄'], ['terms', 'Glossary', '用語集'], ['rules', 'Trial rules', 'トライアル']];
+const TABS = [['now', 'Now', '今やること'], ['plan', 'Plan', '攻略'], ['job', 'Job', 'ジョブ'], ['roe', 'Eminence', 'エミネンス'], ['login', 'Login points', 'ログイン'], ['camps', 'Where to level', '狩場'], ['trust', 'Trust', 'フェイス'], ['fast', 'Faster fights', '効率アップ'], ['gear', 'Gear', '装備'], ['craft', 'Crafting', '合成'], ['caps', 'Level caps', '限界突破'], ['rov', 'Rhapsodies', '星唄'], ['terms', 'Glossary', '用語集'], ['rules', 'Trial rules', 'トライアル']];
 const KEYS = TABS.map(t => t[0]);
-let tab = KEYS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'plan';
+let tab = KEYS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'now';
 function drawTabs() {
   $('tabs').innerHTML = TABS.map(([k, en, ja]) => `<button type="button" role="tab" id="t-${k}" aria-controls="p-${k}" aria-selected="${k === tab}">${esc(lang === 'ja' ? ja : en)}</button>`).join('');
   for (const k of KEYS) $('p-' + k).hidden = k !== tab;
@@ -1009,6 +1101,9 @@ function show(k) { tab = k; history.replaceState(null, '', '#' + k); drawTabs();
 $('tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) show(b.id.slice(2)) });
 $('main').addEventListener('click', e => { const a = e.target.closest('a[data-tab]'); if (a) { e.preventDefault(); show(a.dataset.tab) } });
 $('lang').addEventListener('click', () => { lang = lang === 'ja' ? 'en' : 'ja'; store('ffxi-trial:lang:v1', lang); all() });
-function all() { const f = document.activeElement && document.activeElement.id; hideTip(); MARKS.clear(); drawTabs(); drawMe(); drawPlan(); drawJob(); drawRoe(); drawLogin(); drawRoute(); drawTrust(); drawFast(); drawRov(); drawTerms(); drawGear(); drawCraft(); drawCamps(); drawLevel() ; if (f && $(f) && document.activeElement !== $(f)) $(f).focus() }
+function all() { const f = document.activeElement && document.activeElement.id; hideTip(); MARKS.clear(); drawTabs(); drawMe(); drawPlan(); drawJob(); drawRoe(); drawLogin(); drawRoute(); drawTrust(); drawFast(); drawRov(); drawTerms(); drawGear(); drawCraft(); drawCamps(); drawLevel() ; drawNow(); if (f && $(f) && document.activeElement !== $(f)) $(f).focus() }
+// an old save without job levels: start from the main and support job
+if (!ME.jobs.some(Boolean)) { ME.jobs[gJob] = level; if (ME.sub >= 0) ME.jobs[ME.sub] = ME.subLv; saveMe() }
 all();
+setInterval(() => { if (tab === 'now' && !document.hidden) drawNow() }, 60000);   // keep the clocks current
 }
