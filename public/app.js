@@ -83,13 +83,13 @@ function drawMe() {
       <label data-tip="Your support job's own level. It works at up to half your main level">Support level<input id="meSubLv" type="number" min="0" max="75" value="${ME.subLv}"${ME.sub < 0 ? ' disabled' : ''}></label>
       <label data-tip="Your rank from Bastok missions. Rank 3 and Rank 6 unlock Trusts; the level 56 cap quest needs Rank 4">Bastok rank<select id="meRank">${Array.from({length: 10}, (_, k) => `<option value="${k + 1}"${k + 1 === ME.rank ? ' selected' : ''}>Rank ${k + 1}</option>`).join('')}</select></label>
     </div>
-    <h3 style="margin-top:22px">${lang === 'ja' ? 'フェイス' : 'Trusts'} you have: ${ME.trusts.length} of ${total}</h3>
+    <h3 style="margin-top:12px">${lang === 'ja' ? 'フェイス' : 'Trusts'} you have: ${ME.trusts.length} of ${total}</h3>
     <p class="meta" style="margin-top:6px">The normal way, strongest first in each role</p><div class="tchips">${TRUSTS.map(t => t[0]).sort(byRank).map(chip).join('')}</div>
-    <p class="meta" style="margin-top:12px">Login ciphers, strongest first in each role</p><div class="tchips">${CIPHERS.map(c => c[0]).sort(byRank).map(chip).join('')}</div>
-    <h3 style="margin-top:22px" data-tip="Tick the rings you own. The Faster fights tab then says which ring to get next">EXP rings you have</h3>
+    <p class="meta" style="margin-top:8px">Login ciphers, strongest first in each role</p><div class="tchips">${CIPHERS.map(c => c[0]).sort(byRank).map(chip).join('')}</div>
+    <h3 style="margin-top:12px" data-tip="Tick the rings you own. The Faster fights tab then says which ring to get next">EXP rings you have</h3>
     <div class="mef">${RINGS.map(([k, nm]) => ringBox(k, ringName(nm))).join('')}</div>
     <p class="meta" style="margin-top:6px">You can own only one of the three bands: ticking one clears the others.</p>
-    <div class="mef" style="margin-top:20px">
+    <div class="mef" style="margin-top:12px">
       <label class="tg" data-tip="Step lists on every tab fold the steps you have done, and those for later, to one line, and keep open only the ones you can do now. Tick this to keep every step open instead"><input type="checkbox" id="meAll"${ME.all ? ' checked' : ''}>Keep every step open (normally only steps for now are open)</label>
       <button type="button" class="btn" id="meReset" data-tip="Forgets your support job, rank, Trusts, rings and ticked steps. Click twice">Clear my progress</button>
       <button type="button" class="btn pri" id="meClose">Done</button>
@@ -137,7 +137,7 @@ const famOf = name => {
 };
 const famPic = (f, alt = '') => f ? `<img src="img/fam/${esc(D.fam[f])}" alt="${esc(alt)}" loading="lazy">` : '';
 const icon = (id, cls = 'ico') => D.items[id]?.ic ? `<img class="${cls}" src="img/items/${id}.png" alt="" loading="lazy">` : '';
-const iconBox = id => icon(id, '') || '<span class="pic" style="width:40px;height:40px;grid-row:span 3"></span>';
+const iconBox = id => icon(id, '') || '<span class="pic" style="width:32px;height:32px;grid-row:span 3"></span>';
 const itemChip = id => `<span class="inl" data-item="${id}" tabindex="0">${icon(id)}${I(id)}</span>`;
 const SLOTS = [['wpn','Weapons','武器',15],['head','Head','頭',16],['body','Body','胴',32],['hands','Hands','両手',64],['legs','Legs','両脚',128],['feet','Feet','両足',256],['acc','Neck, waist, ears, rings, back','首・腰・耳・指・背',512|1024|2048|4096|8192|16384|32768]];
 const SKILLS = {1:['Hand-to-hand','格闘'],2:['Dagger','短剣'],3:['Sword','片手剣'],4:['Great sword','両手剣'],5:['Axe','片手斧'],6:['Great axe','両手斧'],7:['Scythe','両手鎌'],8:['Polearm','両手槍'],9:['Katana','片手刀'],10:['Great katana','両手刀'],11:['Club','片手棍'],12:['Staff','両手棍'],25:['Archery','弓術'],26:['Marksmanship','射撃'],27:['Throwing','投てき']};
@@ -283,14 +283,14 @@ function rdmPath() {
 }
 function drawRdm() {
   const sold = D.rdm.filter(x => x[3]), notSold = D.rdm.filter(x => !x[3]);
-  return `<h3 style="margin-top:38px">Second choice: ${JB('Red Mage')} with ${SP('Shantotto II')}</h3>
+  return `<h3 style="margin-top:20px">Second choice: ${JB('Red Mage')} with ${SP('Shantotto II')}</h3>
   <p class="sub">From a June 2026 speed run to 99 on a retail server. The party made skillchains, and ${SP('Shantotto II')} magic-burst each one, killing most monsters in one or two hits so the EXP chain never broke. On the trial ${SP('Shantotto II')} comes from this month's login points (see the ${TL('login')} tab).</p>
   <div class="tbl"><table class="stack"><thead><tr><th>You play</th><th>Your 3 ${TRUST()}</th><th>Attackers</th></tr></thead><tbody>
     <tr><td data-l="You play"><b>${JB('Thief')}</b></td><td data-l="Trusts">${SP('Valaineral')}, ${SP('Mihli Aliapoh')} (healer), ${SP('Shantotto II')}</td><td data-l="Attackers">You and ${SP('Shantotto II')}</td></tr>
     <tr><td data-l="You play"><b>${JB('Red Mage')}</b></td><td data-l="Trusts">${SP('Valaineral')}, ${SP('Shantotto II')}, ${SP('Tenzen')}</td><td data-l="Attackers">You, ${SP('Shantotto II')} and ${SP('Tenzen')}: you are the healer</td></tr>
   </tbody></table></div>
   <div class="pick">
-    <div class="note" style="margin:0"><h3>Why ${JB('Red Mage')} works</h3><ul style="padding-left:20px;margin-top:8px">
+    <div class="note" style="margin:0"><h3>Why ${JB('Red Mage')} works</h3><ul style="padding-left:18px;margin-top:4px">
       <li>You heal and buff, so no slot goes to a healer ${TRUST()}</li>
       <li>Cast your own ${SP('Sneak')} and ${SP('Invisible')} for quest dungeons instead of buying ${I(4165)} and ${I(4164)}</li>
       <li>Weaken monsters with ${SP('Dia')}, ${SP('Slow')} and ${SP('Paralyze')}, and buff the party with ${SP('Haste')} and ${SP('Refresh')} later</li>
@@ -300,9 +300,9 @@ function drawRdm() {
       <li>Spells cost gil and you can hold 100,000: ${SP('Haste')} is 20,000 and ${SP('Cure IV')} 23,400</li>
       <li>No shortcut against Maat: you must beat him by damage, in ${Z('Waughroon Shrine')}. ${I(D.rdmTestimony)} drops from Magic Pots on the top floors of ${Z("Upper Delkfutt's Tower")} and from the Ruby Quadav in ${Z('Qulun Dome')}</li></ul></div>
   </div>
-  <h3 style="margin-top:28px">${JB('Red Mage')} path, level by level</h3>
+  <h3 style="margin-top:16px">${JB('Red Mage')} path, level by level</h3>
   ${levelSteps('rdm', rdmPath())}
-  <h3 style="margin-top:28px">${JB('Red Mage')} spells to buy as you level</h3>
+  <h3 style="margin-top:16px">${JB('Red Mage')} spells to buy as you level</h3>
   <div class="gear">${D.rdm.map(([nm, lv, id, b]) => `<div class="gi${level >= lv ? '' : ' up'}" data-item="${id}" tabindex="0">${iconBox(id)}<b>${SP(nm)}</b><span class="meta">Lv ${lv}</span><span class="src">${b ? `${esc(b[1])}, ${ZN(b[2])} · ${n(b[0])} gil` : 'Not sold in these towns'}</span></div>`).join('')}</div>
   <p class="cnt">Spell levels, shops and prices come from the game's own data. Dashed cards are above your level.</p>`;
 }
@@ -352,10 +352,10 @@ function abilityTimeline(i, withSpells = true) {
   const traits = []; for (const t of tr) if (!traits.some(x => x[0] === t[0])) traits.push(t);   // first rank of each trait
   const sp = withSpells ? J.sp.filter(x => !x[4]) : [];
   const cost = sp.reduce((t, x) => t + (x[3] ? x[3][0] : 0), 0);
-  return `<h3 style="margin-top:30px">Abilities by level</h3>
-  <div class="gear">${ab.map(([nm, lv]) => `<div class="gi${level >= lv ? '' : ' up'}"><span class="pic" style="width:40px;height:40px;grid-row:span 2;font-weight:700;font-size:15px">${lv}</span><b>${AC(nm)}</b><span class="meta">Ability · Lv ${lv}</span></div>`).join('')}</div>
+  return `<h3 style="margin-top:16px">Abilities by level</h3>
+  <div class="gear">${ab.map(([nm, lv]) => `<div class="gi${level >= lv ? '' : ' up'}"><span class="pic" style="width:32px;height:32px;grid-row:span 2;font-weight:700;font-size:13px">${lv}</span><b>${AC(nm)}</b><span class="meta">Ability · Lv ${lv}</span></div>`).join('')}</div>
   <p class="cnt">Traits (always on): ${traits.map(t => `${esc(t[0])} ${t[2]}`).join(', ') || 'none'}.${later.length ? ` Added later with an expansion, so maybe not on the trial: ${later.map(a => `${AC(a[0])} ${a[1]}`).join(', ')}.` : ''}</p>
-  ${sp.length ? `<h3 style="margin-top:26px">Spells to buy (${sp.length})</h3>
+  ${sp.length ? `<h3 style="margin-top:14px">Spells to buy (${sp.length})</h3>
   <div class="gear">${sp.map(([nm, lv, id, b]) => `<div class="gi${level >= lv ? '' : ' up'}" data-item="${id}" tabindex="0">${iconBox(id)}<b>${SP(nm)}</b><span class="meta">Lv ${lv}</span><span class="src">${b ? `${esc(b[1])}, ${ZN(b[2])} · ${n(b[0])} gil` : 'Not sold in town shops'}</span></div>`).join('')}</div>
   <p class="cnt">Scrolls sold in Bastok, Jeuno, San d'Oria, Windurst, Selbina and Mhaura cost about ${n(cost)} gil in total, against the 100,000 gil cap: buy them as you reach each level. Levels, shops and prices come from the game's own data.</p>` : ''}`;
 }
@@ -381,19 +381,19 @@ function genericPath(i) {
 }
 function jobDetail(i) {
   const j = JOBS[i], row = JOBROWS.find(r => r[0] === j), info = JOBINFO[i], adv = ADV[i];
-  const head = `<div class="card" style="margin-top:20px"><div><h3 style="font-size:26px">${JB(j)} <span class="stars" aria-label="${row[1]} of 3">${'★'.repeat(row[1])}${'☆'.repeat(3 - row[1])}</span></h3>
+  const head = `<div class="card" style="margin-top:12px"><div><h3 style="font-size:20px">${JB(j)} <span class="stars" aria-label="${row[1]} of 3">${'★'.repeat(row[1])}${'☆'.repeat(3 - row[1])}</span></h3>
     <p class="meta">${esc(info ? info.role : i === 4 ? 'Healer and support' : 'Melee attacker')} · ${adv ? `Unlocked by ${Q(adv[0])} at level 30` : 'Starting job'} · Main weapons: ${MAINSK[i].map(k => L2(SKILLS[k])).join(', ')}</p></div>
-    <p style="font-size:16px"><b>Good:</b> ${esc(row[2])}. <b>Watch out:</b> ${esc(row[3])}.</p></div>`;
+    <p style="font-size:14px"><b>Good:</b> ${esc(row[2])}. <b>Watch out:</b> ${esc(row[3])}.</p></div>`;
   let body;
   if (i === 5) body = thiefBlock();
   else if (i === 4) body = drawRdm();
   else body = `<div class="pick">
-      <div class="note" style="margin:0"><h3>Playing ${JB(j)} with ${TRUST()}</h3><ul style="padding-left:20px;margin-top:8px">${info.notes().map(x => `<li>${x}</li>`).join('')}</ul></div>
+      <div class="note" style="margin:0"><h3>Playing ${JB(j)} with ${TRUST()}</h3><ul style="padding-left:18px;margin-top:4px">${info.notes().map(x => `<li>${x}</li>`).join('')}</ul></div>
       <div><h3>Set-up</h3><ul>
         <li>Support job: ${JB(info.sub[0])} for ${esc(info.sub[1])}, or ${JB(info.alt[0])} for ${esc(info.alt[1])}. Like every support job, it must be levelled on its own; skipping it is fine</li>
         <li>Your three ${lang === 'ja' ? 'フェイス' : 'Trusts'}: ${info.tr.map(SP).join(', ')}</li>
         ${adv ? `<li>Unlock: ${Q(adv[0])}, start with ${esc(adv[1])}. ${adv[2]()}</li>` : ''}</ul></div></div>
-    <h3 style="margin-top:30px">${JB(j)} path, level by level</h3>
+    <h3 style="margin-top:16px">${JB(j)} path, level by level</h3>
     ${levelSteps('job' + i, genericPath(i))}`;
   return head + body + maatCard(i) + abilityTimeline(i, i !== 4);
 }
@@ -408,7 +408,7 @@ function thiefBlock() {
     [66, 70, `Use ${AC('Steal')} on Platinum Quadav in ${Z('Beadeaux')} for ${itemChip(1431)}, then fight Maat in ${Z('Waughroon Shrine')} (through ${Z('Palborough Mines')}) and steal his ${itemChip(4181)}.`],
     [71, 75, `Last five levels, the slowest stretch. ${JB('Warrior')} at 37 gives full support, if you chose to level it.`]];
   return `<div class="pick">
-    <div class="note" style="margin:0"><h3>Why ${JB('Thief')}</h3><ul style="padding-left:20px;margin-top:8px">
+    <div class="note" style="margin:0"><h3>Why ${JB('Thief')}</h3><ul style="padding-left:18px;margin-top:4px">
       <li>${AC('Sneak Attack')} from behind, then a weapon skill: a sure critical hit</li>
       <li>${AC('Trick Attack')} behind ${SP('Valaineral')} moves the monster's anger onto him</li>
       <li>${AC('Treasure Hunter')} makes items drop more often, including the level 50 quest items</li>
@@ -420,7 +420,7 @@ function thiefBlock() {
       <li>${JB('Ninja')} and Dancer, the usual ${JB('Thief')} supports, are blocked on the trial</li>
       <li><b>Optional:</b> a speed-leveller in ${REDDIT} skipped the support job entirely: ${lang === 'ja' ? 'フェイス' : 'Trusts'} do most of the damage, and Maat removes it anyway. Skip it, or keep ${JB('Warrior')} low, to save that 19%</li></ul></div>
   </div>
-  <h3 style="margin-top:30px">${JB('Thief')} path, level by level</h3>
+  <h3 style="margin-top:16px">${JB('Thief')} path, level by level</h3>
   ${levelSteps('thf', pathRows)}`;
 }
 function drawJob() {
@@ -429,7 +429,7 @@ function drawJob() {
   <p class="sub">${lang === 'ja' ? 'フェイス' : 'Trusts'} already give you a tank and a healer, so your job mostly has to kill fast. Pick a job to see its path, abilities, spells and Maat plan. The six starting jobs can be chosen at character creation or changed in your Mog House; the other five need a quest at level 30.</p>
   <div class="chips" id="jobChips" role="tablist" aria-label="Job">${JOBS.map((j, k) => { const st = JOBROWS.find(r => r[0] === j)[1]; return `<button type="button" role="tab" aria-pressed="${k === gJob}" aria-selected="${k === gJob}" data-j="${k}">${JB(j)} ${'★'.repeat(st)}</button>` }).join('')}</div>
   ${jobDetail(gJob)}
-  <h3 style="margin-top:38px">How every trial job does solo with ${TRUST()}</h3>
+  <h3 style="margin-top:20px">How every trial job does solo with ${TRUST()}</h3>
   <p class="sub">My own rating, not from a guide. ${JB('Samurai')}, ${JB('Ninja')}, ${JB('Dragoon')} and ${JB('Summoner')} are blocked on the trial.</p>
   <div class="tbl"><table class="stack"><thead><tr><th>Job</th><th>Solo</th><th>Good</th><th>Watch out</th><th>How to get</th></tr></thead><tbody>${rows}</tbody></table></div>`;
 }
@@ -457,10 +457,10 @@ function drawRoe() {
   $('roePane').innerHTML = `<h2>${ROE()}: tasks that pay EXP and ${SPK()}</h2>
   <p class="sub">${ROE()} is the game's list of objectives: kill monsters here, gain this much EXP, finish this tutorial. Each pays EXP and ${SPK()}, a currency you spend at Isakoth in Bastok Markets (E-11). With no auction house on the trial, ${SPK()} are your main source of gear.</p>
   <ol class="steps">${steps.map(([h, t]) => `<li><h3>${h}</h3>${t}</li>`).join('')}</ol>
-  <h3 style="margin-top:34px">Objectives worth keeping active</h3>
+  <h3 style="margin-top:18px">Objectives worth keeping active</h3>
   <div class="tbl"><table class="stack"><thead><tr><th>Objective</th><th>What it gives</th></tr></thead><tbody>${best.map(([o, g]) => `<tr><td data-l="Objective"><b>${esc(o)}</b></td><td data-l="Gives">${g}</td></tr>`).join('')}</tbody></table></div>
   <p class="cnt">The spoils, gear and limited-time rows come from ${REDDIT}. EXP rings do not raise ${ROE()} rewards. Some objectives also pay Unity Accolades, which the trial can't use.</p>
-  <h3 style="margin-top:34px">What to buy with ${SPK()} from Isakoth</h3>
+  <h3 style="margin-top:18px">What to buy with ${SPK()} from Isakoth</h3>
   <div class="tips">
     <div><h3>Gear</h3><ul><li>${n(D.sparks.length)} pieces of gear from level 1 to 75, from 50 ${SPK()}</li><li>See the ${TL('gear')} tab: choose your job and level, and set Source to ${SPK()}</li><li>Gear bought with ${SPK()} can be sold to any shop for gil, a handy way to get gil on the trial</li></ul></div>
     <div><h3>${itemChip(4181)}</h3><ul><li>10 ${SPK()} each: returns you to your Home Point</li><li>Keep a few for long trips. ${JB('Thief')}: don't carry one into the Maat fight</li></ul></div>
@@ -489,7 +489,7 @@ function drawLogin() {
     <div><h3>Dates</h3><ul><li>Earning ends 4 January 2027, 6:00 am PST</li><li>Exchange ends 11 January 2027, 6:59 am PST</li><li>Up to 700 points carry over to the next month; the rest are lost</li></ul></div>
     <div><h3>Check first</h3><ul><li>See your points: Main menu, Status, Currencies</li><li>The wiki doesn't say whether trial accounts get points. Talk to the Greeter Moogle once to see</li></ul></div>
   </div>
-  <h3 style="margin-top:30px">Worth exchanging</h3>
+  <h3 style="margin-top:16px">Worth exchanging</h3>
   <div class="picks">${PICKS.map(([id, cost, tier, why, top, qty]) => `<div class="pk${top ? ' best' : ''}" data-item="${id}" tabindex="0">${icon(id, '')}<div><b>${I(id)}${qty ? ' ×' + qty : ''}</b><div><span class="tag${top ? ' h' : tier === 'Good' ? ' g' : ''}">${tier}</span></div></div><span class="cost">${n(cost)}<small>points</small></span><p>${why()}</p></div>`).join('')}</div>
   <div class="note"><h3>A plan for about 2,100 points</h3><p>${I(10187)}, 4 × ${I(1127)}, the ${I(26164)} and all 18 ten-point ciphers cost ${n(spend)} points. The Trust tab says what each cipher's ${TRUST()} does. Keep up to 700 of the rest for January's list, since anything above 700 is lost.</p></div>
   <h3 style="margin-top:6px">Skip these on the trial</h3>
@@ -631,7 +631,7 @@ function drawTrust() {
   const row = (i, t) => `<tr><td data-l="Job"><b>${JB(JOBS[i])}</b>${i === gJob ? ' <span class="tag h">Your job</span>' : ''}</td><td data-l="No event">${t[0].map(SPH).join(', ')}</td><td data-l="With ciphers">${t[1].map(SPH).join(', ')}</td><td data-l="Why">${esc(t[2])}</td></tr>`;
   $('trustPane').innerHTML = `<h2>${TRUST()}: get them in this order, then call your best three</h2>
   <p class="sub">${TRUST()} magic calls NPC party members, and the trial lets you call three at once. Everything starts at level 5 with ${Q('Trust: Bastok')}. Five more come from ${ROE()} straight away. After that, Bastok missions unlock more at Rank 3 and Rank 6, and the monthly login campaign adds ciphers.</p>
-  <h3 style="margin-top:30px">The order to get them</h3>
+  <h3 style="margin-top:16px">The order to get them</h3>
   ${stepList(order.map(([lv, t], k) => { const [id, ts, need] = ORDERMETA()[k], done = hasAll(ts);
     return {id, label: esc(lv), body: `<p>${t}</p>`, done, need, check: true, mark: on => setList(ME.trusts, ts, on), skip: id === 'tr:m23' && ME.rank >= 3 && !done ? 'Missed' : ''} }))}
   <div class="note"><h3>Without the login event</h3><p>Every step above except the login ciphers is the normal way, and needs no event. The ciphers in the table below have no quest. Their Trusts come only from the monthly login campaign, or from Mog Pell items, which I haven't checked for the trial. The list changes every month. Ciphers such as ${SP('Shantotto II')} come back from time to time, but not on a fixed date.</p></div>
@@ -640,7 +640,7 @@ function drawTrust() {
     <div><h3>Possible, but not worth it</h3><ul><li>${SP('Maat')}: beat ${Q('Shattering Stars')} on six different jobs, so six jobs to 70</li></ul></div>
     <div><h3>Rank and level</h3><ul><li>Rank 3 comes when Bastok Mission 2-3 is done, Rank 6 when Mission 5-2 is done</li><li>Keep doing missions as you level: the ${TL('caps')} tab needs Rank 4 by level 56 anyway</li><li>A ${TRUST()} always has your level, so one you get late is as strong as an early one</li></ul></div>
   </div>
-  <h3 style="margin-top:34px">What suits you: ${JB(job)}</h3>
+  <h3 style="margin-top:18px">What suits you: ${JB(job)}</h3>
   <p class="sub">Call ${mine[1].map(SPH).join(', ')}. Without ${SP('Shantotto II')}, call ${mine[0].map(SPH).join(', ')}. ${esc(mine[2])}. Change your job in My character, at the top.${ME.trusts.length ? ' Faded names are Trusts you don\'t have yet.' : ''}</p>
   <div class="tbl"><table class="stack"><thead><tr><th>Job</th><th>Without the event</th><th>With December's ciphers</th><th>Why</th></tr></thead><tbody>
     ${row(gJob, mine)}${TEAMS.map((t, i) => i === gJob ? '' : row(i, t)).join('')}</tbody></table></div>
@@ -654,10 +654,10 @@ function drawTrust() {
     <div><h3>Make them fight</h3><ul><li>They only attack a monster after you have hit it, even if you are a mage</li><li>Let the tank hit first, then attack: the monster stays on the tank</li><li>Only the party leader can call them, and you can't have two of the same one</li></ul></div>
     <div><h3>Keep them strong</h3><ul><li>A ${TRUST()} has your level from when it was called. After a level up, send them home and call them again</li><li>Send all home: <code>/refa all</code>. One: target it and type <code>/returntrust</code></li><li>If a player joins a full party, all of them are sent home</li></ul></div>
   </div>
-  <h3 style="margin-top:28px">One key for all three: a macro</h3>
+  <h3 style="margin-top:16px">One key for all three: a macro</h3>
   <p class="sub">Open the macro menu from the main menu, pick an empty slot and type these lines. Then press it with Ctrl or Alt and the number.</p>
   <pre>${mine[1].map(t => `/ma "${SPR(t)}" &lt;me&gt;`).join('\n/wait 5\n')}</pre>
-  <h3 style="margin-top:28px">Which ${TRUST()} deals the most damage</h3>
+  <h3 style="margin-top:16px">Which ${TRUST()} deals the most damage</h3>
   <p class="sub">Damage per second at level 99 against Greater Colibri, with ${SP('Joachim')} in the party: one player's test in ${REDDIT}. The stronger ones in that test need Unity or Rhapsodies, which the trial can't use.</p>
   <ul class="dps">${[['Tenzen', 65], ['Naji', 35], ['Ayame', 33], ['Valaineral', 30], ['Excenmille', 26], ['Mihli Aliapoh', 21]].map(([t, v]) => `<li><span>${SP(t)}</span><span class="t"><i style="width:calc((100% - 40px)*${v / 65})"></i>${v}</span></li>`).join('')}</ul>
   <div class="tips">
@@ -665,15 +665,15 @@ function drawTrust() {
     <div><h3>Keep them topped up</h3><ul><li>When the party is at full HP and the ${TRUST()} match your level, ${SP('Joachim')} sings for attack speed and accuracy instead of healing songs</li><li>Recall them after each level up</li></ul></div>
     <div><h3>Send one home</h3><ul><li><code>/refa</code> and the name with no spaces, for example <code>/refa valaineral</code>, then call a new one</li><li><code>/refa all</code> sends all of them home</li></ul></div>
   </div>
-  <h3 style="margin-top:34px">Strongest first, by role</h3>
+  <h3 style="margin-top:18px">Strongest first, by role</h3>
   <p class="sub">Compare ${lang === 'ja' ? 'フェイス' : 'Trusts'} within a role: a tank and a nuker do different jobs. Lines marked * follow a source: BG Wiki's <a href="https://www.bg-wiki.com/ffxi/New_Player_Leveling_Guide">New Player Leveling Guide</a>, its Trust pages, or the damage test above. The rest is this guide's own order from what each one does. Faded names are ones you don't have yet.</p>
   <div class="tips">${STRENGTH.map(([role, list]) => `<div><h3>${esc(role)}</h3><ol class="rank">${list.map(([nm, why, src]) => `<li><b>${SPH(nm)}</b>${src ? '<small> *</small>' : ''}<span class="meta">${esc(why)}</span></li>`).join('')}</ol></div>`).join('')}</div>
-  <h3 style="margin-top:34px">December's login ciphers: all 19</h3>
+  <h3 style="margin-top:18px">December's login ciphers: all 19</h3>
   <p class="sub">Campaign 162: exchange by 11 January 2027. All 18 ten-point ciphers cost 180 points together, so take them all with ${SP('Shantotto II')} and choose your three later. Most wiki notes describe them at level 99; at your level they use only what that level allows.</p>
   <div class="tbl"><table class="stack"><thead><tr><th>${TRUST()}</th><th>Job</th><th>Role</th><th>Worth it</th><th>What it does</th><th>Have</th></tr></thead><tbody>
     ${CIPHERS.slice().sort((a, b) => byRank(a[0], b[0])).map(([nm, j, role, t, does]) => `<tr><td data-l="${TRUST()}"><b>${SP(nm)}</b></td><td data-l="Job">${esc(j)}</td><td data-l="Role">${rankTag(nm)}</td><td data-l="Worth it"><span class="tag${t === 0 ? ' h' : t === 1 ? ' g' : ''}">${TIER[t]}</span></td><td data-l="Does">${esc(does)}</td><td data-l="Have">${haveBtn(nm)}</td></tr>`).join('')}</tbody></table></div>
-  <h3 style="margin-top:34px">Every ${TRUST()} you can get on the trial without the event, strongest first</h3>
-  <div class="grid">${TRUSTS.slice().sort((a, b) => byRank(a[0], b[0])).map(([nm, j, role, does, when, get]) => `<article class="card${hasT(nm) ? ' got' : ''}"><div style="display:flex;justify-content:space-between;gap:10px;align-items:start"><h3>${SP(nm)}</h3>${haveBtn(nm)}</div><div><p class="meta">${rankTag(nm)}<span class="tag h" data-tip="When you can get it">${esc(when)}</span>${esc(j)}</p></div><p style="font-size:16px">${esc(does)}</p><p class="meta">How to get: ${get()}</p></article>`).join('')}</div>
+  <h3 style="margin-top:18px">Every ${TRUST()} you can get on the trial without the event, strongest first</h3>
+  <div class="grid">${TRUSTS.slice().sort((a, b) => byRank(a[0], b[0])).map(([nm, j, role, does, when, get]) => `<article class="card${hasT(nm) ? ' got' : ''}"><div style="display:flex;justify-content:space-between;gap:10px;align-items:start"><h3>${SP(nm)}</h3>${haveBtn(nm)}</div><div><p class="meta">${rankTag(nm)}<span class="tag h" data-tip="When you can get it">${esc(when)}</span>${esc(j)}</p></div><p style="font-size:14px">${esc(does)}</p><p class="meta">How to get: ${get()}</p></article>`).join('')}</div>
   <p class="cnt">Sources, read 13 December 2026: BG Wiki <a href="https://www.bg-wiki.com/ffxi/BGWiki:Trusts">Trust list</a>, <a href="https://www.bg-wiki.com/ffxi/Trust:_Bastok">Trust: Bastok</a>, <a href="https://www.bg-wiki.com/ffxi/Trust:_San_d%27Oria">Trust: San d'Oria</a>, <a href="https://www.bg-wiki.com/ffxi/Trust:_Windurst">Trust: Windurst</a>, <a href="https://www.bg-wiki.com/ffxi/Records_of_Eminence">Records of Eminence</a>, <a href="https://www.bg-wiki.com/ffxi/Repeat_Login_Campaign">Repeat Login Campaign</a> and each cipher's page. The wiki doesn't say whether trial accounts earn login points; its <a href="https://www.bg-wiki.com/ffxi/Free_Trial">Free Trial</a> page says trial players can take part in events and quests.</p>`;
 }
 
@@ -709,7 +709,7 @@ function drawFast() {
     <div><h3>Less waiting</h3><ul><li>${SP('Joachim')}'s songs and ${SP('Mihli Aliapoh')}'s cures mean less resting</li><li>Rest with <code>/heal</code> while the Trusts recover</li><li>Travel by Home Point and Survival Guide, and use ${itemChip(28540)} to return to your Home Point</li><li>A chocobo licence from Jeuno at level 20 speeds up long walks. Its quest needs 4 Gausebit Grass, which Crane Flies in ${Z('Meriphataud Mountains')} drop while you level there at 16–20</li><li>The Field Manual and Grounds of Valor books sell Sneak and Invisible for tabs, which you earn from regimes</li><li>${JB('Thief')}'s ${AC('Flee')} speeds up long walks between quest steps</li></ul></div>
     <div><h3>Bonus on every kill</h3><ul><li>An EXP ring, one at a time: see below</li><li>Keep a training regime active everywhere you fight</li><li>Keep Signet on: it also gives crystals for crafting</li><li>Turn on ${ROE()} objectives for your area, and "Gain Experience Points" for 1,500 bonus EXP every 5,000</li></ul></div>
   </div>
-  <h3 style="margin-top:38px">EXP rings: they can't be used together</h3>
+  <h3 style="margin-top:20px">EXP rings: they can't be used together</h3>
   <p class="sub">Using an EXP ring puts a bonus on you that adds to every kill, until it has paid its maximum or 12 hours have passed. You can have only one ring bonus at a time. Using a second ring replaces the first, and whatever the first had left is lost. So take turns: start the next ring only when the last one's bonus has run out.</p>
   <p class="sub" style="margin-top:10px"><b>${ringAdvice()}</b></p>
   <div class="tbl"><table class="stack"><thead><tr><th>Have</th><th>Ring</th><th>Bonus</th><th>Most per use</th><th>Uses</th><th>Wait between uses</th><th>How to get it on the trial</th></tr></thead><tbody>
@@ -745,11 +745,11 @@ function drawRov() {
     ['1-11', `Rhapsody in Umber and the cipher for Lion II`, `Another +30% EXP, and ${TR} in Maat's fights`, 0, 'No: needs Norg and Escha']];
   $('rovPane').innerHTML = `<h2>Rhapsodies of Vana'diel on the trial: four missions and a free support job</h2>
   <p class="sub">Rhapsodies of Vana'diel is a free mission line that starts by itself at level 3. On the trial it stops at mission 1-4: mission 1-5 takes a boat to Norg, a Rise of the Zilart town that trial accounts can't enter. The reward that matters is 1-4's: support jobs without ${Q('Elder Memories')}.</p>
-  <h3 style="margin-top:30px">Rewards in chapter 1</h3>
+  <h3 style="margin-top:16px">Rewards in chapter 1</h3>
   <div class="tbl"><table class="stack"><thead><tr><th>Mission</th><th>Reward</th><th>What it does</th><th>On the trial</th></tr></thead><tbody>
     ${rewards.map(([m, r, what, ok, note]) => `<tr${ok ? ' class="ok"' : ''}><td data-l="Mission"><b>${m}</b></td><td data-l="Reward">${r}</td><td data-l="What it does">${what}</td><td data-l="Trial"><span class="tag${ok ? ' g' : ''}">${esc(note)}</span></td></tr>`).join('')}</tbody></table></div>
   <p class="cnt">Missions 1-2, 1-3, 1-8, 1-9 and 1-10 give no reward of their own.</p>
-  <h3 style="margin-top:30px">The four missions the trial can do</h3>
+  <h3 style="margin-top:16px">The four missions the trial can do</h3>
   <ol class="rov">${missions.map(([m, lv, title, what, reward], k) => { const st = states[k];
     return `<li class="${st}"><input type="checkbox" class="ck" data-step="rov:${m}"${items[k].done ? ' checked' : ''} aria-label="Done: mission ${m}" data-tip="Tick when you have finished mission ${m}">
       <div class="num">${m}${lv ? `<small>${lv}</small>` : ''}</div>
@@ -778,7 +778,7 @@ function drawSparksGear() {
     .sort((a, b) => D.items[b[0]].lv - D.items[a[0]].lv || a[1] - b[1]);
   const ratio = D.sparks.filter(([id, c]) => sellOf(id)).map(([id, c]) => sellOf(id) / c);
   const avg = ratio.reduce((t, r) => t + r, 0) / ratio.length;
-  $('sparksGear').innerHTML = `<h3 style="margin-top:38px">Gear from ${ROE()}: earn ${SPK()}, buy at Isakoth, sell it on</h3>
+  $('sparksGear').innerHTML = `<h3 style="margin-top:20px">Gear from ${ROE()}: earn ${SPK()}, buy at Isakoth, sell it on</h3>
   <p class="sub">${ROE()} objectives pay ${SPK()}. Isakoth in Bastok Markets (E-11) trades them for ${n(D.sparks.length)} pieces of gear, from 50 ${SPK()} for level 1 pieces. When you outgrow a piece, a shop pays about ${Math.round(avg)} gil for each ${lang === 'ja' ? SPK() : 'Spark'} it cost.</p>
   <ol class="steps">
     <li><h3>1. Start</h3>Talk to Isakoth, then take and finish the objective "First Step Forward" (Tutorial, Basics): 100 ${SPK()} and 300 EXP, and the rest of the list opens.</li>
@@ -787,7 +787,7 @@ function drawSparksGear() {
     <li><h3>4. Wear it</h3>From its level, if your job is listed on it. The table below lists only what your job can wear.</li>
     <li><h3>5. Sell it</h3>Sell what you outgrow to any shop. The trial lets you hold only 100,000 gil, so spend gil before you sell more.</li>
   </ol>
-  <h3 style="margin-top:30px">${SPK()} gear for ${JB(JOBS[gJob])}, levels ${lo} to ${hi}</h3>
+  <h3 style="margin-top:16px">${SPK()} gear for ${JB(JOBS[gJob])}, levels ${lo} to ${hi}</h3>
   <div class="tbl"><table class="stack"><thead><tr><th>Item</th><th>Lv</th><th>Type</th><th>${SPK()}</th><th>A shop pays</th></tr></thead><tbody>
     ${rows.slice(0, 60).map(([id, c]) => { const d = D.items[id]; return `<tr><td data-l="Item">${itemChip(id)}${d.lv > level ? ' <span class="tag h">soon</span>' : ''}</td><td data-l="Lv">${d.lv}</td><td data-l="Type">${typeOf(d)}${d.dmg ? ` · DMG ${d.dmg}` : ''}</td><td data-l="${SPK()}">${n(c)}</td><td data-l="Shop">${sellOf(id) ? `${n(sellOf(id))} gil` : "won't buy"}</td></tr>` }).join('') || `<tr><td colspan="5">Nothing for this job between these levels.</td></tr>`}</tbody></table></div>
   <p class="cnt">${rows.length} pieces${rows.length > 60 ? ', first 60 shown' : ''}, highest level first, from ten levels below yours to five above. Job and level come from My character. Prices and shop values are from the game's data; hover over an item for its stats.</p>`;
@@ -987,9 +987,9 @@ function drawTerms() {
   $('termsPane').innerHTML = `<h2>Glossary: the words of the game in English and Japanese</h2>
   <p class="sub">Each term as the English game shows it, the Japanese game's word for it, and what it means in both languages. Use it to read the Japanese client or Japanese guides.</p>
   <input class="find" id="termFind" type="search" placeholder="Search in English or Japanese" aria-label="Search the glossary" value="${esc(termQ)}">
-  ${groups.map(([g, rows]) => `<h3 style="margin-top:30px">${esc(g)}</h3>
+  ${groups.map(([g, rows]) => `<h3 style="margin-top:16px">${esc(g)}</h3>
   <div class="tbl"><table class="stack gl"><thead><tr><th>English</th><th>日本語</th><th>Meaning</th><th>意味</th></tr></thead><tbody>
-    ${rows.map(([en, ab, ja, wiki, m, mj, k]) => `<tr><td data-l="English"><b>${esc(en)}</b>${ab ? ` <span class="ab">${esc(ab)}</span>` : ''}</td><td data-l="日本語"><span class="jt">${esc(ja)}</span>${wiki ? '<small> *</small>' : ''}</td><td data-l="Meaning">${esc(m)}${k ? ` See the ${TL(k)} tab.` : ''}</td><td data-l="意味">${esc(mj)}</td></tr>`).join('')}</tbody></table></div>`).join('') || '<p class="sub" style="margin-top:20px">No term matches.</p>'}
+    ${rows.map(([en, ab, ja, wiki, m, mj, k]) => `<tr><td data-l="English"><b>${esc(en)}</b>${ab ? ` <span class="ab">${esc(ab)}</span>` : ''}</td><td data-l="日本語"><span class="jt">${esc(ja)}</span>${wiki ? '<small> *</small>' : ''}</td><td data-l="Meaning">${esc(m)}${k ? ` See the ${TL(k)} tab.` : ''}</td><td data-l="意味">${esc(mj)}</td></tr>`).join('')}</tbody></table></div>`).join('') || '<p class="sub" style="margin-top:12px">No term matches.</p>'}
   <p class="cnt">Japanese terms come from the game client's own menus and item texts. Those marked * come from the Japanese fan wiki <a href="https://wiki.ffo.jp/">FF11用語辞典</a>, because the client's menus don't use them. Names of people stay in English, as in the rest of this guide.</p>`;
 }
 $('termsPane').addEventListener('input', e => { if (e.target.id !== 'termFind') return; termQ = e.target.value; const at = e.target.selectionStart; drawTerms(); const f = $('termFind'); f.focus(); f.setSelectionRange(at, at) });
