@@ -181,7 +181,9 @@ th{font-weight:700}
 .foot{font-size:15px;color:var(--soft)}.foot p+p{margin-top:8px}
 #tip{position:fixed;z-index:5;pointer-events:none;background:#fff;color:#141b2d;border-radius:6px;padding:7px 11px;font-size:14px;line-height:1.35;box-shadow:0 4px 16px #0005;display:none}
 #tip b{display:block;font-size:17px}
-#tip.item{max-width:min(380px,calc(100vw - 16px))}#tip .o{display:block;color:#566079;font-weight:500}
+#tip.item{max-width:min(380px,calc(100vw - 16px))}#tip.text{font-size:15px}
+[data-tip]{cursor:help}.tchip[data-tip],.btn[data-tip],label[data-tip],.ck[data-tip]{cursor:pointer}
+.rank{margin:8px 0 0;padding-left:22px}.rank li{margin:7px 0;font-size:16px}.rank .meta{display:block;font-size:14px}#tip .o{display:block;color:#566079;font-weight:500}
 #tip p{margin:7px 0 0;white-space:pre-line}#tip .m{color:#566079}#tip .tag{background:#eef2fb;color:#566079}
 .inl[data-item],[data-item]{cursor:help}.inl[data-item]:focus-visible,[data-item]:focus-visible{outline:2px solid var(--bar);outline-offset:2px;border-radius:4px}
 .gl .jt{font-size:17px;font-weight:600}@media(min-width:601px){.gl td:nth-child(1){min-width:9em}.gl td:nth-child(2){min-width:9.5em}}.gl .ja{display:block;color:var(--soft);margin-top:3px}

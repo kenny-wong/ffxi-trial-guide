@@ -50,3 +50,14 @@ test('the security headers forbid inline scripts', () => {
   assert.match(headers, /Content-Security-Policy: [^\n]*script-src 'self';/);
   assert.match(headers, /X-Content-Type-Options: nosniff/);
 });
+
+test('the strength ranking covers every Trust on the page exactly once', () => {
+  const block = (from, to) => app.slice(app.indexOf(from), app.indexOf(to));
+  const names = (text, re) => [...text.matchAll(re)].map(m => m[1]);
+  const ranked = names(block('const STRENGTH = [', 'const RANK = '), /\[\s*'([^']+)',\s*["']/g);
+  const trusts = names(block('const TRUSTS = [', 'const CIPHERS = ['), /^\s*\['([^']+)', '/gm);
+  const ciphers = names(block('const CIPHERS = [', 'const TIER = '), /^\s*\['([^']+)', '/gm);
+  assert.equal(trusts.length + ciphers.length, 37);
+  assert.equal(new Set(ranked).size, ranked.length, 'no Trust ranked twice');
+  assert.deepEqual([...ranked].sort(), [...trusts, ...ciphers].sort());
+});

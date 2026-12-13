@@ -52,8 +52,8 @@ function stepList(items, sequential = false) {
     const st = states[k];
     if (it.mark) MARKS.set(it.id, it.mark);
     const def = ME.all || st === 'now' || st === 'info', open = OPEN.has(it.id) ? OPEN.get(it.id) : def;
-    const tag = st === 'done' ? '<span class="tag g">Done</span>' : st === 'now' ? '<span class="tag h">Now</span>' : st === 'skip' ? `<span class="tag">${esc(it.skip)}</span>` : '';
-    const ck = it.check ? `<input type="checkbox" class="ck" data-step="${esc(it.id)}"${it.done ? ' checked' : ''} aria-label="Done: ${strip(it.label)}">` : '<span></span>';
+    const tag = st === 'done' ? '<span class="tag g" data-tip="You have done this step">Done</span>' : st === 'now' ? '<span class="tag h" data-tip="You can do this step now">Now</span>' : st === 'skip' ? `<span class="tag" data-tip="This chance has passed">${esc(it.skip)}</span>` : '';
+    const ck = it.check ? `<input type="checkbox" class="ck" data-step="${esc(it.id)}"${it.done ? ' checked' : ''} aria-label="Done: ${strip(it.label)}" data-tip="Tick when you have done this step: it folds away and the next one opens">` : '<span></span>';
     return `<li class="${st}">${ck}<details data-id="${esc(it.id)}" data-def="${def ? 1 : 0}"${open ? ' open' : ''}><summary><span class="lv">${it.label}</span><span class="pv">${strip(it.body)}</span>${tag}</summary><div class="b">${it.body}</div></details></li>`;
   });
   return `<ol class="sl">${rows.join('')}</ol>`;
@@ -69,7 +69,7 @@ function markStep(id, on) {
 
 function drawMe() {
   const jobOpts = (sel, none) => (none ? `<option value="-1"${sel < 0 ? ' selected' : ''}>None yet</option>` : '') + JOBS.map((j, k) => `<option value="${k}"${k === sel ? ' selected' : ''}>${JBP(j)}</option>`).join('');
-  const chip = nm => `<button type="button" class="tchip" data-trust="${esc(nm)}" aria-pressed="${hasT(nm)}">${SP(nm)}</button>`;
+  const chip = nm => `<button type="button" class="tchip" data-trust="${esc(nm)}" aria-pressed="${hasT(nm)}" data-tip="${esc(RANK.get(nm)[0])} #${RANK.get(nm)[1]}. Click when you have learned it; click again to take it off">${SP(nm)}</button>`;
   const total = TRUSTS.length + CIPHERS.length, open = !$('me').hidden;
   $('meBtn').setAttribute('aria-expanded', open);
   $('meBtn').innerHTML = `<b>${lang === 'ja' ? 'マイキャラ' : 'My character'}</b><span>${JBP(JOBS[gJob])} ${level}${ME.sub >= 0 ? ` / ${JBP(JOBS[ME.sub])} ${ME.subLv}` : ''} · Rank ${ME.rank} · ${ME.trusts.length} ${lang === 'ja' ? 'フェイス' : ME.trusts.length === 1 ? 'Trust' : 'Trusts'}</span><i>${open ? 'Close' : 'Edit'}</i>`;
@@ -77,21 +77,21 @@ function drawMe() {
   $('me').innerHTML = `<div class="in">
     <p class="sub" style="margin:0">Set where your character is. Every tab then marks what you have done and opens only the steps for now.</p>
     <div class="mef">
-      <label>Job<select id="meJob">${jobOpts(gJob)}</select></label>
-      <label>Level<input id="meLv" type="number" min="1" max="75" value="${level}"></label>
-      <label>Support job<select id="meSub">${jobOpts(ME.sub, true)}</select></label>
-      <label>Support level<input id="meSubLv" type="number" min="0" max="75" value="${ME.subLv}"${ME.sub < 0 ? ' disabled' : ''}></label>
-      <label>Bastok rank<select id="meRank">${Array.from({length: 10}, (_, k) => `<option value="${k + 1}"${k + 1 === ME.rank ? ' selected' : ''}>Rank ${k + 1}</option>`).join('')}</select></label>
+      <label data-tip="Your main job. The Job, Gear and Crafting tabs and the Trust teams follow it">Job<select id="meJob">${jobOpts(gJob)}</select></label>
+      <label data-tip="Your main job's level. Job paths, level caps, camps and gear follow it">Level<input id="meLv" type="number" min="1" max="75" value="${level}"></label>
+      <label data-tip="Unlocked at level 18 (Elder Memories, or Rhapsodies mission 1-4). Choosing one marks the support job steps done">Support job<select id="meSub">${jobOpts(ME.sub, true)}</select></label>
+      <label data-tip="Your support job's own level. It works at up to half your main level">Support level<input id="meSubLv" type="number" min="0" max="75" value="${ME.subLv}"${ME.sub < 0 ? ' disabled' : ''}></label>
+      <label data-tip="Your rank from Bastok missions. Rank 3 and Rank 6 unlock Trusts; the level 56 cap quest needs Rank 4">Bastok rank<select id="meRank">${Array.from({length: 10}, (_, k) => `<option value="${k + 1}"${k + 1 === ME.rank ? ' selected' : ''}>Rank ${k + 1}</option>`).join('')}</select></label>
     </div>
     <h3 style="margin-top:22px">${lang === 'ja' ? 'フェイス' : 'Trusts'} you have: ${ME.trusts.length} of ${total}</h3>
-    <p class="meta" style="margin-top:6px">The normal way</p><div class="tchips">${TRUSTS.map(t => chip(t[0])).join('')}</div>
-    <p class="meta" style="margin-top:12px">Login ciphers</p><div class="tchips">${CIPHERS.map(c => chip(c[0])).join('')}</div>
-    <h3 style="margin-top:22px">EXP rings you have</h3>
+    <p class="meta" style="margin-top:6px">The normal way, strongest first in each role</p><div class="tchips">${TRUSTS.map(t => t[0]).sort(byRank).map(chip).join('')}</div>
+    <p class="meta" style="margin-top:12px">Login ciphers, strongest first in each role</p><div class="tchips">${CIPHERS.map(c => c[0]).sort(byRank).map(chip).join('')}</div>
+    <h3 style="margin-top:22px" data-tip="Tick the rings you own. The Faster fights tab then says which ring to get next">EXP rings you have</h3>
     <div class="mef">${RINGS.map(([k, nm]) => ringBox(k, ringName(nm))).join('')}</div>
     <p class="meta" style="margin-top:6px">You can own only one of the three bands: ticking one clears the others.</p>
     <div class="mef" style="margin-top:20px">
-      <label class="tg"><input type="checkbox" id="meAll"${ME.all ? ' checked' : ''}>Open every step, not only the current ones</label>
-      <button type="button" class="btn" id="meReset">Clear my progress</button>
+      <label class="tg" data-tip="Step lists on every tab fold the steps you have done, and those for later, to one line, and keep open only the ones you can do now. Tick this to keep every step open instead"><input type="checkbox" id="meAll"${ME.all ? ' checked' : ''}>Keep every step open (normally only steps for now are open)</label>
+      <button type="button" class="btn" id="meReset" data-tip="Forgets your support job, rank, Trusts, rings and ticked steps. Click twice">Clear my progress</button>
       <button type="button" class="btn pri" id="meClose">Done</button>
     </div>
     <p class="cnt">Saved in this browser only. Steps also have their own tick boxes.</p></div>`;
@@ -546,6 +546,57 @@ const CIPHERS = [
   ['Brygid', 'Geomancer / Bard', 'Support', 2, "Can't be hurt. An aura of defence."]];
 const TIER = ['Take first', 'Useful', 'Rarely worth a slot'];
 
+// strongest first within each role: [role, [[name, why, 1 = a source says so]]]. Sources: BG Wiki's New Player Leveling
+// Guide and Trust pages, and the damage test below; the rest is this guide's own order from what each Trust does.
+const STRENGTH = [
+  ['Tank', [
+    ['Valaineral', "The tank BG Wiki's new-player guide starts you with; strong at low levels", 1],
+    ['Amchuchu', "BG Wiki's guide calls her a good tank; builds hate fast and stands up to magic", 1],
+    ['Rughadjeen', 'A Paladin who also cures himself, up to Cure IV', 0],
+    ['Trion', 'A Paladin / Warrior tank', 0],
+    ['Halver', 'A Paladin / Warrior tank', 0],
+    ['Excenmille', 'Holds the monster with Sentinel and Flash, and attacks', 0],
+    ['Curilla', "Doesn't use Provoke, so she loses the monster more often (BG Wiki)", 1]]],
+  ['Healer', [
+    ['Kupipi', "The better healer than Mihli Aliapoh, says BG Wiki's guide; keeps Protect and Shell up", 1],
+    ['Mihli Aliapoh', '"An okay starting healer" (BG Wiki\'s guide)', 1],
+    ['Karaha-Baruha', 'Also casts Haste, but has the least HP of the healers', 0]]],
+  ['Magic damage', [
+    ['Shantotto II', '"The best damage-dealing trust in the game, and it\'s not close" (BG Wiki\'s guide)', 1],
+    ['Ajido-Marujido', 'A Black Mage / Red Mage nuker', 0],
+    ['Robel-Akbel', 'Nukes, Stun, and magic-bursts skillchains', 0],
+    ['Adelheid', 'Storms and magic bursts', 0],
+    ['Shantotto', 'The original Black Mage Shantotto', 0],
+    ['Teodor', "Bursts only, and healers can't cure him", 0]]],
+  ['Melee', [
+    ['Tenzen', 'The most damage in the test above: 65 per second at level 99', 1],
+    ['Naja Salaheem', "Her weapon skill lowers the monster's defence and magic defence", 0],
+    ['Lion', 'Uses TP at once and stuns monster moves', 0],
+    ['Rongelouts', 'Warcry and Berserk; uses TP at once', 0],
+    ['Naji', '35 per second in the same test', 1],
+    ['Ayame', '33 per second in the same test: she holds TP to 3,000', 1],
+    ['Zeid', 'Drains HP and stuns', 0],
+    ['Iron Eater', 'A Warrior attacker', 0],
+    ['Volker', 'Attacks, or tanks with Defender when no one else does', 0],
+    ['Lhe Lhangavo', 'Provokes when your HP falls below half', 0],
+    ['Luzaf', "Good at closing skillchains (BG Wiki's guide)", 1],
+    ['Nanaa Mihgo', 'A Thief attacker', 0],
+    ['Abenzio', 'Paralyses and silences, but never skillchains', 0],
+    ['Darrcuiln', 'A beast that bites and roars', 0]]],
+  ['Ranged', [
+    ['Semih Lafihna', '"A cut above everything else you have access to" at that stage (BG Wiki\'s guide)', 1],
+    ['Najelith', 'Shoots from range and closes skillchains', 0]]],
+  ['Support', [
+    ['Joachim', 'Songs for attack speed and accuracy, and cures', 0],
+    ['Star Sibyl', "A magic attack aura: good beside Shantotto II. Can't be hurt", 0],
+    ['Kuyin Hathdenna', "An accuracy aura. Can't be hurt", 0],
+    ['Sakura', "An HP regen aura. Can't be hurt", 0],
+    ['Brygid', "A defence aura. Can't be hurt", 0]]]];
+// name -> [role, place in it, order over all roles]
+const RANK = new Map(STRENGTH.flatMap(([role, list]) => list.map(([nm], k) => [nm, role, k + 1])).map(([nm, role, k], i) => [nm, [role, k, i]]));
+const byRank = (a, b) => RANK.get(a)[2] - RANK.get(b)[2];
+const rankTag = nm => { const [role, k] = RANK.get(nm); return `<span class="tag${role === 'Tank' || role === 'Healer' ? ' g' : ''}" data-tip="Strength: number ${k} of the ${esc(role.toLowerCase())} Trusts on this page">${esc(role)} #${k}</span>` };
+
 // three to call, per job (same order as JOBS): [without the event, with December's ciphers, why]
 const TEAMS = [
   [['Valaineral', 'Mihli Aliapoh', 'Tenzen'], ['Valaineral', 'Mihli Aliapoh', 'Shantotto II'], 'You attack; she bursts your skillchains'],
@@ -614,12 +665,15 @@ function drawTrust() {
     <div><h3>Keep them topped up</h3><ul><li>When the party is at full HP and the ${TRUST()} match your level, ${SP('Joachim')} sings for attack speed and accuracy instead of healing songs</li><li>Recall them after each level up</li></ul></div>
     <div><h3>Send one home</h3><ul><li><code>/refa</code> and the name with no spaces, for example <code>/refa valaineral</code>, then call a new one</li><li><code>/refa all</code> sends all of them home</li></ul></div>
   </div>
+  <h3 style="margin-top:34px">Strongest first, by role</h3>
+  <p class="sub">Compare ${lang === 'ja' ? 'フェイス' : 'Trusts'} within a role: a tank and a nuker do different jobs. Lines marked * follow a source: BG Wiki's <a href="https://www.bg-wiki.com/ffxi/New_Player_Leveling_Guide">New Player Leveling Guide</a>, its Trust pages, or the damage test above. The rest is this guide's own order from what each one does. Faded names are ones you don't have yet.</p>
+  <div class="tips">${STRENGTH.map(([role, list]) => `<div><h3>${esc(role)}</h3><ol class="rank">${list.map(([nm, why, src]) => `<li><b>${SPH(nm)}</b>${src ? '<small> *</small>' : ''}<span class="meta">${esc(why)}</span></li>`).join('')}</ol></div>`).join('')}</div>
   <h3 style="margin-top:34px">December's login ciphers: all 19</h3>
   <p class="sub">Campaign 162: exchange by 11 January 2027. All 18 ten-point ciphers cost 180 points together, so take them all with ${SP('Shantotto II')} and choose your three later. Most wiki notes describe them at level 99; at your level they use only what that level allows.</p>
   <div class="tbl"><table class="stack"><thead><tr><th>${TRUST()}</th><th>Job</th><th>Role</th><th>Worth it</th><th>What it does</th><th>Have</th></tr></thead><tbody>
-    ${CIPHERS.map(([nm, j, role, t, does]) => `<tr><td data-l="${TRUST()}"><b>${SP(nm)}</b></td><td data-l="Job">${esc(j)}</td><td data-l="Role">${esc(role)}</td><td data-l="Worth it"><span class="tag${t === 0 ? ' h' : t === 1 ? ' g' : ''}">${TIER[t]}</span></td><td data-l="Does">${esc(does)}</td><td data-l="Have">${haveBtn(nm)}</td></tr>`).join('')}</tbody></table></div>
-  <h3 style="margin-top:34px">Every ${TRUST()} you can get on the trial without the event</h3>
-  <div class="grid">${TRUSTS.map(([nm, j, role, does, when, get]) => `<article class="card${hasT(nm) ? ' got' : ''}"><div style="display:flex;justify-content:space-between;gap:10px;align-items:start"><h3>${SP(nm)}</h3>${haveBtn(nm)}</div><div><p class="meta"><span class="tag${role === 'Tank' || role === 'Healer' ? ' g' : ''}">${esc(role)}</span><span class="tag h">${esc(when)}</span>${esc(j)}</p></div><p style="font-size:16px">${esc(does)}</p><p class="meta">How to get: ${get()}</p></article>`).join('')}</div>
+    ${CIPHERS.slice().sort((a, b) => byRank(a[0], b[0])).map(([nm, j, role, t, does]) => `<tr><td data-l="${TRUST()}"><b>${SP(nm)}</b></td><td data-l="Job">${esc(j)}</td><td data-l="Role">${rankTag(nm)}</td><td data-l="Worth it"><span class="tag${t === 0 ? ' h' : t === 1 ? ' g' : ''}">${TIER[t]}</span></td><td data-l="Does">${esc(does)}</td><td data-l="Have">${haveBtn(nm)}</td></tr>`).join('')}</tbody></table></div>
+  <h3 style="margin-top:34px">Every ${TRUST()} you can get on the trial without the event, strongest first</h3>
+  <div class="grid">${TRUSTS.slice().sort((a, b) => byRank(a[0], b[0])).map(([nm, j, role, does, when, get]) => `<article class="card${hasT(nm) ? ' got' : ''}"><div style="display:flex;justify-content:space-between;gap:10px;align-items:start"><h3>${SP(nm)}</h3>${haveBtn(nm)}</div><div><p class="meta">${rankTag(nm)}<span class="tag h" data-tip="When you can get it">${esc(when)}</span>${esc(j)}</p></div><p style="font-size:16px">${esc(does)}</p><p class="meta">How to get: ${get()}</p></article>`).join('')}</div>
   <p class="cnt">Sources, read 13 December 2026: BG Wiki <a href="https://www.bg-wiki.com/ffxi/BGWiki:Trusts">Trust list</a>, <a href="https://www.bg-wiki.com/ffxi/Trust:_Bastok">Trust: Bastok</a>, <a href="https://www.bg-wiki.com/ffxi/Trust:_San_d%27Oria">Trust: San d'Oria</a>, <a href="https://www.bg-wiki.com/ffxi/Trust:_Windurst">Trust: Windurst</a>, <a href="https://www.bg-wiki.com/ffxi/Records_of_Eminence">Records of Eminence</a>, <a href="https://www.bg-wiki.com/ffxi/Repeat_Login_Campaign">Repeat Login Campaign</a> and each cipher's page. The wiki doesn't say whether trial accounts earn login points; its <a href="https://www.bg-wiki.com/ffxi/Free_Trial">Free Trial</a> page says trial players can take part in events and quests.</p>`;
 }
 
@@ -814,16 +868,16 @@ function itemTip(id) {
 }
 let tipFor = null;
 function showTip(el) {
-  const h = itemTip(el.dataset.item); if (!h) return;
-  tipFor = el; tip.className = 'item'; tip.innerHTML = h; tip.style.display = 'block';
+  const h = el.dataset.item ? itemTip(el.dataset.item) : esc(el.dataset.tip); if (!h) return;
+  tipFor = el; tip.className = el.dataset.item ? 'item' : 'item text'; tip.innerHTML = h; tip.style.display = 'block';
   const r = el.getBoundingClientRect(), w = tip.offsetWidth, ht = tip.offsetHeight;
   tip.style.left = Math.min(innerWidth - w - 8, Math.max(8, r.left)) + 'px';
   tip.style.top = (r.bottom + 8 + ht < innerHeight ? r.bottom + 8 : Math.max(8, r.top - ht - 8)) + 'px';
 }
 function hideTip() { if (!tipFor) return; tipFor = null; tip.style.display = 'none'; tip.className = '' }
-document.addEventListener('pointerover', e => { if (e.pointerType === 'touch') return; const el = e.target.closest('[data-item]'); if (el) { if (el !== tipFor) showTip(el) } else hideTip() });
-document.addEventListener('click', e => { if (e.target.closest('a')) return; const el = e.target.closest('[data-item]'); if (el && el !== tipFor) showTip(el); else hideTip() });
-document.addEventListener('focusin', e => { const el = e.target.closest('[data-item]'); if (el) showTip(el) });
+document.addEventListener('pointerover', e => { if (e.pointerType === 'touch') return; const el = e.target.closest('[data-item],[data-tip]'); if (el) { if (el !== tipFor) showTip(el) } else hideTip() });
+document.addEventListener('click', e => { if (e.target.closest('a')) return; const el = e.target.closest('[data-item]') || (e.target.closest('summary') ? null : e.target.closest('span[data-tip],h3[data-tip]')); if (el && el !== tipFor) showTip(el); else hideTip() });
+document.addEventListener('focusin', e => { const el = e.target.closest('[data-item],[data-tip]'); if (el) showTip(el) });
 document.addEventListener('focusout', hideTip);
 document.addEventListener('keydown', e => { if (e.key === 'Escape') hideTip() });
 addEventListener('scroll', hideTip, {passive: true});
@@ -920,6 +974,6 @@ function show(k) { tab = k; history.replaceState(null, '', '#' + k); drawTabs();
 $('tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) show(b.id.slice(2)) });
 $('main').addEventListener('click', e => { const a = e.target.closest('a[data-tab]'); if (a) { e.preventDefault(); show(a.dataset.tab) } });
 $('lang').addEventListener('click', () => { lang = lang === 'ja' ? 'en' : 'ja'; store('ffxi-trial:lang:v1', lang); all() });
-function all() { const f = document.activeElement && document.activeElement.id; MARKS.clear(); drawTabs(); drawMe(); drawPlan(); drawJob(); drawRoe(); drawLogin(); drawRoute(); drawTrust(); drawFast(); drawRov(); drawTerms(); drawGear(); drawCraft(); drawCamps(); drawLevel() ; if (f && $(f) && document.activeElement !== $(f)) $(f).focus() }
+function all() { const f = document.activeElement && document.activeElement.id; hideTip(); MARKS.clear(); drawTabs(); drawMe(); drawPlan(); drawJob(); drawRoe(); drawLogin(); drawRoute(); drawTrust(); drawFast(); drawRov(); drawTerms(); drawGear(); drawCraft(); drawCamps(); drawLevel() ; if (f && $(f) && document.activeElement !== $(f)) $(f).focus() }
 all();
 }
