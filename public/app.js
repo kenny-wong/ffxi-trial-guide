@@ -623,17 +623,17 @@ function drawTrust() {
     ['Lv 5', `<b>The ${ROE()} chain.</b> In Tutorial, Basics, take "Call Forth an Alter Ego" and call ${SP('Naji')}: it pays the cipher for ${SP('Valaineral')}. Trade it to Clarion Star, take "Alter Ego: Valaineral", go out and call him: that pays the next cipher. Repeat down the line: ${SP('Mihli Aliapoh')}, ${SP('Tenzen')}, ${SP('Adelheid')}, ${SP('Joachim')}. Each step is one call outside town.`],
     ['Lv 5', `<b>December's login ciphers.</b> Exchange them at the Greeter Moogle in Port Bastok (J-13) and trade them to Clarion Star. Points come at any level, so you can collect ciphers before 5 and trade them once you have the permit. Take ${SP('Shantotto II')} first. The table below covers all 19.`],
     ['Lv 5', `<b>The other two nations.</b> A Bastok character can also do ${Q("Trust: San d'Oria")} and ${Q('Trust: Windurst')}; each needs only level 5. ${SP('Excenmille')}: Gondebaud in Southern San d'Oria (L-6), call him in Ronfaure, then back to ${SP('Excenmille')} in Northern San d'Oria (D-9). ${SP('Kupipi')}: Wetata in Windurst Woods (G-10), call her in Sarutabaruta, then back to ${SP('Kupipi')} in Heavens Tower. Best done on the Mission 2-3 trip.`],
-    ['Mission 2-3', `<b>Two Trusts you can miss.</b> Bastok Mission 2-3 sends you to San d'Oria and Windurst. While it is active, get the cipher for ${SP('Halver')} in Chateau d'Oraguille (I-9), and talk to ${SP('Kupipi')} in Heavens Tower for the cipher for ${SP('Semih Lafihna')}. Trade both to Clarion Star. After the mission they come from Rhapsodies mission 1-7, which the trial may not reach (see the ${TL('rov')} tab).`],
+    ['Mission 2-3', `<b>Two Trusts you can miss.</b> Bastok Mission 2-3 sends you to San d'Oria and Windurst. While it is active, get the cipher for ${SP('Halver')} in Chateau d'Oraguille (I-9), and talk to ${SP('Kupipi')} in Heavens Tower for the cipher for ${SP('Semih Lafihna')}. Trade both to Clarion Star. The trial can't get them any other way: later they come only from Rhapsodies mission 1-7, which needs Norg (see the ${TL('rov')} tab).`],
     ['Rank 3', `<b>After Mission 2-3.</b> ${SP('Ayame')}: talk to her in Metalworks (K-7). ${SP('Curilla')}: after ${Q("Trust: San d'Oria")}, talk to her in Chateau d'Oraguille (I-9). ${SP('Nanaa Mihgo')}: after ${Q('Trust: Windurst')} and the quest Mihgo's Amigo, talk to her in Windurst Woods (J-3). Rank in any nation counts.`],
     ['Rank 6', `<b>After Mission 5-2 (The Shadow Lord).</b> ${SP('Volker')}: talk to Lucius in Metalworks (I-9). ${SP('Trion')}: examine the Door: Prince Royal's Room in Chateau d'Oraguille (H-7). ${SP('Ajido-Marujido')}: talk to Apururu in Windurst Woods (H-9). Then ${SP('Iron Eater')} in Metalworks (J-8), who needs ${SP('Naji')}, ${SP('Ayame')} and ${SP('Volker')}.`],
     ['Nine Trusts', `<b>The original ${SP('Shantotto')}.</b> Once you have the nine nation Trusts (${['Naji', 'Ayame', 'Volker', 'Excenmille', 'Curilla', 'Trion', 'Kupipi', 'Nanaa Mihgo', 'Ajido-Marujido'].map(SP).join(', ')}), do the quest Curses, Foiled A-Golem!? in Windurst Walls (K-7). Check its wiki page before you go: I read only a summary of its requirements.`]];
   const job = JOBS[gJob], mine = TEAMS[gJob];
   const row = (i, t) => `<tr><td data-l="Job"><b>${JB(JOBS[i])}</b>${i === gJob ? ' <span class="tag h">Your job</span>' : ''}</td><td data-l="No event">${t[0].map(SPH).join(', ')}</td><td data-l="With ciphers">${t[1].map(SPH).join(', ')}</td><td data-l="Why">${esc(t[2])}</td></tr>`;
   $('trustPane').innerHTML = `<h2>${TRUST()}: get them in this order, then call your best three</h2>
-  <p class="sub">${TRUST()} magic calls NPC party members, and the trial lets you call three at once, or four with Rhapsody in White (see the ${TL('rov')} tab). Everything starts at level 5 with ${Q('Trust: Bastok')}. Five more come from ${ROE()} straight away. After that, Bastok missions unlock more at Rank 3 and Rank 6, and the monthly login campaign adds ciphers.</p>
+  <p class="sub">${TRUST()} magic calls NPC party members, and the trial lets you call three at once. Everything starts at level 5 with ${Q('Trust: Bastok')}. Five more come from ${ROE()} straight away. After that, Bastok missions unlock more at Rank 3 and Rank 6, and the monthly login campaign adds ciphers.</p>
   <h3 style="margin-top:30px">The order to get them</h3>
   ${stepList(order.map(([lv, t], k) => { const [id, ts, need] = ORDERMETA()[k], done = hasAll(ts);
-    return {id, label: esc(lv), body: `<p>${t}</p>`, done, need, check: true, mark: on => setList(ME.trusts, ts, on), skip: id === 'tr:m23' && ME.rank >= 3 && !done ? 'Missed: see Rhapsodies' : ''} }))}
+    return {id, label: esc(lv), body: `<p>${t}</p>`, done, need, check: true, mark: on => setList(ME.trusts, ts, on), skip: id === 'tr:m23' && ME.rank >= 3 && !done ? 'Missed' : ''} }))}
   <div class="note"><h3>Without the login event</h3><p>Every step above except the login ciphers is the normal way, and needs no event. The ciphers in the table below have no quest. Their Trusts come only from the monthly login campaign, or from Mog Pell items, which I haven't checked for the trial. The list changes every month. Ciphers such as ${SP('Shantotto II')} come back from time to time, but not on a fixed date.</p></div>
   <div class="tips">
     <div><h3>Not on the trial</h3><ul><li>Prishe, Ulmia, Cherukiki and Shikaree Z: Chains of Promathia missions</li><li>Zazarg, Gadalar and the other Aht Urhgan Trusts, and the Ark Angels</li><li>Klara, Rainemard, Romaa Mihgo and Excenmille (S): Wings of the Goddess quests</li><li>Unity, Domain Invasion and Mog Garden Trusts</li></ul></div>
@@ -725,32 +725,42 @@ function drawFast() {
 
 /* Rhapsodies of Vana'diel (BG Wiki, 13 December 2026) */
 function drawRov() {
-  const steps = [
-    ['1-1', 'Lv 3', `<b>Rhapsodies of Vana'diel.</b> Enter Bastok at level 3 or higher and a cutscene starts it. If you missed it, talk to a Tales' Beginning NPC: Bastok Mines (I-9), Bastok Markets (I-8) or Port Bastok (D-7).`, 'Access to Escha: an expansion area, no use on the trial'],
-    ['1-2', 'Lv 3', `<b>Resonance.</b> Enter ${Z('Selbina')} (through ${Z('Valkurm Dunes')}) or Mhaura. From Bastok, take ${Z('Selbina')}. The rest of this guide follows that choice.`, ''],
-    ['1-3', '', `<b>Emissary from the Seas.</b> Talk to Naillina in the Mayor's Residence in ${Z('Selbina')} (F-9).`, ''],
-    ['1-4', '', `<b>Set Free.</b> Get 3 Bee Pollen from Huge Wasps in ${Z('Konschtat Highlands')} or ${Z('La Theine Plateau')}, then trade them to Abelard in ${Z('Selbina')} (G-9). Choose Gilgamesh's introductory letter. At level 18, talk to Isacio in ${Z('Selbina')} (G-10) twice: support jobs are unlocked, with no ${Q('Elder Memories')}. If you already have a support job, the reward is a Copper A.M.A.N. Voucher instead, which the trial can't use.`, "Gilgamesh's letter: support jobs"],
-    ['1-5', '', `<b>The Beginning.</b> Pacomart in ${Z('Selbina')} (H-10) takes you by boat to Norg; go through the Oaken Door (K-8). Norg is a Rise of the Zilart town, and the wiki doesn't say whether the trial may enter. Try it: if the boat won't take you, the trial stops here.`, 'Reisenjima Sanctorium orb: no use on the trial'],
-    ['1-6', '', `<b>Flames of Prayer.</b> The Oaken Door in Norg (K-8) again.`, 'Rhapsody in White: the big one, see below'],
-    ['1-7', 'Rank 3', `<b>The Path Untraveled.</b> Needs Rank 3: finish Bastok Mission 2-3 first. Examine the Shattered Telepoint at the Crag of Dem in ${Z('Konschtat Highlands')} (or Holla or Mea) and choose ${Z('Qufim Island')}.`, `Ciphers for ${SP('Halver')} (Chateau d'Oraguille, I-9) and ${SP('Semih Lafihna')} (${SP('Kupipi')} in Heavens Tower)`],
-    ['1-8', 'Lv 40', `<b>At the Heavens' Door.</b> Examine the Undulating Confluence in ${Z('Qufim Island')} (G-8), near the Home Point. No fight.`, ''],
-    ['1-9', 'Lv 40–50', `<b>The Lion's Roar.</b> Examine it again to fight Ophiotaurus. Much harder: the wiki suggests level 40–50 with four ${lang === 'ja' ? 'フェイス' : 'Trusts'}.`, ''],
-    ['1-10', '', `<b>Eddies of Despair.</b> This one moves you into Escha - Zi'Tah, an area added long after the original game. The trial almost certainly stops at 1-9.`, '']];
-  $('rovPane').innerHTML = `<h2>Rhapsodies of Vana'diel: a free support job, and +30% EXP if the trial reaches Norg</h2>
-  <p class="sub">Rhapsodies of Vana'diel is a free mission line that starts by itself at level 3. Missions 1-1 to 1-4 are all in original areas, so the trial can do them. 1-5 and 1-6 take you to Norg, an expansion town: the wiki doesn't say whether the trial may enter. Past that, 1-10 moves you into Escha, which the trial almost certainly can't enter.</p>
-  <div class="note"><h3>Rhapsody in White, from mission 1-6</h3><ul style="padding-left:20px;margin-top:8px">
-    <li>+30% EXP (and limit points), always on. It is a key item, not a ring; the wiki doesn't say how it combines with an EXP ring</li>
-    <li>Four ${lang === 'ja' ? 'フェイス' : 'Trusts'} at once instead of three</li>
-    <li>Combat and magic skills rise twice as fast</li>
-    <li>Home Points cost 80% less gil, and some Field Manual items cost fewer tabs (Reraise 5 instead of 10)</li></ul></div>
-  <h3 style="margin-top:30px">Every mission the trial might reach</h3>
-  ${stepList(steps.map(([m, lv, t, r]) => ({id: 'rov:' + m, label: `${m}${lv ? `<small>${lv}</small>` : ''}`, body: `<p>${t}${r ? `<br><span class="tag g">Reward</span>${r}` : ''}</p>`,
-    done: isDone('rov:' + m), check: m !== '1-10', need: m === '1-10' ? false : lv === 'Rank 3' ? ME.rank >= 3 : /^Lv (\d+)/.test(lv) ? level >= +lv.match(/\d+/)[0] : true})), true)}
+  const TR = lang === 'ja' ? 'フェイス' : 'Trusts';
+  // the missions the trial can do: [mission, level, title, what to do, reward (html) or '']
+  const missions = [
+    ['1-1', 'Lv 3', "Rhapsodies of Vana'diel", `Enter Bastok at level 3 or higher and a cutscene starts it. Missed it? Talk to a Tales' Beginning NPC: Bastok Mines (I-9), Bastok Markets (I-8) or Port Bastok (D-7).`, ''],
+    ['1-2', '', 'Resonance', `Enter ${Z('Selbina')} (through ${Z('Valkurm Dunes')}) or Mhaura. From Bastok, take ${Z('Selbina')}: the next steps follow that choice.`, ''],
+    ['1-3', '', 'Emissary from the Seas', `Talk to Naillina in the Mayor's Residence in ${Z('Selbina')} (F-9).`, ''],
+    ['1-4', '', 'Set Free', `Get 3 Bee Pollen from Huge Wasps in ${Z('Konschtat Highlands')} or ${Z('La Theine Plateau')}, then trade them to Abelard in ${Z('Selbina')} (G-9). Choose Gilgamesh's introductory letter. At level 18, talk to Isacio in ${Z('Selbina')} (G-10) twice and support jobs are unlocked.`,
+      `<b>Gilgamesh's introductory letter</b>Support jobs at level 18, with no ${Q('Elder Memories')}. If you already have a support job, you get a Copper A.M.A.N. Voucher instead, which the trial can't use.`]];
+  const items = missions.map(([m, lv]) => ({done: isDone('rov:' + m), need: lv ? level >= +lv.match(/\d+/)[0] : true}));
+  const states = Logic.stepStates(items, true);
+  // every reward in chapter 1: [mission, reward, what it does, 1 = the trial gets it]
+  const rewards = [
+    ['1-1', 'Access to Escha - Zi\'Tah and Escha - Ru\'Aun', 'Opens two areas added long after the original game', 0, 'No use on the trial'],
+    ['1-4', "Gilgamesh's introductory letter", `Unlocks support jobs at level 18, with no ${Q('Elder Memories')}`, 1, 'Yes'],
+    ['1-5', 'Reisenjima Sanctorium orb', 'A key item for a later chapter', 0, 'No: needs Norg'],
+    ['1-6', 'Rhapsody in White', `+30% EXP, four ${TR} at once, skills rise twice as fast, Home Points cost 80% less gil`, 0, 'No: needs Norg'],
+    ['1-7', `Ciphers for ${SP('Halver')} and ${SP('Semih Lafihna')}`, `Two ${TR}`, 0, 'No: get them in Bastok Mission 2-3'],
+    ['1-11', `Rhapsody in Umber and the cipher for Lion II`, `Another +30% EXP, and ${TR} in Maat's fights`, 0, 'No: needs Norg and Escha']];
+  $('rovPane').innerHTML = `<h2>Rhapsodies of Vana'diel on the trial: four missions and a free support job</h2>
+  <p class="sub">Rhapsodies of Vana'diel is a free mission line that starts by itself at level 3. On the trial it stops at mission 1-4: mission 1-5 takes a boat to Norg, a Rise of the Zilart town that trial accounts can't enter. The reward that matters is 1-4's: support jobs without ${Q('Elder Memories')}.</p>
+  <h3 style="margin-top:30px">Rewards in chapter 1</h3>
+  <div class="tbl"><table class="stack"><thead><tr><th>Mission</th><th>Reward</th><th>What it does</th><th>On the trial</th></tr></thead><tbody>
+    ${rewards.map(([m, r, what, ok, note]) => `<tr${ok ? ' class="ok"' : ''}><td data-l="Mission"><b>${m}</b></td><td data-l="Reward">${r}</td><td data-l="What it does">${what}</td><td data-l="Trial"><span class="tag${ok ? ' g' : ''}">${esc(note)}</span></td></tr>`).join('')}</tbody></table></div>
+  <p class="cnt">Missions 1-2, 1-3, 1-8, 1-9 and 1-10 give no reward of their own.</p>
+  <h3 style="margin-top:30px">The four missions the trial can do</h3>
+  <ol class="rov">${missions.map(([m, lv, title, what, reward], k) => { const st = states[k];
+    return `<li class="${st}"><input type="checkbox" class="ck" data-step="rov:${m}"${items[k].done ? ' checked' : ''} aria-label="Done: mission ${m}" data-tip="Tick when you have finished mission ${m}">
+      <div class="num">${m}${lv ? `<small>${lv}</small>` : ''}</div>
+      <div><h3>${esc(title)}${st === 'done' ? ' <span class="tag g" data-tip="You have done this mission">Done</span>' : st === 'now' ? ' <span class="tag h" data-tip="Your next mission">Now</span>' : ''}</h3><p>${what}</p></div>
+      <div class="rw${reward ? '' : ' none'}">${reward ? `<span class="tag g">Reward</span>${reward}` : 'No reward'}</div></li>` }).join('')}
+    <li class="stop"><span></span><div class="num">1-5</div><div><h3>The Beginning: the trial stops here</h3><p>Pacomart in ${Z('Selbina')} (H-10) would take you by boat to Norg. Trial accounts can't enter Norg, so this mission and everything after it is out of reach.</p></div><div class="rw none">Out of reach</div></li></ol>
   <div class="tips">
-    <div><h3>When to do them</h3><ul><li>1-1 to 1-4 on your first trip to ${Z('Selbina')}, before level 18, so the letter gives you the support job</li><li>Try 1-5 straight after: it is only a boat ride. If it works, 1-6 is one more cutscene</li><li>1-7 once Bastok Mission 2-3 is done; 1-9 at level 40–50</li></ul></div>
-    <div><h3>Out of reach on the trial</h3><ul><li>1-11 onwards: Rhapsody in Umber (another +30% EXP, and ${lang === 'ja' ? 'フェイス' : 'Trusts'} allowed in Maat's fights) needs Escha</li><li>Chapter 2 needs Chains of Promathia missions</li></ul></div>
+    <div><h3>When to do them</h3><ul><li>1-1 starts by itself the first time you enter Bastok at level 3</li><li>Do 1-2 to 1-4 on your first trip to ${Z('Selbina')}, before level 18, so the letter gives you the support job</li><li>Huge Wasps for the Bee Pollen are near the Crag of Dem in ${Z('Konschtat Highlands')}</li></ul></div>
+    <div><h3>Because the trial stops at 1-4</h3><ul><li>No Rhapsody in White: you call three ${TR}, not four</li><li>${SP('Halver')} and ${SP('Semih Lafihna')} come only from Bastok Mission 2-3: don't miss them (see the ${TL('trust')} tab)</li><li>Chapter 2 needs Chains of Promathia missions too</li></ul></div>
   </div>
-  <p class="cnt">Sources, read 13 December 2026: BG Wiki <a href="https://www.bg-wiki.com/ffxi/Rhapsodies_of_Vana%27diel">Rhapsodies of Vana'diel</a>, its mission pages 1-1 to 1-11 and its key item pages. None of them mention the free trial, so the trial limits above follow the trial's rule of original areas only.</p>`;
+  <p class="cnt">Sources: BG Wiki <a href="https://www.bg-wiki.com/ffxi/Rhapsodies_of_Vana%27diel">Rhapsodies of Vana'diel</a> and its mission and key item pages, read 13 December 2026. That trial accounts can't enter Norg was checked in the game in December 2026.</p>`;
 }
 
 /* gear */
