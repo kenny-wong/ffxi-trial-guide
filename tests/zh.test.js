@@ -6,7 +6,7 @@ const vm = require('node:vm');
 const { openPage } = require('./fake-page.js');
 const { walk } = require('./walk.js');
 
-const read = f => fs.readFileSync(path.join(__dirname, '..', 'public', f), 'utf8');
+const read = f => fs.readFileSync(path.join(__dirname, '..', 'public', f), 'utf8').replace(/\r\n/g, '\n');
 const app = read('app.js');
 const win = {};
 vm.runInNewContext(read('zh.js'), { window: win });
