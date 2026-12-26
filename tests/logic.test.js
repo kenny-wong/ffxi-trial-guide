@@ -56,6 +56,7 @@ test('EXP rings: you can own only one of the three bands', () => {
 
 test('EXP rings: unknown names are dropped, and a saved list keeps one band', () => {
   assert.deepEqual(setRing(['echad'], 'allied', true), ['echad']);
+  assert.deepEqual(setRing(['echad', 'empress'], 'jubilee', true), ['jubilee', 'echad', 'empress']);
   assert.deepEqual(parseMe(JSON.stringify({ rings: ['empress', 'chariot', 'echad', 'allied', 3] })).rings, ['echad', 'chariot']);
 });
 

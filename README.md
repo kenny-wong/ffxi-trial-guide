@@ -9,7 +9,7 @@ What it covers:
 - **Plan**: the EXP curve to 75, set-up steps in Bastok, and Gulldago's ten tutorial quests
 - **Job**: every trial job rated for solo play with Trusts, with a level-by-level path, abilities, spells and the Maat fight
 - **Trust**: the order to get every Trust the trial can reach, this month's login ciphers, and which three to call for your job
-- **Eminence, Login points, Faster fights**: Records of Eminence, the monthly login campaign, and EXP rings (which can't be used together)
+- **Eminence, Login points, Faster fights**: Records of Eminence, the monthly login campaign, and EXP rings (one ring bonus at a time, with the Jubilee Ring on top)
 - **Where to level, Gear, Crafting**: training-regime camps, gear from shops, Sparks and crafting, by job and level
 - **Level caps, Rhapsodies**: Maat's five quests, and how far the trial can follow Rhapsodies of Vana'diel
 - **Glossary**: the game's words in English and Japanese, with their meaning in both languages

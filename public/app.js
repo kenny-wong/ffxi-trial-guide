@@ -61,8 +61,8 @@ function stepList(items, sequential = false) {
   return `<ol class="sl${items.some(it => it.side !== undefined) ? ' side' : ''}">${rows.join('')}</ol>`;
 }
 // rows [from, to, html] of a job's path: done below your level, open at it
-const levelSteps = (key, rows) => stepList(rows.map(([a, b, t]) => ({id: `${key}:${a}`, label: a ? `Lv ${a}–${b}` : 'Gil', body: `<p>${t}</p>`,
-  ...Logic.levelRow(a, b, level)})));
+const levelSteps = (key, rows, at = level) => stepList(rows.map(([a, b, t]) => ({id: `${key}:${a}`, label: a ? `Lv ${a}–${b}` : 'Gil', body: `<p>${t}</p>`,
+  ...Logic.levelRow(a, b, at)})));
 function markStep(id, on) {
   const f = MARKS.get(id);
   if (f) f(on); else setList(ME.done, [id], on);
@@ -105,7 +105,7 @@ $('meBtn').addEventListener('click', () => { $('me').hidden = !$('me').hidden; d
 $('me').addEventListener('change', e => {
   const t = e.target, v = +t.value;
   const lv = Math.min(75, Math.max(0, Math.round(v) || 0));
-  if (t.id === 'meJob') { gJob = v; store('ffxi-trial:job:v1', gJob); level = ME.jobs[v] || 1; ME.jobs[v] = level }
+  if (t.id === 'meJob') { gJob = v; jView = gView = null; store('ffxi-trial:job:v1', gJob); level = ME.jobs[v] || 1; ME.jobs[v] = level }
   else if (t.id === 'meLv') { level = Math.max(1, lv); ME.jobs[gJob] = level }
   else if (t.id === 'meSub') { ME.sub = v; ME.subLv = v >= 0 ? ME.jobs[v] : 0 }
   else if (t.id === 'meSubLv') { ME.subLv = lv; if (ME.sub >= 0) ME.jobs[ME.sub] = lv }
@@ -224,10 +224,12 @@ const quests = () => [
   [60, 65, 56, 'Whence Blows the Wind', `Get three crests: ${KI('Orcish crest')} in ${Z('Monastic Cavern')}, ${KI('Quadav crest')} in ${Z('Qulun Dome')} and ${KI('Yagudo crest')} in ${Z('Castle Oztroja')}. Needs Rank 4 and Mission 4-1 started, which give the key items that open the doors. A 2016 route then got the Qulun Dome key items from Paya-Sabya and Muckvix with a Quadav Augury Shell and a Quadav Charm (drops in ${Z('Beadeaux')}), and the Yagudo Torch from the Tenshodo in ${Z('Lower Jeuno')}.`,
     [['orc','Orcs'],['quadav','Quadav'],['yagudo','Yagudo']]],
   [65, 70, 61, 'Riding on the Clouds', `Trade one ${itemChip(1127)} to each of four townspeople Maat hints at: one in San d'Oria, Bastok and Windurst, and one in Selbina or Mhaura. Seals drop from level 50–69 monsters that check as Easy Prey or higher. Short of Kindred's Seals? Shemo and Shami in ${Z('Port Jeuno')} trade other seal types for them. The townspeople change each time, so unlock every Home Point and Survival Guide early.`, []],
-  [70, 75, 66, 'Shattering Stars', `Fight Maat one on one, with no Trusts and no support job. As ${JB('Thief')}, use ${AC('Steal')} on Platinum Quadav in ${Z('Beadeaux')} for ${itemChip(1431)}, go to ${Z('Waughroon Shrine')}, then steal his ${itemChip(4181)} to win. Don't carry one in. A testimony lasts three tries.`,
-    [['quadav','Platinum Quadav']]]];
+  [70, 75, 66, 'Shattering Stars', gJob === 5
+    ? `Fight Maat one on one, with no Trusts and no support job. As ${JB('Thief')}, use ${AC('Steal')} on Platinum Quadav in ${Z('Beadeaux')} for ${itemChip(1431)}, go to ${Z('Waughroon Shrine')}, then steal his ${itemChip(4181)} to win. Don't carry one in. A testimony lasts three tries.`
+    : `Fight Maat one on one, with no Trusts and no support job. As ${JB(JOBS[gJob])}, bring ${itemChip(TESTIMONY[gJob])} to ${Z(maatArena(gJob))}. Get it from: ${maatSrc(gJob)}. ${maatSpecial(gJob)} A testimony lasts three tries.`,
+    gJob === 5 ? [['quadav','Platinum Quadav']] : gJob === 4 ? [['magic_pot','Magic Pot'], ['quadav','Ruby Quadav']] : []]];
 function drawPlan() {
-  $('jobPick').innerHTML = `${JB('Thief')} is the job I'd pick: simple to play, better drops from ${AC('Treasure Hunter')}, and a shortcut against Maat. The ${TL('job')} tab compares every job and gives the full path.`;
+  $('jobPick').innerHTML = gJob !== 5 ? `You play ${JB(JOBS[gJob])}. The ${TL('job')} tab gives its path level by level and compares every job.` : `${JB('Thief')} is the job I'd pick: simple to play, better drops from ${AC('Treasure Hunter')}, and a shortcut against Maat. The ${TL('job')} tab compares every job and gives the full path.`;
   const roeBody = `Talk to Isakoth in Bastok Markets (E-11). Objectives give EXP and ${SPK()}. He also sells gear for ${SPK()}. See the ${TL('roe')} tab.`;
   $('setup').innerHTML = stepList([
     {id: 'set:roe', label: ROE(), body: roeBody, done: isDone('set:roe') || isDone('tut:4'), check: true},
@@ -290,14 +292,10 @@ function rdmPath() {
     [71, 75, `The slowest stretch. Keep the burst team, ${SP('Haste')} on yourself, and the EXP rings going.`],
     [0, -1, `All the scrolls sold in these towns cost about ${n(total)} gil in total, close to the 100,000 cap, so buy them as you reach each level. If gil runs short, ${SP('Enfire')}, ${SP('Blink')} and ${SP('Raise')} can wait.`]];
 }
-function drawRdm() {
+function drawRdm(at) {
   const sold = D.rdm.filter(x => x[3]), notSold = D.rdm.filter(x => !x[3]);
-  return `<h3 style="margin-top:20px">Second choice: ${JB('Red Mage')} with ${SP('Shantotto II')}</h3>
-  <p class="sub">From a June 2026 speed run to 99 on a retail server. The party made skillchains, and ${SP('Shantotto II')} magic-burst each one, killing most monsters in one or two hits so the EXP chain never broke. On the trial ${SP('Shantotto II')} comes from this month's login points (see the ${TL('login')} tab).</p>
-  <div class="tbl"><table class="stack"><thead><tr><th>You play</th><th>Your 3 ${TRUST()}</th><th>Attackers</th></tr></thead><tbody>
-    <tr><td data-l="You play"><b>${JB('Thief')}</b></td><td data-l="Trusts">${SP('Valaineral')}, ${SP('Mihli Aliapoh')} (healer), ${SP('Shantotto II')}</td><td data-l="Attackers">You and ${SP('Shantotto II')}</td></tr>
-    <tr><td data-l="You play"><b>${JB('Red Mage')}</b></td><td data-l="Trusts">${SP('Valaineral')}, ${SP('Shantotto II')}, ${SP('Tenzen')}</td><td data-l="Attackers">You, ${SP('Shantotto II')} and ${SP('Tenzen')}: you are the healer</td></tr>
-  </tbody></table></div>
+  return `<h3 style="margin-top:20px">${JB('Red Mage')} with ${SP('Shantotto II')}</h3>
+  <p class="sub">Your three ${lang === 'ja' ? 'フェイス' : 'Trusts'}: ${SP('Valaineral')}, ${SP('Shantotto II')} and ${SP('Tenzen')}. You are the healer. From a June 2026 speed run to 99 on a retail server. The party made skillchains, and ${SP('Shantotto II')} magic-burst each one, killing most monsters in one or two hits so the EXP chain never broke. On the trial ${SP('Shantotto II')} comes from this month's login points (see the ${TL('login')} tab).</p>
   <div class="pick">
     <div class="note" style="margin:0"><h3>Why ${JB('Red Mage')} works</h3><ul style="padding-left:18px;margin-top:4px">
       <li>You heal and buff, so no slot goes to a healer ${TRUST()}</li>
@@ -310,9 +308,9 @@ function drawRdm() {
       <li>No shortcut against Maat: you must beat him by damage, in ${Z('Waughroon Shrine')}. ${I(D.rdmTestimony)} drops from Magic Pots on the top floors of ${Z("Upper Delkfutt's Tower")} and from the Ruby Quadav in ${Z('Qulun Dome')}</li></ul></div>
   </div>
   <h3 style="margin-top:16px">${JB('Red Mage')} path, level by level</h3>
-  ${levelSteps('rdm', rdmPath())}
+  ${levelSteps('rdm', rdmPath(), at)}
   <h3 style="margin-top:16px">${JB('Red Mage')} spells to buy as you level</h3>
-  <div class="gear">${D.rdm.map(([nm, lv, id, b]) => `<div class="gi${level >= lv ? '' : ' up'}" data-item="${id}" tabindex="0">${iconBox(id)}<b>${SP(nm)}</b><span class="meta">Lv ${lv}</span><span class="src">${b ? `${esc(b[1])}, ${ZN(b[2])} · ${n(b[0])} gil` : 'Not sold in these towns'}</span></div>`).join('')}</div>
+  <div class="gear">${D.rdm.map(([nm, lv, id, b]) => `<div class="gi${at >= lv ? '' : ' up'}" data-item="${id}" tabindex="0">${iconBox(id)}<b>${SP(nm)}</b><span class="meta">Lv ${lv}</span><span class="src">${b ? `${esc(b[1])}, ${ZN(b[2])} · ${n(b[0])} gil` : 'Not sold in these towns'}</span></div>`).join('')}</div>
   <p class="cnt">Spell levels, shops and prices come from the game's own data. Dashed cards are above your level.</p>`;
 }
 const ADV = {
@@ -354,7 +352,7 @@ const JOBINFO = [
    src: () => `Orcish Farkiller in ${Z('Davoi')} (near the abandoned church) and ${Z('Monastic Cavern')} (H-11), Jotunn Wallkeeper on the top floors of ${Z("Upper Delkfutt's Tower")}`,
    notes: () => [`Strong damage from range, but every arrow or bullet costs gil`, `Stand back and let ${SP('Valaineral')} hold the monster`, `Gil cap of 100,000 makes ammo the main limit`]}];
 const TESTIMONY = [1426, 1427, 1428, 1429, 1430, 1431, 1432, 1433, 1434, 1435, 1436];
-function abilityTimeline(i, withSpells = true) {
+function abilityTimeline(i, withSpells, at) {
   const J = D.jobdata[['war','mnk','whm','blm','rdm','thf','pld','drk','bst','brd','rng'][i]];
   const ab = J.ab.filter(a => !a[2]), later = J.ab.filter(a => a[2]);
   const tr = J.tr.filter(t => !t[3]);
@@ -362,19 +360,18 @@ function abilityTimeline(i, withSpells = true) {
   const sp = withSpells ? J.sp.filter(x => !x[4]) : [];
   const cost = sp.reduce((t, x) => t + (x[3] ? x[3][0] : 0), 0);
   return `<h3 style="margin-top:16px">Abilities by level</h3>
-  <div class="gear">${ab.map(([nm, lv]) => `<div class="gi${level >= lv ? '' : ' up'}"><span class="pic" style="width:32px;height:32px;grid-row:span 2;font-weight:700;font-size:13px">${lv}</span><b>${AC(nm)}</b><span class="meta">Ability · Lv ${lv}</span></div>`).join('')}</div>
+  <div class="gear">${ab.map(([nm, lv]) => `<div class="gi${at >= lv ? '' : ' up'}"><span class="pic" style="width:32px;height:32px;grid-row:span 2;font-weight:700;font-size:13px">${lv}</span><b>${AC(nm)}</b><span class="meta">Ability · Lv ${lv}</span></div>`).join('')}</div>
   <p class="cnt">Traits (always on): ${traits.map(t => `${esc(t[0])} ${t[2]}`).join(', ') || 'none'}.${later.length ? ` Added later with an expansion, so maybe not on the trial: ${later.map(a => `${AC(a[0])} ${a[1]}`).join(', ')}.` : ''}</p>
   ${sp.length ? `<h3 style="margin-top:14px">Spells to buy (${sp.length})</h3>
-  <div class="gear">${sp.map(([nm, lv, id, b]) => `<div class="gi${level >= lv ? '' : ' up'}" data-item="${id}" tabindex="0">${iconBox(id)}<b>${SP(nm)}</b><span class="meta">Lv ${lv}</span><span class="src">${b ? `${esc(b[1])}, ${ZN(b[2])} · ${n(b[0])} gil` : 'Not sold in town shops'}</span></div>`).join('')}</div>
+  <div class="gear">${sp.map(([nm, lv, id, b]) => `<div class="gi${at >= lv ? '' : ' up'}" data-item="${id}" tabindex="0">${iconBox(id)}<b>${SP(nm)}</b><span class="meta">Lv ${lv}</span><span class="src">${b ? `${esc(b[1])}, ${ZN(b[2])} · ${n(b[0])} gil` : 'Not sold in town shops'}</span></div>`).join('')}</div>
   <p class="cnt">Scrolls sold in Bastok, Jeuno, San d'Oria, Windurst, Selbina and Mhaura cost about ${n(cost)} gil in total, against the 100,000 gil cap: buy them as you reach each level. Levels, shops and prices come from the game's own data.</p>` : ''}`;
 }
+const maatArena = i => JOBINFO[i] ? JOBINFO[i].arena : 'Waughroon Shrine';
+const maatSrc = i => JOBINFO[i] ? JOBINFO[i].src() : i === 4 ? `Magic Pots on the top floors of ${Z("Upper Delkfutt's Tower")}, the Ruby Quadav in ${Z('Qulun Dome')} (every 20 minutes)` : `use ${AC('Steal')} on Platinum Quadav in ${Z('Beadeaux')} (underground K-6) or ${Z('Qulun Dome')}`;
+const maatSpecial = i => JOBINFO[i] && JOBINFO[i].special ? JOBINFO[i].special() : i === 5 ? `${JB('Thief')} wins by stealing Maat's ${I(4181)}: don't carry one in.` : 'Beat him by damage within 10 minutes: no support job, no Trusts, and he uses your own job\'s abilities.';
 function maatCard(i) {
-  const info = JOBINFO[i];
-  const arena = info ? info.arena : i === 4 ? 'Waughroon Shrine' : 'Waughroon Shrine';
-  const src = info ? info.src() : i === 4 ? `Magic Pots on the top floors of ${Z("Upper Delkfutt's Tower")}, the Ruby Quadav in ${Z('Qulun Dome')} (every 20 minutes)` : `use ${AC('Steal')} on Platinum Quadav in ${Z('Beadeaux')} (underground K-6) or ${Z('Qulun Dome')}`;
-  const via = info ? info.via : 'Palborough Mines';
-  const special = info && info.special ? info.special() : i === 5 ? `${JB('Thief')} wins by stealing Maat's ${I(4181)}: don't carry one in.` : 'Beat him by damage within 10 minutes: no support job, no Trusts, and he uses your own job\'s abilities.';
-  return `<div class="note"><h3>Maat at level 66–70: ${itemChip(TESTIMONY[i])}</h3><p>Get it from: ${src}. Fight in ${Z(arena)} (through ${Z(via)}). ${special} A testimony lasts three tries.</p></div>`;
+  const via = JOBINFO[i] ? JOBINFO[i].via : 'Palborough Mines';
+  return `<div class="note"><h3>Maat at level 66–70: ${itemChip(TESTIMONY[i])}</h3><p>Get it from: ${maatSrc(i)}. Fight in ${Z(maatArena(i))} (through ${Z(via)}). ${maatSpecial(i)} A testimony lasts three tries.</p></div>`;
 }
 function genericPath(i) {
   const info = JOBINFO[i], j = JOBS[i], adv = ADV[i];
@@ -393,9 +390,10 @@ function jobDetail(i) {
   const head = `<div class="card" style="margin-top:12px;display:flow-root">${pic('job', j, 'jobart')}<div><h3 style="font-size:20px">${JB(j)} <span class="stars" aria-label="${row[1]} of 3">${'★'.repeat(row[1])}${'☆'.repeat(3 - row[1])}</span></h3>
     <p class="meta">${esc(info ? info.role : i === 4 ? 'Healer and support' : 'Melee attacker')} · ${adv ? `Unlocked by ${Q(adv[0])} at level 30` : 'Starting job'} · Main weapons: ${MAINSK[i].map(k => L2(SKILLS[k])).join(', ')}</p></div>
     <p style="font-size:14px"><b>Good:</b> ${esc(row[2])}. <b>Watch out:</b> ${esc(row[3])}.</p></div>`;
+  const at = i === gJob ? level : Math.max(1, ME.jobs[i]);
   let body;
-  if (i === 5) body = thiefBlock();
-  else if (i === 4) body = drawRdm();
+  if (i === 5) body = thiefBlock(at);
+  else if (i === 4) body = drawRdm(at);
   else body = `<div class="pick">
       <div class="note" style="margin:0"><h3>Playing ${JB(j)} with ${TRUST()}</h3><ul style="padding-left:18px;margin-top:4px">${info.notes().map(x => `<li>${x}</li>`).join('')}</ul></div>
       <div><h3>Set-up</h3><ul>
@@ -403,10 +401,10 @@ function jobDetail(i) {
         <li>Your three ${lang === 'ja' ? 'フェイス' : 'Trusts'}: ${info.tr.map(SP).join(', ')}</li>
         ${adv ? `<li>Unlock: ${Q(adv[0])}, start with ${esc(adv[1])}. ${adv[2]()}</li>` : ''}</ul></div></div>
     <h3 style="margin-top:16px">${JB(j)} path, level by level</h3>
-    ${levelSteps('job' + i, genericPath(i))}`;
-  return head + body + maatCard(i) + abilityTimeline(i, i !== 4);
+    ${levelSteps('job' + i, genericPath(i), at)}`;
+  return head + body + maatCard(i) + abilityTimeline(i, i !== 4, at);
 }
-function thiefBlock() {
+function thiefBlock(at) {
   const pathRows = [
     [1, 4, `Make a ${JB('Thief')} in Bastok. Start ${ROE()} with Isakoth in Bastok Markets (E-11), get Signet, and start Gulldago's tutorial quests in Bastok Markets (D-11).`],
     [5, 9, `Do ${Q('Trust: Bastok')}: Clarion Star in Port Bastok (K-7), then ${SP('Naji')} in Metalworks (J-8). Trade the tutorial ciphers for ${SP('Valaineral')}, ${SP('Mihli Aliapoh')}, ${SP('Tenzen')} and ${SP('Joachim')}.`],
@@ -430,20 +428,21 @@ function thiefBlock() {
       <li><b>Optional:</b> a speed-leveller in ${REDDIT} skipped the support job entirely: ${lang === 'ja' ? 'フェイス' : 'Trusts'} do most of the damage, and Maat removes it anyway. Skip it, or keep ${JB('Warrior')} low, to save that 19%</li></ul></div>
   </div>
   <h3 style="margin-top:16px">${JB('Thief')} path, level by level</h3>
-  ${levelSteps('thf', pathRows)}`;
+  ${levelSteps('thf', pathRows, at)}`;
 }
 function drawJob() {
+  const shown = jView ?? gJob;
   const rows = JOBROWS.map(([j, st, good, bad, how]) => `<tr><td data-l="Job"><b>${pic('job', j, 'av job')}${JB(j)}</b></td><td data-l="Solo"><span class="stars" aria-label="${st} of 3">${'★'.repeat(st)}${'☆'.repeat(3 - st)}</span></td><td data-l="Good">${esc(good)}</td><td data-l="Watch out">${esc(bad)}</td><td data-l="How to get">${esc(how)}</td></tr>`).join('');
   $('jobPane').innerHTML = `<h2>${JB('Thief')} is the easiest way to 75 alone; ${JB('Red Mage')} with ${SP('Shantotto II')} is next</h2>
-  <p class="sub">${lang === 'ja' ? 'フェイス' : 'Trusts'} already give you a tank and a healer, so your job mostly has to kill fast. Pick a job to see its path, abilities, spells and Maat plan. The six starting jobs can be chosen at character creation or changed in your Mog House; the other five need a quest at level 30.</p>
-  <div class="chips" id="jobChips" role="tablist" aria-label="Job">${JOBS.map((j, k) => { const st = JOBROWS.find(r => r[0] === j)[1]; return `<button type="button" role="tab" aria-pressed="${k === gJob}" aria-selected="${k === gJob}" data-j="${k}">${JB(j)} ${'★'.repeat(st)}</button>` }).join('')}</div>
-  ${jobDetail(gJob)}
+  <p class="sub">${lang === 'ja' ? 'フェイス' : 'Trusts'} already give you a tank and a healer, so your job mostly has to kill fast. Pick a job to see its path, abilities, spells and Maat plan. The six starting jobs can be chosen at character creation or changed in your Mog House; the other five need a quest at level 30. Looking at a job here doesn't change yours.</p>
+  <div class="chips" id="jobChips" role="tablist" aria-label="Job">${JOBS.map((j, k) => { const st = JOBROWS.find(r => r[0] === j)[1]; return `<button type="button" role="tab" aria-pressed="${k === shown}" aria-selected="${k === shown}" data-j="${k}">${JB(j)} ${'★'.repeat(st)}</button>` }).join('')}</div>
+  ${jobDetail(shown)}
   <h3 style="margin-top:20px">How every trial job does solo with ${TRUST()}</h3>
   <p class="sub">My own rating, not from a guide. ${JB('Samurai')}, ${JB('Ninja')}, ${JB('Dragoon')} and ${JB('Summoner')} are blocked on the trial.</p>
   <div class="tbl"><table class="stack"><thead><tr><th>Job</th><th>Solo</th><th>Good</th><th>Watch out</th><th>How to get</th></tr></thead><tbody>${rows}</tbody></table></div>`;
 }
 $('jobPane').addEventListener('click', e => { const b = e.target.closest('#jobChips button'); if (!b) return;
-  gJob = +b.dataset.j; store('ffxi-trial:job:v1', gJob); all() });
+  jView = +b.dataset.j; all() });
 
 /* records of eminence */
 const TOMESK = [1,2,3,4,5,6,7,8,9,10,11,12,25,26,27];   // the first 15 skill books, in the game's weapon skill order
@@ -472,18 +471,18 @@ function drawRoe() {
   <h3 style="margin-top:18px">What to buy with ${SPK()} from Isakoth</h3>
   <div class="tips">
     <div><h3>Gear</h3><ul><li>${n(D.sparks.length)} pieces of gear from level 1 to 75, from 50 ${SPK()}</li><li>See the ${TL('gear')} tab: choose your job and level, and set Source to ${SPK()}</li><li>Gear bought with ${SPK()} can be sold to any shop for gil, a handy way to get gil on the trial</li></ul></div>
-    <div><h3>${itemChip(4181)}</h3><ul><li>10 ${SPK()} each: returns you to your Home Point</li><li>Keep a few for long trips. ${JB('Thief')}: don't carry one into the Maat fight</li></ul></div>
+    <div><h3>${itemChip(4181)}</h3><ul><li>10 ${SPK()} each: returns you to your Home Point</li><li>Keep a few for long trips${gJob === 5 ? ", but don't carry one into the Maat fight" : ''}</li></ul></div>
     <div><h3>Weapon skill books</h3><ul><li>200 ${SPK()} each. A book raises that weapon skill when it has fallen behind your level</li><li>Your skill also rises as you hit, so buy one only if your weapon skill is behind</li></ul></div>
   </div>
   <div class="gear">${books.map(([id, sk]) => `<div class="gi${MAINSK[gJob].includes(sk) ? '' : ' up'}" data-item="${id}" tabindex="0">${icon(id, '')}<b>${I(id)}</b><span class="meta">${L2(SKILLS[sk])} · 200 ${SPK()}${MAINSK[gJob].includes(sk) ? ` <span class="tag h">${JB(JOBS[gJob])}</span>` : ''}</span><span class="src">Isakoth, ${ZN(235)}</span></div>`).join('')}</div>
-  <p class="cnt">Books for your job's main weapons are marked; the job comes from the ${TL('gear')} tab. You can spend up to 100,000 ${SPK()} a week; the limit resets on Sunday at 3 pm UK time (midnight in Japan).</p>`;
+  <p class="cnt">Books for your job's main weapons are marked. You can spend up to 100,000 ${SPK()} a week; the limit resets on Sunday at 3 pm UK time (midnight in Japan).</p>`;
 }
 
 /* login campaign (December 2026, campaign 162) */
 const PICKS = [
   [10187, 150, 'Must have', () => `The strongest magic damage ${TRUST()}: she magic-bursts skillchains and holds TP to 2,500 to close them. Fragile, so keep a tank. ${JB('Black Mage')} / ${JB('White Mage')}. Trade the cipher to Clarion Star.`, 1],
   [1127, 20, 'Must have', () => `Four seals (5 points each) for ${Q('Riding on the Clouds')}, the level 65 cap quest. Saves farming them later.`, 1, 4],
-  [26164, 500, 'Good', () => `+150% EXP, up to 30,000 bonus per use, 3 uses that never recharge: up to 90,000 bonus EXP. EXP rings can't be used together, so keep it for 60–75 while ${I(27556)} is on its 2-hour wait. See EXP rings in the ${TL('fast')} tab.`, 0],
+  [26164, 500, 'Good', () => `+150% EXP, up to 30,000 bonus per use, 3 uses that never recharge: up to 90,000 bonus EXP. Only one ring bonus works at a time (the Jubilee Ring stacks on top), so keep it for 60–75 while ${I(27556)} is on its 2-hour wait. See EXP rings in the ${TL('fast')} tab.`, 0],
   [10154, 10, 'Cheap', () => `A second tank: Rune Fencer / ${JB('Warrior')}. Builds hate fast and holds TP to close skillchains.`, 0],
   [10113, 10, 'Cheap', () => `${JB('Thief')} attacker who uses weapon skills as soon as she has TP.`, 0],
   [10118, 10, 'Cheap', () => `${JB('Monk')} / ${JB('Warrior')} attacker: weapon skills at 1,000 TP that lower the monster's defence.`, 0],
@@ -658,7 +657,7 @@ function drawTrust() {
     <div><h3>Swaps later on</h3><ul><li>From Rank 6, ${SP('Volker')} can stand in for ${SP('Valaineral')}: he tanks with Defender</li><li>${SP('Amchuchu')} or ${SP('Rughadjeen')} from the login list are a second tank if ${SP('Valaineral')} keeps dying</li><li>${SP('Karaha-Baruha')} also casts Haste, but has less HP than ${SP('Mihli Aliapoh')}</li></ul></div>
     <div><h3>One rule for three slots</h3><ul><li>A tank, a healer and one more damage dealer</li><li>If you tank or heal yourself, give that slot to another damage dealer</li><li>The Geomancer ciphers can't be hurt, but their auras rarely beat a third fighter</li></ul></div>
   </div>
-  <div class="note"><h3>The burst team: a skillchain, then ${SP('Shantotto II')}</h3><p>You or ${SP('Tenzen')} use a weapon skill, the other closes it into a skillchain, and ${SP('Shantotto II')} magic-bursts it. She can also close a skillchain herself. As ${JB('Thief')}: ${SP('Valaineral')}, ${SP('Mihli Aliapoh')}, ${SP('Shantotto II')}. As ${JB('Red Mage')}, you heal, so: ${SP('Valaineral')}, ${SP('Shantotto II')}, ${SP('Tenzen')}. See the ${TL('job')} tab.</p></div>
+  <div class="note"><h3>The burst team: a skillchain, then ${SP('Shantotto II')}</h3><p>You or ${SP('Tenzen')} use a weapon skill, the other closes it into a skillchain, and ${SP('Shantotto II')} magic-bursts it. She can also close a skillchain herself. As ${JB(job)}, call ${mine[1].map(SP).join(', ')}: ${esc(mine[2].charAt(0).toLowerCase() + mine[2].slice(1))}. See the ${TL('job')} tab.</p></div>
   <div class="tips">
     <div><h3>Call them</h3><ul><li>Main menu, Magic, ${TRUST()}, then choose one. Or type <code>/ma "${SPR('Valaineral')}" &lt;me&gt;</code></li><li>Call them outside town, before you attack: you can't call one once a monster is attacking you</li><li>The spell costs no MP and takes 3 seconds. Each one can be recast every 4 minutes; the timer resets when you change areas</li></ul></div>
     <div><h3>Make them fight</h3><ul><li>They only attack a monster after you have hit it, even if you are a mage</li><li>Let the tank hit first, then attack: the monster stays on the tank</li><li>Only the party leader can call them, and you can't have two of the same one</li></ul></div>
@@ -690,7 +689,10 @@ function drawTrust() {
 /* faster fights */
 // EXP rings on BG Wiki (13 December 2026): [name, bonus, cap, uses, reuse, how to get]
 // [key, item id or name, bonus, cap, uses, reuse, how to get]
+// the Adventurer Gratitude Campaign gives the Jubilee Ring until 31 January 2027, 6:59 am PST
+const JUBILEE_END = Date.UTC(2027, 0, 31, 14, 59);
 const RINGS = [
+  ['jubilee', 27593, '+50%, stacks', 'No limit', 'Never used up', 'None: always on while worn', () => `Log in once between 21 December 2026 and 31 January 2027 (Adventurer Gratitude Campaign): it arrives in your items by itself. The wiki doesn't say whether trial accounts get it. Also doubles combat and magic skill gains`],
   ['echad', 27556, '+150%', '30,000', 'No limit', '2 hours', () => `Tenth tutorial quest: unlock a support job (level 18), then talk to Gulldago in Bastok Markets (D-11)`],
   ['caliber', 26164, '+150%', '30,000', '3, never recharged', '15 minutes', () => `500 points in December's login campaign, at the Greeter Moogle in Port Bastok (J-13)`],
   ['empress', 15762, '+50%', '15,000', '7; recharge for 100 Conquest Points each', '15 minutes', () => `Free with the fifth tutorial quest's voucher, or 1,000 Conquest Points. That quest has you click an auction house counter, which the trial may not allow: if it fails, buy the band. From Rabid Wolf, I.M. in Bastok Markets (E-11), Flying Axe, I.M. in Port Bastok (L-7) or Crying Wind, I.M. in Bastok Mines (H-10)`],
@@ -703,10 +705,17 @@ const ringBox = (k, label) => `<label class="tg"><input type="checkbox" data-rin
 function ringAdvice() {
   if (!ME.rings.length) return 'Tick the rings you have, here or in My character, and this line says what to get next.';
   const have = RINGS.filter(r => hasRing(r[0])).map(r => ringName(r[1])).join(', '), next = [];
+  if (!hasRing('jubilee') && Date.now() < JUBILEE_END) next.push(`${I(27593)} by logging in before 31 January 2027`);
   if (!hasRing('echad')) next.push(`${I(27556)} from Gulldago's tenth tutorial quest, once you have a support job`);
   if (!['empress', 'chariot', 'emperor'].some(hasRing)) next.push(`a band from Rabid Wolf, I.M. (Bastok Markets E-11): ${I(15762)} is the tutorial's pick`);
   if (!hasRing('caliber')) next.push(`${I(26164)} for 500 login points, until 11 January 2027`);
   return `You have ${have}.${next.length ? ` Still to get: ${next.join('; ')}.` : ' That is every ring the trial can get.'}`;
+}
+// the tips box for your own job
+function jobTricks() {
+  if (gJob === 5) return `<div><h3>${JB('Thief')} tricks</h3><ul><li>${AC('Sneak Attack')} from behind the monster, then a weapon skill: a sure critical hit</li><li>${AC('Trick Attack')} while standing behind ${SP('Valaineral')} puts the monster's anger on him</li><li>Dagger weapon skills as you level: ${AC('Wasp Sting')}, ${AC('Viper Bite')}, ${AC('Cyclone')}, ${AC('Dancing Edge')}, ${AC('Evisceration')}</li><li>${AC('Flee')} runs you away if a pull goes wrong</li></ul></div>`;
+  const tips = gJob === 4 ? [`Keep ${SP('Dia')} and ${SP('Slow')} on the monster: it dies faster and hits less often`, `From 24 ${SP('Enfire')} adds damage to each of your hits`, `${SP('Haste')} yourself from 48`, `Cure between your own attacks, and let ${SP('Valaineral')} hold the monster`] : JOBINFO[gJob].notes();
+  return `<div><h3>${JB(JOBS[gJob])} tricks</h3><ul>${tips.map(x => `<li>${x}</li>`).join('')}</ul></div>`;
 }
 function drawFast() {
   $('fastPane').innerHTML = `<h2>How to kill faster and level sooner</h2>
@@ -714,21 +723,22 @@ function drawFast() {
   <div class="tips">
     <div><h3>Pick the right monster</h3><ul><li>Check a monster before you pull: aim for Even Match or one step above</li><li>Kill them one after another for chain bonus EXP. Move on when your camp's monsters start checking as Easy Prey</li><li>Pull to the Trusts, not into other monsters: most dungeon monsters link</li><li>With ${lang === 'ja' ? 'フェイス' : 'Trusts'} you can fight 3 to 5 levels below a regime's listed range</li></ul></div>
     <div><h3>Skillchains with your ${TRUST()}</h3><ul><li>At 1,000 TP use a weapon skill. Two weapon skills close together make a skillchain: extra damage</li><li>${SP('Tenzen')} waits for your weapon skill and closes it; ${SP('Ayame')} opens one for you to close</li><li>${SP('Adelheid')} adds a magic burst on top of the skillchain</li></ul></div>
-    <div><h3>${JB('Thief')} tricks</h3><ul><li>${AC('Sneak Attack')} from behind the monster, then a weapon skill: a sure critical hit</li><li>${AC('Trick Attack')} while standing behind ${SP('Valaineral')} puts the monster's anger on him</li><li>Dagger weapon skills as you level: ${AC('Wasp Sting')}, ${AC('Viper Bite')}, ${AC('Cyclone')}, ${AC('Dancing Edge')}, ${AC('Evisceration')}</li><li>${AC('Flee')} runs you away if a pull goes wrong</li></ul></div>
+    ${jobTricks()}
     <div><h3>Keep your weapon current</h3><ul><li>A new weapon every 5–10 levels matters more than armour. See the ${TL('gear')} tab</li><li>Weapon skill goes up as you hit. If it falls behind, Isakoth sells skill books for 200 ${SPK()} each, such as ${itemChip(6148)}</li></ul></div>
-    <div><h3>Less waiting</h3><ul><li>${SP('Joachim')}'s songs and ${SP('Mihli Aliapoh')}'s cures mean less resting</li><li>Rest with <code>/heal</code> while the Trusts recover</li><li>Travel by Home Point and Survival Guide, and use ${itemChip(28540)} to return to your Home Point</li><li>A chocobo licence from Jeuno at level 20 speeds up long walks. Its quest needs 4 Gausebit Grass, which Crane Flies in ${Z('Meriphataud Mountains')} drop while you level there at 16–20</li><li>The Field Manual and Grounds of Valor books sell Sneak and Invisible for tabs, which you earn from regimes</li><li>${JB('Thief')}'s ${AC('Flee')} speeds up long walks between quest steps</li></ul></div>
-    <div><h3>Bonus on every kill</h3><ul><li>An EXP ring, one at a time: see below</li><li>Keep a training regime active everywhere you fight</li><li>Keep Signet on: it also gives crystals for crafting</li><li>Turn on ${ROE()} objectives for your area, and "Gain Experience Points" for 1,500 bonus EXP every 5,000</li></ul></div>
+    <div><h3>Less waiting</h3><ul><li>${SP('Joachim')}'s songs and ${SP('Mihli Aliapoh')}'s cures mean less resting</li><li>Rest with <code>/heal</code> while the Trusts recover</li><li>Travel by Home Point and Survival Guide, and use ${itemChip(28540)} to return to your Home Point</li><li>A chocobo licence from Jeuno at level 20 speeds up long walks. Its quest needs 4 Gausebit Grass, which Crane Flies in ${Z('Meriphataud Mountains')} drop while you level there at 16–20</li><li>The Field Manual and Grounds of Valor books sell Sneak and Invisible for tabs, which you earn from regimes</li>${gJob === 5 ? `<li>${JB('Thief')}'s ${AC('Flee')} speeds up long walks between quest steps</li>` : ''}</ul></div>
+    <div><h3>Bonus on every kill</h3><ul><li>An EXP ring's bonus, one at a time, plus the ${I(27593)}: see below</li><li>Keep a training regime active everywhere you fight</li><li>Keep Signet on: it also gives crystals for crafting</li><li>Turn on ${ROE()} objectives for your area, and "Gain Experience Points" for 1,500 bonus EXP every 5,000</li></ul></div>
   </div>
-  <h3 style="margin-top:20px">EXP rings: they can't be used together</h3>
+  <h3 style="margin-top:20px">EXP rings: one ring bonus at a time, and the Jubilee Ring on top</h3>
   <p class="sub">Using an EXP ring puts a bonus on you that adds to every kill, until it has paid its maximum or 12 hours have passed. You can have only one ring bonus at a time. Using a second ring replaces the first, and whatever the first had left is lost. So take turns: start the next ring only when the last one's bonus has run out.</p>
+  <p class="sub" style="margin-top:10px">The ${I(27593)} is different: you don't use it. It adds +50% for as long as you wear it, and it stacks with the bonus from another ring.</p>
   <p class="sub" style="margin-top:10px"><b>${ringAdvice()}</b></p>
   <div class="tbl"><table class="stack"><thead><tr><th>Have</th><th>Ring</th><th>Bonus</th><th>Most per use</th><th>Uses</th><th>Wait between uses</th><th>How to get it on the trial</th></tr></thead><tbody>
-    ${RINGS.map(([k, nm, b, cap, uses, wait, get]) => `<tr><td data-l="Have">${ringBox(k, '<span class="sr">Have</span>')}</td><td data-l="Ring"><b>${ringName(nm, true)}</b></td><td data-l="Bonus">${b}</td><td data-l="Most">${cap} EXP</td><td data-l="Uses">${uses}</td><td data-l="Wait">${wait}</td><td data-l="How">${get()}</td></tr>`).join('')}</tbody></table></div>
+    ${RINGS.map(([k, nm, b, cap, uses, wait, get]) => `<tr><td data-l="Have">${ringBox(k, '<span class="sr">Have</span>')}</td><td data-l="Ring"><b>${ringName(nm, true)}</b></td><td data-l="Bonus">${b}</td><td data-l="Most">${/\d/.test(cap) ? `${cap} EXP` : cap}</td><td data-l="Uses">${uses}</td><td data-l="Wait">${wait}</td><td data-l="How">${get()}</td></tr>`).join('')}</tbody></table></div>
   <p class="cnt">You can own only one of the three bands. The tutorial recommends ${I(15762)}: it pays the most bonus EXP in total. Not on the trial: the Allied Ring (a Wings of the Goddess campaign), the Anniversary Ring (old events), Kupofried's Ring (a seasonal event) and the Resolution Ring (level 73 Alchemy).</p>
   <div class="tips">
-    <div><h3>The order to use them</h3><ul><li>${I(27556)} first, every time it is ready: it is free and comes back every 2 hours</li><li>When its bonus has run out and it is still waiting, use the band</li><li>Save the ${I(26164)}'s three uses for 60–75, where 30,000 bonus EXP is a big part of a level</li><li>Before 18, when you have no ${I(27556)} yet, use the band</li></ul></div>
+    <div><h3>The order to use them</h3><ul><li>Wear the ${I(27593)} all the time: it stacks with every ring below</li><li>${I(27556)} first, every time it is ready: it is free and comes back every 2 hours</li><li>When its bonus has run out and it is still waiting, use the band</li><li>Save the ${I(26164)}'s three uses for 60–75, where 30,000 bonus EXP is a big part of a level</li><li>Before 18, when you have no ${I(27556)} yet, use the band</li></ul></div>
     <div><h3>Know when one has run out</h3><ul><li>The bonus shows as a status icon. When the icon is gone, the next ring is safe to use</li><li>At +150% you reach the 30,000 cap after 20,000 normal EXP; at +50%, after 30,000 normal EXP</li><li>The bonus stays if you take the ring off, change job or die</li></ul></div>
-    <div><h3>How to use one</h3><ul><li>Put it on in a ring slot, wait a few seconds, then use it from Items, or type <code>/item "${IP(27556)}" &lt;me&gt;</code></li><li>Then put your normal ring back on: the bonus stays</li></ul></div>
+    <div><h3>How to use one</h3><ul><li>Put it on in a ring slot, wait a few seconds, then use it from Items, or type <code>/item "${IP(27556)}" &lt;me&gt;</code></li><li>Then take it off again: the bonus stays. With the ${I(27593)} in one ring slot, swap only the other one</li></ul></div>
     <div><h3>What it adds to</h3><ul><li>EXP from kills, after the chain bonus</li><li>Not ${ROE()} or training regime rewards</li><li>With Signet on, Conquest Points are a tenth of your EXP, bonus included, so a ring also earns the points that recharge your band</li></ul></div>
   </div>`;
 }
@@ -780,10 +790,13 @@ for (const r of D.recipes) if (!CRAFT.has(r.r) || CRAFT.get(r.r).lv > r.lv) CRAF
 let gJob = +(store('ffxi-trial:job:v1') ?? 5), gSlot = 'wpn', gSrc = 'all', gWt = 'main';
 const MAINSK = [[6, 5], [1], [11], [12], [3, 2], [2], [3], [7, 4], [5], [2], [25, 26]];
 if (!(gJob >= 0 && gJob < 11)) gJob = 5;
+// jobs picked on the Job tab, and on Gear or Crafting, only to look at them: null follows your own job
+let jView = null, gView = null;
+const gearJob = () => gView ?? gJob;
 // gil a shop pays for an item (0: won't buy it), from desc.js
 const sellOf = id => (window.DESC && window.DESC[id] && window.DESC[id][3]) || 0;
 function drawSparksGear() {
-  const bit = 1 << gJob, lo = Math.max(1, level - 9), hi = Math.min(75, level + 5);
+  const bit = 1 << gearJob(), lo = Math.max(1, level - 9), hi = Math.min(75, level + 5);
   const typeOf = d => d.sk ? L2(SKILLS[d.sk]) : esc((SLOTS.find(s => s[0] !== 'wpn' && d.slot & s[3]) || ['', 'Other', 'その他'])[lang === 'ja' ? 2 : 1]);
   const rows = D.sparks.filter(([id]) => { const d = D.items[id]; return d && d.lv >= lo && d.lv <= hi && d.jobs & bit })
     .sort((a, b) => D.items[b[0]].lv - D.items[a[0]].lv || a[1] - b[1]);
@@ -798,23 +811,23 @@ function drawSparksGear() {
     <li><h3>4. Wear it</h3>From its level, if your job is listed on it. The table below lists only what your job can wear.</li>
     <li><h3>5. Sell it</h3>Sell what you outgrow to any shop. The trial lets you hold only 100,000 gil, so spend gil before you sell more.</li>
   </ol>
-  <h3 style="margin-top:16px">${SPK()} gear for ${JB(JOBS[gJob])}, levels ${lo} to ${hi}</h3>
+  <h3 style="margin-top:16px">${SPK()} gear for ${JB(JOBS[gearJob()])}, levels ${lo} to ${hi}</h3>
   <div class="tbl"><table class="stack"><thead><tr><th>Item</th><th>Lv</th><th>Type</th><th>${SPK()}</th><th>A shop pays</th></tr></thead><tbody>
     ${rows.slice(0, 60).map(([id, c]) => { const d = D.items[id]; return `<tr><td data-l="Item">${itemChip(id)}${d.lv > level ? ' <span class="tag h">soon</span>' : ''}</td><td data-l="Lv">${d.lv}</td><td data-l="Type">${typeOf(d)}${d.dmg ? ` · DMG ${d.dmg}` : ''}</td><td data-l="${SPK()}">${n(c)}</td><td data-l="Shop">${sellOf(id) ? `${n(sellOf(id))} gil` : "won't buy"}</td></tr>` }).join('') || `<tr><td colspan="5">Nothing for this job between these levels.</td></tr>`}</tbody></table></div>
-  <p class="cnt">${rows.length} pieces${rows.length > 60 ? ', first 60 shown' : ''}, highest level first, from ten levels below yours to five above. Job and level come from My character. Prices and shop values are from the game's data; hover over an item for its stats.</p>`;
+  <p class="cnt">${rows.length} pieces${rows.length > 60 ? ', first 60 shown' : ''}, highest level first, from ten levels below yours to five above. Job comes from the box above, level from My character. Prices and shop values are from the game's data; hover over an item for its stats.</p>`;
 }
 function drawGear() {
-  $('gJob').innerHTML = JOBS.map((j, i) => `<option value="${i}"${i === gJob ? ' selected' : ''}>${JBP(j)}</option>`).join('');
+  $('gJob').innerHTML = JOBS.map((j, i) => `<option value="${i}"${i === gearJob() ? ' selected' : ''}>${JBP(j)}</option>`).join('');
   $('gSlot').innerHTML = SLOTS.map(s => `<option value="${s[0]}"${s[0] === gSlot ? ' selected' : ''}>${esc(lang === 'ja' ? s[2] : s[1])}</option>`).join('');
   [...$('gSrc').options].forEach((o, i) => o.textContent = lang === 'ja' ? ['すべて', 'NPCショップ', 'エミネンス', '合成'][i] : ['Any', 'NPC shop', 'Sparks', 'Crafting'][i]);
   $('gWtL').hidden = gSlot !== 'wpn';
   $('gWt').innerHTML = `<option value="main">${lang === 'ja' ? '得意武器' : 'Main for this job'}</option><option value="all">${lang === 'ja' ? 'すべて' : 'All'}</option>` + Object.entries(SKILLS).map(([k, v]) => `<option value="${k}">${L2P(v)}</option>`).join('');
   $('gWt').value = gWt;
   $('gLv').value = level; $('gLo').textContent = level;
-  const mask = SLOTS.find(s => s[0] === gSlot)[3], bit = 1 << gJob, rows = [];
+  const mask = SLOTS.find(s => s[0] === gSlot)[3], bit = 1 << gearJob(), rows = [];
   for (const [id, d] of Object.entries(D.items)) {
     if (!d.lv || !(d.jobs & bit) || !(d.slot & mask) || d.lv > level + 5 || d.lv < level - 12 || /^Pet F|broth/i.test(d.en)) continue;
-    if (gSlot === 'wpn' && gWt !== 'all' && !(gWt === 'main' ? d.sk && MAINSK[gJob].includes(d.sk) : d.sk == gWt)) continue;
+    if (gSlot === 'wpn' && gWt !== 'all' && !(gWt === 'main' ? d.sk && MAINSK[gearJob()].includes(d.sk) : d.sk == gWt)) continue;
     const src = [];
     if (d.buy && SHOPPED.has(+id)) src.push(['shop', 'Shop', `${esc(d.buy[1])}, ${ZN(d.buy[2])} · ${n(d.buy[0])} gil`]);
     if (SPARKS.has(+id)) src.push(['sparks', SPK(), `Isakoth · ${n(SPARKS.get(+id))}${sellOf(id) ? ` · sells for ${n(sellOf(id))} gil` : ''}`]);
@@ -831,7 +844,7 @@ function drawGear() {
     <div><h3>Swap sets with one key</h3><ul><li>Put several <code>/equip</code> lines in one macro, for example your weapon and armour for fighting</li><li>Keep a second macro for resting gear, so you swap back with one key</li></ul></div>
     <div><h3>Where to buy</h3><ul><li>Bastok's shops carry most gear up to about level 50; Jeuno's shops in ${ZN(244)} and ${ZN(245)} carry more</li><li>Sell old gear to any shop for gil. You can hold up to 100,000</li><li>${SPK()} gear is often the best choice: you earn ${SPK()} from objectives just by playing</li></ul></div>`;
 }
-$('gJob').addEventListener('change', e => { gJob = +e.target.value; store('ffxi-trial:job:v1', gJob); all() });
+$('gJob').addEventListener('change', e => { gView = +e.target.value; all() });
 $('gSlot').addEventListener('change', e => { gSlot = e.target.value; drawGear() });
 $('gSrc').addEventListener('change', e => { gSrc = e.target.value; drawGear() });
 $('gWt').addEventListener('change', e => { gWt = e.target.value; drawGear() });
@@ -847,16 +860,16 @@ function drawCraft() {
     <div><h3>Which craft for which job</h3><ul><li>${L2(CRAFTS.Smith)}: swords, daggers, axes and metal armour</li><li>${L2(CRAFTS.Leather)}: light armour for ${JB('Thief')} and ${JB('Monk')}</li><li>${L2(CRAFTS.Cloth)}: robes for mages</li><li>${L2(CRAFTS.Wood)}: bows, staves and shields</li></ul></div>`;
   $('guildRows').innerHTML = D.guilds.map(g => `<tr><td>${L2(CRAFTS[g.craft])}</td><td>${esc(g.npc)}</td><td>${ZN(g.z)}</td></tr>`).join('');
   $('cCraft').innerHTML = Object.entries(CRAFTS).filter(([k]) => D.recipes.some(r => r.c === k)).map(([k, v]) => `<option value="${k}"${k === cCraft ? ' selected' : ''}>${L2P(v)}</option>`).join('');
-  $('cJob').innerHTML = $('gJob').innerHTML; $('cJob').value = gJob;
+  $('cJob').innerHTML = $('gJob').innerHTML; $('cJob').value = gearJob();
   $('cLv').value = cLv; $('cLo').textContent = cLv;
-  const bit = 1 << gJob, list = D.recipes.filter(r => r.c === cCraft && r.lv <= cLv && D.items[r.r].jobs & bit).sort((a, b) => b.lv - a.lv);
+  const bit = 1 << gearJob(), list = D.recipes.filter(r => r.c === cCraft && r.lv <= cLv && D.items[r.r].jobs & bit).sort((a, b) => b.lv - a.lv);
   $('recList').innerHTML = list.slice(0, 60).map(r => { const d = D.items[r.r];
     return `<div class="rec"><div class="ch" data-item="${r.r}" tabindex="0">${icon(r.r, '')}<div><b>${I(r.r)}${r.q > 1 ? ' ×' + r.q : ''}</b><div class="meta">${L2(CRAFTS[r.c])} ${r.lv}${Object.entries(r.sub).map(([k, v]) => `, ${L2(CRAFTS[k])} ${v}`).join('')} · wear at Lv ${d.lv}</div></div></div>
     <div class="ing"><span data-item="${r.x}" tabindex="0">${icon(r.x)}${I(r.x)}</span>${r.in.map(([i, c]) => { const b = D.items[i]?.buy; return `<span data-item="${i}" tabindex="0">${icon(i)}${I(i)}${c > 1 ? ' ×' + c : ''} <small>${b ? `${esc(b[1])}, ${n(b[0])} gil` : 'not sold'}</small></span>` }).join('')}</div></div>` }).join('') || '<p class="sub">No recipes for this job at this skill. Raise the skill or pick another craft.</p>';
   $('recCnt').textContent = `${list.length} recipes${list.length > 60 ? ', highest 60 shown' : ''}. "Not sold" means it comes from monsters, gathering or another recipe.`;
 }
 $('cCraft').addEventListener('change', e => { cCraft = e.target.value; drawCraft() });
-$('cJob').addEventListener('change', e => { gJob = +e.target.value; store('ffxi-trial:job:v1', gJob); all() });
+$('cJob').addEventListener('change', e => { gView = +e.target.value; all() });
 $('cLv').addEventListener('input', e => { cLv = +e.target.value; drawCraft() });
 
 /* chart */
@@ -1042,6 +1055,7 @@ function drawNow() {
   if (level >= 45 && ME.rank < 4) add(6, 'Bastok missions: reach Rank 4', `The level 56 cap quest needs Rank 4 and Mission 4-1 started. You are Rank ${ME.rank}.`, 'caps');
   else if (ME.rank < 3 && level >= 20) add(8.5, 'Bastok missions', `Rank 3 unlocks ${SP('Ayame')}, ${SP('Curilla')} and ${SP('Nanaa Mihgo')}. You are Rank ${ME.rank}.`, 'trust');
   if (now < LOGIN_SWAP_END && !hasT('Shantotto II')) add(7, `Login points: ${SP('Shantotto II')}`, `150 points at the Greeter Moogle in Port Bastok (J-13). ${Logic.daysLeft(now, LOGIN_SWAP_END)} days left to exchange.`, 'login');
+  if (now < JUBILEE_END && !hasRing('jubilee')) add(7.5, `Log in for the ${I(27593)}`, `It arrives by itself: +50% EXP while you wear it, until 31 January. Then tick it in My character.`, 'fast');
   if (level >= 6 && !['empress', 'chariot', 'emperor'].some(hasRing)) add(9.5, 'Get an EXP band', `${I(15762)} for 1,000 Conquest Points from Rabid Wolf, I.M. (Bastok Markets E-11), or free with the fifth tutorial quest's voucher.`, 'fast');
   acts.sort((a, b) => a.pri - b.pri);
   const todo = acts.slice(0, 6).map(a => `<li>${a.step ? `<input type="checkbox" class="ck" data-step="${a.step}" aria-label="Done" data-tip="Tick when you have done it">` : '<span></span>'}<div><h3>${a.title}</h3><p>${a.body}</p>${go(a.tabKey)}</div></li>`).join('');
@@ -1082,7 +1096,7 @@ function drawNow() {
       ${meter('Tutorial', tutDone, 10, `${tutDone} of 10`)}
       ${meter('Cap quests', capsDone, 5, `${capsDone} of 5`)}
       ${meter('Rhapsodies', rovDone, NOWDATA.rov.length, `${rovDone} of ${NOWDATA.rov.length}`)}
-      ${meter('EXP rings', ME.rings.length, 3, `${ME.rings.length} of 3`)}
+      ${meter('EXP rings', ME.rings.length, 4, `${ME.rings.length} of 4`)}
     </div></div>
   </div></div>`;
 }

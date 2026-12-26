@@ -20,7 +20,7 @@
   }
 
   // EXP rings you can own on the trial; you can own only one of the three bands
-  const RING_KEYS = ['echad', 'caliber', 'empress', 'chariot', 'emperor'], BANDS = ['empress', 'chariot', 'emperor'];
+  const RING_KEYS = ['jubilee', 'echad', 'caliber', 'empress', 'chariot', 'emperor'], BANDS = ['empress', 'chariot', 'emperor'];
 
   // The rings you own after ticking (on) or unticking one: ticking a band drops the other two. Unknown keys change nothing.
   function setRing(rings, key, on) {
