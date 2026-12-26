@@ -29,7 +29,7 @@ test('every tab has its pane, and every link to a tab names a real tab', () => {
 
 test('the page loads only its own scripts, in order, and logic.js before app.js', () => {
   const scripts = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map(m => m[1]);
-  assert.deepEqual(scripts, ['data.js', 'desc.js', 'regimes.js', 'pics.js', 'logic.js', 'app.js']);
+  assert.deepEqual(scripts, ['data.js', 'desc.js', 'regimes.js', 'pics.js', 'zh.js', 'logic.js', 'app.js']);
   assert.ok(!/<script>/.test(html), 'no inline script (the Content-Security-Policy forbids it)');
   for (const s of scripts) assert.ok(fs.existsSync(path.join(pub, s)), s);
 });

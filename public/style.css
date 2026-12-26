@@ -26,7 +26,14 @@ pre{font:13px/1.5 Consolas,monospace;background:var(--plane);padding:9px 12px;bo
 .tabs button{flex:none;background:none;border:0;color:#dbe5ff;font-weight:600;font-size:14.5px;padding:8px 8px;min-height:38px;cursor:pointer;border-bottom:3px solid transparent}
 .tabs button:hover{color:#fff}
 .tabs button[aria-selected=true]{color:#fff;border-bottom-color:#ff8a5f}
-.lang{flex:none;background:#fff;color:#1c49b8;border:0;border-radius:6px;font-weight:700;font-size:14px;padding:4px 10px;min-height:30px;cursor:pointer}
+.switches{display:flex;gap:6px;margin-left:auto;flex:none}
+.lang,.seg{border:1px solid #ffffff73;border-radius:6px;min-height:26px}
+.lang{background:none;color:#fff;font-weight:700;font-size:13px;line-height:1.2;padding:1px 8px;cursor:pointer;white-space:nowrap}
+.lang[aria-pressed=true]{background:#fff;border-color:#fff;color:#1c49b8}
+.seg{display:flex;overflow:hidden}
+.seg button{background:none;border:0;color:#fff;font-weight:700;font-size:13px;line-height:1.2;padding:1px 8px;cursor:pointer;white-space:nowrap}
+.seg button[aria-pressed=true]{background:#fff;color:#1c49b8}
+.seg button:focus-visible{outline-offset:-3px}
 .pane[hidden]{display:none}
 .hero{background:var(--field);color:#fff}
 .hero .sub{color:#dbe5ff}
@@ -116,6 +123,7 @@ dl.now button{background:#fff2;color:#fff;border:0;border-radius:5px;padding:2px
 .rov li.now .num{color:var(--hot)}.rov li.done .num{color:var(--soft)}
 .rov li.stop .num,.rov li.stop h3,.rov li.stop p{color:var(--soft)}
 tr.ok td{background:var(--plane)}
+tr.no td{color:var(--soft)}
 @media(max-width:760px){.rov>li{grid-template-columns:30px minmax(0,1fr)}.rov>li>:nth-child(n+3){grid-column:2}}
 .dash{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:14px 28px;align-items:start;margin-top:12px}
 .todo{list-style:none;margin:6px 0 0;padding:0;counter-reset:todo}
@@ -140,11 +148,11 @@ tr.ok td{background:var(--plane)}
 .team figcaption{margin-top:3px;font-weight:600}
 .jobart{float:right;height:130px;width:auto;margin:0 0 6px 14px;border-radius:8px;background:#fff}
 .nowhead{display:flex;gap:14px;align-items:center}.nowhead img{height:84px;width:auto;border-radius:8px;background:#fff;flex:none}
-.mebar{background:#173a92}.mebar .in{display:flex;align-items:center;gap:10px;min-height:30px}
-.ver{margin-left:auto;color:#dbe5ff;font-size:13px;white-space:nowrap}
+.mebar{background:#173a92}.mebar .in{display:flex;align-items:center;gap:10px;min-height:32px}
+.ver{color:#dbe5ff;font-size:13px;white-space:nowrap;flex:none}
 .mebtn{display:flex;align-items:center;gap:10px;background:none;border:0;color:#fff;font:inherit;font-size:13.5px;cursor:pointer;padding:3px 0;min-width:0;text-align:left}
-.mebtn b{white-space:nowrap}.mebtn span{color:#dbe5ff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.mebtn i{font-style:normal;background:#ffffff26;border-radius:4px;padding:0 8px;white-space:nowrap}.mebtn:hover i{background:#ffffff40}
+.mebtn b{white-space:nowrap;flex:none}.mebtn span{color:#dbe5ff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mebtn i{flex:none;font-style:normal;background:#ffffff26;border-radius:4px;padding:0 8px;white-space:nowrap}.mebtn:hover i{background:#ffffff40}
 .me{background:var(--bg);color:var(--ink);border-bottom:1px solid var(--line);box-shadow:0 10px 24px #0004;max-height:calc(100vh - 100px);overflow:auto}
 .top .me .in{display:block;padding-top:10px;padding-bottom:12px}
 .mef{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:end;margin-top:4px}
@@ -233,3 +241,8 @@ th{font-weight:700}
  dl.now{grid-template-columns:minmax(0,1fr)}.lvl{grid-template-columns:minmax(0,1fr);gap:0}
  .tabs button{padding:8px 8px}
 }
+@media(max-width:600px){.mebar .in{gap:6px}.mebar .mebtn b{display:none}.mebar .mebtn{gap:6px}.lang,.seg button{padding-inline:6px}}
+/* Chinese and Japanese text: each with its own language's letter shapes */
+html[lang=zh-Hant] body,[lang=zh-Hant]{font-family:Barlow,"Segoe UI","Noto Sans TC","Microsoft JhengHei","PingFang TC",system-ui,sans-serif}
+[lang=ja]{font-family:Barlow,"Segoe UI","Noto Sans JP","Yu Gothic UI","Meiryo","Hiragino Sans",system-ui,sans-serif}
+html[lang=zh-Hant] body{line-height:1.55}

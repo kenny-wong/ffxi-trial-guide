@@ -11,10 +11,13 @@ What it covers:
 - **Trust**: the order to get every Trust the trial can reach, this month's login ciphers, and which three to call for your job
 - **Eminence, Login points, Faster fights**: Records of Eminence, the monthly login campaign, and EXP rings (one ring bonus at a time, with the Jubilee Ring on top)
 - **Where to level, Gear, Crafting**: training-regime camps, gear from shops, Sparks and crafting, by job and level
+- **Mounts**: the chocobo licence and the raptor mount at level 20, the other mounts a trial character can get, and when
 - **Level caps, Rhapsodies**: Maat's five quests, and how far the trial can follow Rhapsodies of Vana'diel
 - **Glossary**: the game's words in English and Japanese, with their meaning in both languages
 
 **My character** (the bar under the tabs) keeps your job, support job, levels, nation rank and Trusts in your browser. Every tab then marks the steps you have done and opens only the ones for now. **日本語** shows game names as the Japanese client does, with the English beside them.
+
+**EN / 繁中** switches the whole site between English and Traditional Chinese. Game names stay in English unless Chinese has a settled word (jobs, Trust, skills), and **日文名** adds the Japanese name beside them. A link with `?lang=zh` opens the Chinese page.
 
 ## Running it
 
@@ -32,12 +35,13 @@ npm run deploy     # Cloudflare Pages project "ffxi-trial"
 ## Files
 
 - `public/app.js`: the page (tabs, step lists, the character panel, the item hover box)
+- `public/zh.js`: the Traditional Chinese texts, keyed by the English
 - `public/logic.js`: the progress logic with no DOM, shared with the tests
 - `public/data.js`, `desc.js`, `regimes.js`: items, shops, recipes, zones, item descriptions and training regimes, from the game's data
 - `public/img/`: item icons, monster family pictures, Trust portraits and job artwork
 - `public/pics.js`, `tools/fetch_pics.py`: the list of Trust and job pictures, and the script that fetched them from BG Wiki
 - `public/icon.svg`, `icons/`, `manifest.webmanifest`: the site icon (tab, home screen) and the app manifest for installing it
-- `tests/`: unit tests for the logic, and checks that the page, its data and its version fit together
+- `tests/`: unit tests for the logic, checks that the page, its data and its version fit together, and a walk through the Chinese page (`fake-page.js`, `walk.js`) that fails on any untranslated text
 
 ## Sources and notice
 
