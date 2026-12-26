@@ -79,3 +79,13 @@ test('the Mounts tab says when to get the licence and the raptor', () => {
   assert.match(html, /licence and raptor at level 20/);
   for (const step of ['ixion', 'buffalo', 'pell', 'grass', 'pass', 'licence', 'raptor', 'register']) assert.ok(html.includes(`data-step="mt:${step}"`), step);
 });
+
+test('every mount has a picture card, and no card name carries the item ♪', () => {
+  for (const search of ['', '?lang=zh']) {
+    const html = openPage({ hash: '#mounts', search }).$('mountPane').innerHTML;
+    const cards = [...html.matchAll(/<article class="mt( no)?"><img class="mtpic( cut)?" src="img\/mount\/[a-z-]+\.webp"[^>]*><div><h3>(.*?)<\/h3>/g)];
+    assert.equal(cards.length, 14);
+    assert.equal(cards.filter(c => c[1]).length, 4, 'four the trial cannot get');
+    for (const c of cards) assert.ok(!c[3].includes('♪'), c[3]);
+  }
+});

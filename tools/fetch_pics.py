@@ -1,12 +1,14 @@
-"""Fetch a picture of every Trust and every trial job from BG Wiki, for the Trust and Job tabs.
+"""Fetch a picture of every Trust, trial job and mount from BG Wiki, for the Trust, Job and Mounts tabs.
 
 Trust pages carry a screenshot named "<Name> Trust.jpg" (or "trust"); for a few nation Trusts the wiki has only the
-NPC's own "<Name>.jpg". Job pages carry the job's artwork "<Job>.jpg".
+NPC's own "<Name>.jpg". Job pages carry the job's artwork "<Job>.jpg". The mount pictures are named one by one in MOUNTS:
+riding screenshots where the wiki has one, else the monster itself; login banners have their caption strip cut off.
 The script asks BG Wiki's MediaWiki API for the pictures on each page (50 titles a request, redirects followed),
 takes those, and fetches a scaled copy of each one at a time with a pause. It writes:
 
-    public/img/trust/<slug>.webp, public/img/job/<slug>.webp
-    public/pics.js   window.PICS = {src, trust: {name: [file, wiki page]}, job: {name: [file, wiki page]}}
+    public/img/trust/<slug>.webp, public/img/job/<slug>.webp, public/img/mount/<slug>.webp
+    public/pics.js   window.PICS = {src, trust: {name: [file, wiki page]}, job: {name: [file, wiki page]},
+                     mount: {name: [file, wiki page, 1 if cut out on white]}}
 
 The pictures are screenshots and artwork of Final Fantasy XI (c) Square Enix uploaded to BG Wiki; the page credits
 both. Pictures already saved are kept (delete them to fetch again). Standard library and Pillow only.
@@ -42,6 +44,16 @@ TRUSTS.update({"Shantotto II": "Cipher: Shantotto II", "Amchuchu": "Cipher: Amch
                "Star Sibyl": "Cipher: S. Sibyl", "Kuyin Hathdenna": "Cipher: Kuyin", "Brygid": "Cipher: Brygid"})
 JOBS = {j: j for j in ["Warrior", "Monk", "White Mage", "Black Mage", "Red Mage", "Thief", "Paladin", "Dark Knight",
                        "Beastmaster", "Bard", "Ranger"]}
+# name on the page -> (BG Wiki file, BG Wiki page, part of the height to keep, cut out on white)
+MOUNTS = {
+    "Raptor": ("Mount.jpg", "Raptor Mount", 1, 0), "Ixion": ("Ixion Mount.png", "Ixion Mount", 0.85, 0),
+    "Buffalo": ("Category-Buffalo.jpg", "Category:Mounts", 1, 1), "Tiger": ("Category-Tiger.jpg", "Category:Mounts", 1, 1),
+    "Crab": ("500pt en.png", "Category:Mounts", 0.85, 0), "Red Crab": ("14791 5.jpg", "Category:Mounts", 1, 0),
+    "Bomb": ("500pt en july.png", "Category:Mounts", 0.85, 0), "Crawler": ("500pt en sept.png", "Category:Mounts", 0.85, 0),
+    "Sheep": ("Sheepmount.jpg", "Category:Mounts", 1, 0), "Chocobo": ("Category-Chocobo.jpg", "Category:Chocobo", 1, 1),
+    "Fenrir": ("Fenrirmount.jpg", "Category:Mounts", 1, 0), "Morbol": ("Category-Morbol.jpg", "Category:Mounts", 1, 1),
+    "Levitus": ("LevitusMount.png.jpg", "Category:Mounts", 1, 0), "Omega": ("Omega.jpg", "Category:Mounts", 1, 1),
+}
 
 
 def api(**params):
@@ -99,7 +111,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--wait", type=float, default=0.8, help="seconds between picture downloads")
     args = ap.parse_args()
-    pics = {"src": WIKI, "trust": {}, "job": {}}
+    pics = {"src": WIKI, "trust": {}, "job": {}, "mount": {}}
     for kind, names, width, box in (("trust", TRUSTS, 240, (160, 160)), ("job", JOBS, 360, (240, 240))):
         folder = PUB / "img" / kind
         folder.mkdir(parents=True, exist_ok=True)
@@ -138,9 +150,32 @@ def main():
                 time.sleep(args.wait)
             pics[kind][name] = [f"img/{kind}/{out.name}", final]
         print(f"{kind}: {len(pics[kind])} of {len(names)} pictures")
+    fetch_mounts(pics["mount"], args.wait)
     (PUB / "pics.js").write_text(
-        "// Pictures of Trusts and jobs from BG Wiki (FINAL FANTASY XI (c) SQUARE ENIX). Made by tools/fetch_pics.py.\n"
+        "// Pictures of Trusts, jobs and mounts from BG Wiki (FINAL FANTASY XI (c) SQUARE ENIX). Made by tools/fetch_pics.py.\n"
         "window.PICS = " + json.dumps(pics, ensure_ascii=False, separators=(",", ":")) + ";\n", encoding="utf-8")
+
+def fetch_mounts(pics, wait):
+    folder = PUB / "img" / "mount"
+    folder.mkdir(parents=True, exist_ok=True)
+    urls = thumbs([f"File:{f}" for f, _, _, _ in MOUNTS.values()], 600)
+    for name, (f, page, keep, cut) in MOUNTS.items():
+        out = folder / f"{slug(name)}.webp"
+        if not out.exists():
+            if f"File:{f}" not in urls:
+                print(f"  no URL for {f}")
+                continue
+            req = urllib.request.Request(urls[f"File:{f}"], headers={"User-Agent": AGENT})
+            with urllib.request.urlopen(req, timeout=60) as r:
+                im = Image.open(io.BytesIO(r.read())).convert("RGBA")
+            flat = Image.new("RGB", im.size, "white")
+            flat.paste(im, mask=im)
+            flat = flat.crop((0, 0, flat.width, round(flat.height * keep)))
+            flat.thumbnail((480, 360))
+            flat.save(out, "WEBP", quality=82)
+            time.sleep(wait)
+        pics[name] = [f"img/mount/{out.name}", page] + ([1] if cut else [])
+    print(f"mount: {len(pics)} of {len(MOUNTS)} pictures")
 
 
 if __name__ == "__main__":

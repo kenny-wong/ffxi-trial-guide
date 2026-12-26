@@ -124,6 +124,16 @@ dl.now button{background:#fff2;color:#fff;border:0;border-radius:5px;padding:2px
 .rov li.stop .num,.rov li.stop h3,.rov li.stop p{color:var(--soft)}
 tr.ok td{background:var(--plane)}
 tr.no td{color:var(--soft)}
+.mounts{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:10px;margin-top:8px}
+.mt{background:var(--card);border:1px solid var(--line);border-radius:8px;overflow:hidden;display:flex;flex-direction:column}
+.mt>div{padding:8px 10px 10px;display:flex;flex-direction:column;gap:3px}
+.mtpic{width:100%;aspect-ratio:4/3;object-fit:contain;background:var(--plane)}
+.mtpic.cut,.mtfloat.cut{background:#fff}
+.mt .looks{font-size:14px}.mt .tag{white-space:normal}
+.mt.no{color:var(--soft)}
+.mtfloat{float:right;width:150px;aspect-ratio:4/3;object-fit:contain;margin:0 0 6px 12px;border-radius:8px;background:var(--plane)}
+.sl .b,.pk p{display:flow-root}
+@media(max-width:600px){.mounts{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.mt>div{padding:6px 8px 8px}.mt .looks{font-size:13.5px}.mtfloat{width:118px}}
 @media(max-width:760px){.rov>li{grid-template-columns:30px minmax(0,1fr)}.rov>li>:nth-child(n+3){grid-column:2}}
 .dash{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:14px 28px;align-items:start;margin-top:12px}
 .todo{list-style:none;margin:6px 0 0;padding:0;counter-reset:todo}

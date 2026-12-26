@@ -75,10 +75,11 @@ test('the page links its icons and manifest, and every icon file exists', () => 
   for (const icon of manifest.icons) assert.ok(fs.existsSync(path.join(pub, icon.src)), `${icon.src} should exist`);
 });
 
-test('every Trust and every trial job has its picture on disk', () => {
+test('every Trust, every trial job and every mount has its picture on disk', () => {
   const w = {};
   vm.runInNewContext(read('pics.js'), { window: w });
   assert.equal(Object.keys(w.PICS.trust).length, 37);
   assert.equal(Object.keys(w.PICS.job).length, 11);
-  for (const kind of ['trust', 'job']) for (const [name, [file]] of Object.entries(w.PICS[kind])) assert.ok(fs.existsSync(path.join(pub, file)), `${kind} ${name}: ${file}`);
+  assert.equal(Object.keys(w.PICS.mount).length, 14);
+  for (const kind of ['trust', 'job', 'mount']) for (const [name, [file]] of Object.entries(w.PICS[kind])) assert.ok(fs.existsSync(path.join(pub, file)), `${kind} ${name}: ${file}`);
 });

@@ -41,9 +41,7 @@ Object.assign(D.terms, {'spells:Curilla': 'クリルラ', 'spells:Trion': 'ト�
 Object.assign(D.terms, {"quest:Chocobo on the Loose!": '逃げだしたチョコボ', 'quest:Full Speed Ahead!': 'ライドオン！', 'quest:Glittering Gals': 'たね★うえ？',
   'quest:Sally Forth!': 'マウ★ント！', 'quest:The Moonlit Path': '月の導き', 'quest:The Flying Machine of Eld': '古代の飛翔機',
   'key_items:Chocobo license': 'チョコボ乗り免許証', "key_items:Trainer's whistle": '呼子霊笛', 'key_items:Map of the Jeuno area': 'ジュノ周辺地図',
-  'key_items:Raptor companion': '♪ラプトル', 'key_items:Ixion companion': '♪イクシオン', 'key_items:Buffalo companion': '♪バッファロー',
-  'key_items:Sheep companion': '♪大羊', 'key_items:Fenrir whistle': '♪フェンリル', 'key_items:Omega whistle': '♪オメガ',
-  'key_items:Morbol companion': '♪モルボル', 'key_items:Levitus key': '♪レビテト', 'term:Mount': 'マウント', 'term:Chocobo': 'チョコボ'});
+  'term:Mount': 'マウント', 'term:Chocobo': 'チョコボ'});
 const SPR = s => esc(jp && D.terms['spells:' + s] || s);   // the name exactly as the game spells it (for macros)
 const SP = s => NM(s, D.terms['spells:' + s]);
 const Q = q => TE('quest:' + q, q), KI = k => TE('key_items:' + k, k), AC = a => TE('actions:' + a, a);
@@ -509,7 +507,7 @@ const PICKS = [
   [10187, 150, 'Must have', () => tx`The strongest magic damage ${TRUST()}: she magic-bursts skillchains and holds TP to 2,500 to close them. Fragile, so keep a tank. ${JB('Black Mage')} / ${JB('White Mage')}. Trade the cipher to Clarion Star.`, 1],
   [1127, 20, 'Must have', () => tx`Four seals (5 points each) for ${Q('Riding on the Clouds')}, the level 65 cap quest. Saves farming them later.`, 1, 4],
   [26164, 500, 'Good', () => tx`+150% EXP, up to 30,000 bonus per use, 3 uses that never recharge: up to 90,000 bonus EXP. Only one ring bonus works at a time (the Jubilee Ring stacks on top), so keep it for 60–75 while ${I(27556)} is on its 2-hour wait. See EXP rings in the ${TL('fast')} tab.`, 0],
-  [10082, 10, 'Cheap', () => tx`A mount for 10 points: show it to Mapitoto in ${Z('Upper Jeuno')} once you have your first mount at level 20. See the ${TL('mounts')} tab.`, 0],
+  [10082, 10, 'Cheap', () => mountPic('Ixion', 'mtfloat') + tx`A mount to ride: a unicorn. It only makes you travel faster. Show this item to Mapitoto in ${Z('Upper Jeuno')} once you have your first mount at level 20. See the ${TL('mounts')} tab.`, 0],
   [10154, 10, 'Cheap', () => tx`A second tank: Rune Fencer / ${JB('Warrior')}. Builds hate fast and holds TP to close skillchains.`, 0],
   [10113, 10, 'Cheap', () => tx`${JB('Thief')} attacker who uses weapon skills as soon as she has TP.`, 0],
   [10118, 10, 'Cheap', () => tx`${JB('Monk')} / ${JB('Warrior')} attacker: weapon skills at 1,000 TP that lower the monster's defence.`, 0],
@@ -778,26 +776,39 @@ const STARLIGHT_END = Date.UTC(2026, 11, 31, 14, 59);
 const mountDone = k => isDone('mt:' + k);
 // the steps in the order to do them: [key, label, small label, can do it now, ends (ms), body]
 const MOUNTSTEPS = () => [
-  ['ixion', 'Any level', 'by 11 Jan', true, LOGIN_SWAP_END, tx`<b>${I(10082)} for 10 login points.</b> The Greeter Moogle in Port Bastok (J-13) has it in December's list. It is the cheapest mount there is: one day's login already gives 50 points. Buy it now and keep it until level 20.`],
-  ['buffalo', 'Any level', 'by 31 Dec', true, STARLIGHT_END, tx`<b>The buffalo mount, from the Starlight Celebration.</b> Buy ${itemChip(4091)}, ${itemChip(4092)} and ${itemChip(4093)} at 1,000 gil each from the event moogle in Bastok Mines (H-9), then trade all three to Macchi Gazlitah in ${Z("Ru'Lude Gardens")} (H-9), Jeuno. The event ends on 31 December at 14:59 UK time. Go only if your character can get to Jeuno safely.`],
-  ['pell', 'Week 2', 'by 31 Jan', true, JUBILEE_END, tx`<b>A free Silver Mog Pell for logging in.</b> In the Adventurer Gratitude Campaign (21 December to 31 January), your first week's login gives the ${I(27593)} and your second week's gives ${itemChip(9166)}, straight into your items. Once your character is 14 days old, trade it to the Festive Moogle in Port Bastok (J-13) and you can choose ${I(10050)}, ${I(10051)}, ${I(10052)}, ${I(10053)} or ${I(10056)}. It can buy other things instead. The wiki doesn't say whether trial accounts get it.`],
+  ['ixion', 'Any level', 'by 11 Jan', true, LOGIN_SWAP_END, mountPic('Ixion', 'mtfloat') + tx`<b>The Ixion mount, a unicorn to ride, for 10 login points.</b> The Greeter Moogle in Port Bastok (J-13) has it in December's list, as the item ${I(10082)}. It is the cheapest mount there is: one day's login already gives 50 points. Buy it now and keep it until level 20.`],
+  ['buffalo', 'Any level', 'by 31 Dec', true, STARLIGHT_END, mountPic('Buffalo', 'mtfloat') + tx`<b>The buffalo mount, from the Starlight Celebration.</b> Buy ${itemChip(4091)}, ${itemChip(4092)} and ${itemChip(4093)} at 1,000 gil each from the event moogle in Bastok Mines (H-9), then trade all three to Macchi Gazlitah in ${Z("Ru'Lude Gardens")} (H-9), Jeuno. The event ends on 31 December at 14:59 UK time. Go only if your character can get to Jeuno safely.`],
+  ['pell', 'Week 2', 'by 31 Jan', true, JUBILEE_END, tx`<b>A free Silver Mog Pell for logging in.</b> In the Adventurer Gratitude Campaign (21 December to 31 January), your first week's login gives the ${I(27593)} and your second week's gives ${itemChip(9166)}, straight into your items. Once your character is 14 days old, trade it to the Festive Moogle in Port Bastok (J-13) and you can choose one of five mounts: ${I(10050)}, ${I(10051)}, ${I(10052)}, ${I(10053)} or ${I(10056)}. It can buy other things instead. The wiki doesn't say whether trial accounts get it.`],
   ['grass', 'Lv 11–19', 'before the licence', level >= 11, 0, tx`<b>Collect 4 ${itemChip(534)}.</b> With no auction house you have to farm them: Wadi Hares in ${Z('Dangruf Wadi')} (Lv 11–14), just off South Gustaberg, or Crane Flies in ${Z('Meriphataud Mountains')} (Lv 18–21), where the levelling route is at 16–20 anyway.`],
   ['pass', 'Lv 18', 'free rides', level >= 18, 0, tx`<b>12 ${itemChip(1789)} from the tenth tutorial quest.</b> Trade one to a stable attendant for a 15-minute chocobo ride, with no licence. You lose the bird if you change area.`],
   ['licence', 'Lv 20', 'in Jeuno', level >= 20, 0, tx`<b>The chocobo licence: the quest ${Q("Chocobo's Wounds")}.</b> Talk to Brutus at the stables in ${Z('Upper Jeuno')} (G-7). The first talk starts ${Q('Chocobo on the Loose!')}; talk twice more and choose "Nope, never!" to start this one. Then trade one ${I(534)} to the chocobo beside Osker, once in each real minute. It takes 6 tries (the first 2 fail and use no grass), so about 6 minutes. You get the ${KI('Chocobo license')} and can rent chocobos at the stables.`],
-  ['raptor', 'Lv 20', 'same visit', level >= 20 && mountDone('licence'), 0, tx`<b>The raptor, your first mount: the quest ${Q('Full Speed Ahead!')}</b> Buy the ${KI('Map of the Jeuno area')} from Rusese in M&amp;P Market (H-6, about 600 gil), then talk to Mapitoto beside the stables (G-7). Ride his raptor to ${Z('Batallia Downs')} and pick up 5 pieces of food at the pillars of light before its motivation bar empties. Type <code>/cheer</code> when the bar is over half, and don't climb hills. A good route: J-8, I-7, H-6, G-6, F-7, E-6. Stay mounted, talk to Syrillia at E-6, then return to Mapitoto. If you run out of time you can retry on an easier setting.`],
-  ['register', 'Lv 20', 'then', level >= 20 && mountDone('raptor'), 0, tx`<b>Add your other mounts.</b> Trade each ♪ item you collected to Mapitoto, and it joins your mount list for good.`]];
-// [mount, how, what it costs, when, on the trial (html), 1 = can get it]
+  ['raptor', 'Lv 20', 'same visit', level >= 20 && mountDone('licence'), 0, mountPic('Raptor', 'mtfloat') + tx`<b>The raptor, your first mount: the quest ${Q('Full Speed Ahead!')}</b> Buy the ${KI('Map of the Jeuno area')} from Rusese in M&amp;P Market (H-6, about 600 gil), then talk to Mapitoto beside the stables (G-7). Ride his raptor to ${Z('Batallia Downs')} and pick up 5 pieces of food at the pillars of light before its motivation bar empties. Type <code>/cheer</code> when the bar is over half, and don't climb hills. A good route: J-8, I-7, H-6, G-6, F-7, E-6. Stay mounted, talk to Syrillia at E-6, then return to Mapitoto. If you run out of time you can retry on an easier setting.`],
+  ['register', 'Lv 20', 'then', level >= 20 && mountDone('raptor'), 0, tx`<b>Add your other mounts.</b> Show Mapitoto each mount item you collected (the ones with ♪ in the name), and that mount is yours for good.`]];
+// the picture of a mount (pics.js); cut-outs are drawn on white
+const mountPic = (k, cls) => { const p = window.PICS?.mount?.[k]; return p ? `<img class="${cls}${p[2] ? ' cut' : ''}" src="${p[0]}" alt="" loading="lazy">` : '' };
+// the Japanese name of a mount: its item's name without the ♪
+const mja = id => D.items[id]?.ja.replace(/^♪/, '');
+const pell = () => tw('Pick one with a Silver Mog Pell'), PELL = ['Two weekly logins', 'By 31 January, character 14 days old', 'Probably: not confirmed'];
+// [picture, name (html), what it looks like, how, what it costs, when, on the trial]
 const MOUNTS = () => [
-  [`${KI('Raptor companion')}`, tx`${Q('Full Speed Ahead!')}, after the licence`, 'A map, about 600 gil', 'Level 20, any time', 'Yes: get this one', 1],
-  [`${KI('Ixion companion')}`, tw("December's login points"), '10 points', 'Exchange by 11 January', 'Yes, if trial accounts earn points', 1],
-  [`${KI('Buffalo companion')}`, tw('Starlight Celebration cowbells'), '3,000 gil', 'By 31 December', 'Yes', 1],
-  [`${I(10050)}, ${I(10051)}, ${I(10052)}, ${I(10053)}, ${I(10056)}`, tw('Pick one with a Silver Mog Pell'), 'Two weekly logins', 'By 31 January, character 14 days old', 'Probably: not confirmed', 1],
-  [tx`Your own chocobo`, tw('Chocobo raising, then the whistle'), 'About a month of care', 'After level 20, whenever you like', 'Should work: original content', 1],
-  [`${KI('Sheep companion')}`, tx`Mog Garden quest ${Q('Glittering Gals')}`, 'Months of garden work', 'From Rank 3', 'Possible, not tested', 1],
-  [`${KI('Fenrir whistle')}`, `${Q('The Moonlit Path')}`, '', '', 'No: needs avatar fights in expansion areas', 0],
-  [`${KI('Levitus key')}`, `${Q('The Flying Machine of Eld')}`, '', '', 'No: needs expansion areas', 0],
-  [`${KI('Morbol companion')}`, tx`Mog Garden quest ${Q('Sally Forth!')}`, '', '', 'No: its fertiliser is sold only at the auction house or in an expansion town', 0],
-  [`${KI('Omega whistle')}`, tw('A past anniversary event'), '', '', 'No: the event is over', 0]];
+  ['Raptor', NM('Raptor', mja(10049)), tx`A slim two-legged lizard with blue stripes`, tx`${Q('Full Speed Ahead!')}, after the licence`, 'A map, about 600 gil', 'Level 20, any time', 'Yes: get this one'],
+  ['Ixion', NM('Ixion', mja(10082)), tx`A unicorn: a dark horse with a purple mane and one long twisted horn`, tw("December's login points"), '10 points', 'Exchange by 11 January', 'Yes, if trial accounts earn points'],
+  ['Buffalo', NM('Buffalo', mja(10077)), tx`A heavy dark bull with big curved horns`, tw('Starlight Celebration cowbells'), '3,000 gil', 'By 31 December', 'Yes'],
+  ['Tiger', NM('Tiger', mja(10050)), tx`A black tiger with two very long fangs`, pell(), ...PELL],
+  ['Crab', NM('Crab', mja(10051)), tx`A big blue-grey crab: you sit on its shell`, pell(), ...PELL],
+  ['Red Crab', NM('Red Crab', mja(10052)), tx`The same kind of crab in a dark red shell`, pell(), ...PELL],
+  ['Bomb', NM('Bomb', mja(10053)), tx`A floating red fire monster with a grinning face`, pell(), ...PELL],
+  ['Crawler', NM('Crawler', mja(10056)), tx`A giant yellow and black caterpillar`, pell(), ...PELL],
+  ['Chocobo', tx`Your own chocobo`, tx`The big yellow bird, raised by you. Its speed and riding time depend on how you raise it`, tw('Chocobo raising, then the whistle'), 'About a month of care', 'After level 20, whenever you like', 'Should work: original content'],
+  ['Sheep', NM('Sheep', mja(10054)), tx`A big woolly sheep`, tx`Mog Garden quest ${Q('Glittering Gals')}`, 'Months of garden work', 'From Rank 3', 'Possible, not tested']];
+// [picture, name (html), what it looks like, how, why the trial can't]
+const NOMOUNTS = () => [
+  ['Fenrir', NM('Fenrir', 'フェンリル'), tx`A large purple wolf`, Q('The Moonlit Path'), 'No: needs avatar fights in expansion areas'],
+  ['Morbol', NM('Morbol', 'モルボル'), tx`A green plant monster with a wide mouth and long tentacles`, tx`Mog Garden quest ${Q('Sally Forth!')}`, 'No: its fertiliser is sold only at the auction house or in an expansion town'],
+  ['Levitus', NM('Levitus', 'レビテト'), tx`A small floating platform you stand on`, Q('The Flying Machine of Eld'), 'No: needs expansion areas'],
+  ['Omega', NM('Omega', 'オメガ'), tx`A four-legged machine`, tw('A past anniversary event'), 'No: the event is over']];
+const mountLine = (label, v) => `<p class="meta"><b>${label}${page === 'zh' ? '：' : ': '}</b>${v}</p>`;
+const mountCard = (k, name, looks, note, ok, lines) => `<article class="mt${ok ? '' : ' no'}">${mountPic(k, 'mtpic')}<div><h3>${name}</h3><p class="looks">${looks}</p><p><span class="tag${ok ? ' g' : ''}">${tw(note)}</span></p>${lines}</div></article>`;
 function drawMounts() {
   const now = Date.now();
   const items = MOUNTSTEPS().map(([k, lv, small, need, ends, body]) => ({
@@ -808,12 +819,15 @@ function drawMounts() {
       : k === 'licence' ? on => setList(ME.done, on ? ['mt:licence'] : ['mt:licence', 'mt:raptor'], on) : undefined}));
   $('mountPane').innerHTML = `<h2>${tx`Chocobo and mounts: licence and raptor at level 20`}</h2>
   <p class="sub">${tx`A rented chocobo or your own mount cuts the long walks between quests. Do the licence and the raptor on the day you reach level 20: the raptor is yours for good, costs nothing to call, and needs no stable. Your levelling route goes to ${Z('Qufim Island')} through Jeuno at 20, so do both on the way.`}</p>
+  <div class="note"><h3>${tx`What a mount is for`}</h3><p>${tx`A mount is an animal or machine you ride outdoors to travel much faster. That is all it does: it doesn't fight or carry anything. They all travel the same (only a chocobo you raise yourself differs), so one is enough and the rest are for looks. Pictures of each are below the steps.`}</p>
+  <p style="margin-top:6px">${tx`<b>What the ♪ means.</b> The item that unlocks a mount has ♪ in front of its name: ${I(10082)} is simply the item for the Ixion mount. You don't use it yourself. Show it once to Mapitoto in ${Z('Upper Jeuno')} (G-7), after you have your first mount, and from then on you call the mount from Abilities, Mount.`}</p></div>
   <h3 style="margin-top:16px">${tx`What to do, and when`}</h3>
   ${stepList(items)}
-  <h3 style="margin-top:18px">${tx`Which mounts a trial character can get`}</h3>
-  <div class="tbl"><table class="stack"><thead><tr><th>${tx`Mount`}</th><th>${tx`How`}</th><th>${tx`Cost`}</th><th>${tx`When`}</th><th>${tx`On the trial`}</th></tr></thead><tbody>
-    ${MOUNTS().map(([m, how, cost, when, note, ok]) => `<tr${ok ? '' : ' class="no"'}><td data-l="${tx`Mount`}"><b>${m}</b></td><td data-l="${tx`How`}">${how}</td><td data-l="${tx`Cost`}">${tw(cost) || '—'}</td><td data-l="${tx`When`}">${tw(when) || '—'}</td><td data-l="${tx`Trial`}"><span class="tag${ok ? ' g' : ''}">${tw(note)}</span></td></tr>`).join('')}</tbody></table></div>
-  <p class="cnt">${tx`One mount is enough to get around: apart from your own raised chocobo, the wiki lists no difference between them. Mounts that other months' login campaigns sell are not in December's list.`}</p>
+  <h3 style="margin-top:18px">${tx`The mounts, and which a trial character can get`}</h3>
+  <div class="mounts">${MOUNTS().map(([k, name, looks, how, cost, when, note]) => mountCard(k, name, looks, note, true, mountLine(tx`How`, how) + mountLine(tx`Cost`, tw(cost)) + mountLine(tx`When`, tw(when)))).join('')}</div>
+  <h3 style="margin-top:18px">${tx`Not on the trial`}</h3>
+  <div class="mounts">${NOMOUNTS().map(([k, name, looks, how, note]) => mountCard(k, name, looks, note, false, mountLine(tx`How`, how))).join('')}</div>
+  <p class="cnt">${tx`Mounts that other months' login campaigns sell are not in December's list.`}</p>
   <div class="tips">
     <div><h3>${tx`Riding a mount`}</h3><ul><li>${tx`Main menu, Abilities, Mount, or type <code>/mount raptor</code>`}</li><li>${tx`Outdoors only, wherever chocobos can go. You get off when you enter a town or a dungeon`}</li><li>${tx`A ride lasts 30 minutes, and you can call again after 1 minute`}</li><li>${tx`You can't mount while a monster is after you`}</li></ul></div>
     <div><h3>${tx`Rented chocobo`}</h3><ul><li>${tx`Needs the licence, except with a ${I(1789)}`}</li><li>${tx`With the licence you can rent from level 15 at the stables in the three nations and Jeuno, and from level 20 elsewhere`}</li><li>${tx`It costs gil each time, so the raptor is better once you have it`}</li></ul></div>
@@ -1142,7 +1156,7 @@ function drawNow() {
   if (level >= 20 && !mountDone('licence')) add(4.6, tw('Get your chocobo licence'), tx`${Q("Chocobo's Wounds")}: Brutus in ${Z('Upper Jeuno')} (G-7), with 4 ${I(534)}.`, 'mounts', 'mt:licence');
   if (level >= 20 && !mountDone('raptor')) add(4.7, tw('Get the raptor mount'), tx`${Q('Full Speed Ahead!')}: Mapitoto in ${Z('Upper Jeuno')} (G-7), after the licence.`, 'mounts', 'mt:raptor');
   if (now < STARLIGHT_END && !mountDone('buffalo')) add(7.1, tw('Buffalo mount, until 31 December'), tx`Three cowbells from the Starlight event moogle, traded in Jeuno. ${Logic.daysLeft(now, STARLIGHT_END)} days left.`, 'mounts', 'mt:buffalo');
-  if (now < LOGIN_SWAP_END && !mountDone('ixion')) add(7.2, tw('Ixion mount for 10 login points'), tx`${I(10082)} at the Greeter Moogle in Port Bastok (J-13).`, 'mounts', 'mt:ixion');
+  if (now < LOGIN_SWAP_END && !mountDone('ixion')) add(7.2, tw('Ixion mount (a unicorn to ride) for 10 login points'), tx`The item ${I(10082)} at the Greeter Moogle in Port Bastok (J-13).`, 'mounts', 'mt:ixion');
   if (now < JUBILEE_END && !mountDone('pell')) add(7.6, tw('Log in on a second week for a Silver Mog Pell'), tx`It can be traded for a mount once your character is 14 days old.`, 'mounts', 'mt:pell');
   if (level >= 11 && level < 20 && !mountDone('grass') && !mountDone('licence')) add(8.2, tw('Collect 4 Gausebit Grass'), tx`For the chocobo licence at 20: Wadi Hares in ${Z('Dangruf Wadi')}.`, 'mounts', 'mt:grass');
   acts.sort((a, b) => a.pri - b.pri);

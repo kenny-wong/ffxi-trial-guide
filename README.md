@@ -11,7 +11,7 @@ What it covers:
 - **Trust**: the order to get every Trust the trial can reach, this month's login ciphers, and which three to call for your job
 - **Eminence, Login points, Faster fights**: Records of Eminence, the monthly login campaign, and EXP rings (one ring bonus at a time, with the Jubilee Ring on top)
 - **Where to level, Gear, Crafting**: training-regime camps, gear from shops, Sparks and crafting, by job and level
-- **Mounts**: the chocobo licence and the raptor mount at level 20, the other mounts a trial character can get, and when
+- **Mounts**: the chocobo licence and the raptor mount at level 20, a picture of every mount, which ones a trial character can get, and when
 - **Level caps, Rhapsodies**: Maat's five quests, and how far the trial can follow Rhapsodies of Vana'diel
 - **Glossary**: the game's words in English and Japanese, with their meaning in both languages
 
@@ -38,13 +38,13 @@ npm run deploy     # Cloudflare Pages project "ffxi-trial"
 - `public/zh.js`: the Traditional Chinese texts, keyed by the English
 - `public/logic.js`: the progress logic with no DOM, shared with the tests
 - `public/data.js`, `desc.js`, `regimes.js`: items, shops, recipes, zones, item descriptions and training regimes, from the game's data
-- `public/img/`: item icons, monster family pictures, Trust portraits and job artwork
-- `public/pics.js`, `tools/fetch_pics.py`: the list of Trust and job pictures, and the script that fetched them from BG Wiki
+- `public/img/`: item icons, monster family pictures, Trust portraits, job artwork and mount pictures
+- `public/pics.js`, `tools/fetch_pics.py`: the list of Trust, job and mount pictures, and the script that fetched them from BG Wiki
 - `public/icon.svg`, `icons/`, `manifest.webmanifest`: the site icon (tab, home screen) and the app manifest for installing it
 - `tests/`: unit tests for the logic, checks that the page, its data and its version fit together, and a walk through the Chinese page (`fake-page.js`, `walk.js`) that fails on any untranslated text
 
 ## Sources and notice
 
-Facts come from [BG Wiki](https://www.bg-wiki.com/) and the Japanese [FF11用語辞典](https://wiki.ffo.jp/), checked in December 2026; each tab lists the pages it used. Item names, texts and icons come from the game client; monster family pictures, Trust portraits and job artwork come from BG Wiki.
+Facts come from [BG Wiki](https://www.bg-wiki.com/) and the Japanese [FF11用語辞典](https://wiki.ffo.jp/), checked in December 2026; each tab lists the pages it used. Item names, texts and icons come from the game client; monster family pictures, Trust portraits, job artwork and mount pictures come from BG Wiki.
 
 This is a fan project, not made or endorsed by Square Enix. FINAL FANTASY XI © SQUARE ENIX CO., LTD.
