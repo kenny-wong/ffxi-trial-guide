@@ -247,7 +247,7 @@ function drawPlan() {
     ['Food', `Eat a Meat Jerky.`],
     ['A weapon skill', `Raise your weapon skill to 5, learn a weapon skill and use it on a monster. Reward: 100 gil.`],
     [ROE(), `Take the objective "First Step Forward", then talk to Isakoth in Bastok Markets (E-11). Reward: a Fire Crystal, Honey and a Lizard Tail, to make Sweet Lizard.`],
-    ['The auction house', `Click an auction house counter (no need to buy or sell); the trial may not allow it. Reward: a Conquest promotion voucher: take it to Rabid Wolf, I.M. and choose ${itemChip(15762)}, the tutorial's pick, or the Chariot or Emperor Band.`],
+    ['The auction house', `Click an auction house counter (no need to buy or sell); the trial may not allow it. Reward: a Conquest promotion voucher: take it to Rabid Wolf, I.M. and choose ${itemChip(15762)}, the tutorial's pick, or ${I(15761)} or ${I(15763)}.`],
     ['Level 5', `Reach level 5, outside the gates or in Zeruhn Mines. Reward: Raising Earring.`, level >= 5],
     [Q('Trust: Bastok'), `Finish the quest (see the ${TL('trust')} tab). Reward: ${itemChip(28540)}.`, level >= 5],
     ['Survival Guides', `Examine the guides in Bastok Mines (I-9) and North Gustaberg (D-10), then take the free Outpost teleport home.`],
@@ -696,8 +696,8 @@ const RINGS = [
   ['echad', 27556, '+150%', '30,000', 'No limit', '2 hours', () => `Tenth tutorial quest: unlock a support job (level 18), then talk to Gulldago in Bastok Markets (D-11)`],
   ['caliber', 26164, '+150%', '30,000', '3, never recharged', '15 minutes', () => `500 points in December's login campaign, at the Greeter Moogle in Port Bastok (J-13)`],
   ['empress', 15762, '+50%', '15,000', '7; recharge for 100 Conquest Points each', '15 minutes', () => `Free with the fifth tutorial quest's voucher, or 1,000 Conquest Points. That quest has you click an auction house counter, which the trial may not allow: if it fails, buy the band. From Rabid Wolf, I.M. in Bastok Markets (E-11), Flying Axe, I.M. in Port Bastok (L-7) or Crying Wind, I.M. in Bastok Mines (H-10)`],
-  ['chariot', 'Chariot Band', '+75%', '10,000', '7; recharge for 100 Conquest Points each', '15 minutes', () => 'The voucher instead, or 500 Conquest Points, from the same three'],
-  ['emperor', 'Emperor Band', '+50%', '30,000', '3; recharge for 200 Conquest Points each', '15 minutes', () => 'The voucher instead, or 2,000 Conquest Points']];
+  ['chariot', 15761, '+75%', '10,000', '7; recharge for 100 Conquest Points each', '15 minutes', () => 'The voucher instead, or 500 Conquest Points, from the same three'],
+  ['emperor', 15763, '+50%', '30,000', '3; recharge for 200 Conquest Points each', '15 minutes', () => 'The voucher instead, or 2,000 Conquest Points']];
 const ringName = (x, chip) => typeof x === 'number' ? (chip ? itemChip(x) : I(x)) : esc(x);
 const hasRing = k => ME.rings.includes(k);
 const ringBox = (k, label) => `<label class="tg"><input type="checkbox" data-ring="${k}"${hasRing(k) ? ' checked' : ''}>${label}</label>`;
