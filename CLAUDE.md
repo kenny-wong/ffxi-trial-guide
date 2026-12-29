@@ -1,0 +1,93 @@
+# FFXI trial guide
+
+## What this is
+
+"Bastok trial to 75": an unofficial, public guide for a Bastok character on the FFXI free trial (retail Square Enix
+game, not XIFO), solo with Trusts to level 75. Moved here from `~/projects/xifo/ffxi-trial-guide` on 2026-12-13.
+
+- Live: https://ffxi-trial.pages.dev (Cloudflare Pages project `ffxi-trial`, direct upload; pushing never deploys)
+- Repo: `kenny-wong/ffxi-trial-guide`, public, HTTPS
+- Dev port: **8892** (`npm run dev`)
+- Version: semver in `package.json`, shown on the page as `v<version>` in the My character bar (`id="ver"` in
+  `public/index.html`), checked by `tests/page.test.js`. Started at 0.1.0.
+
+## Shipping (user, 2026-12-13)
+
+Every change: test, bump the version, commit, deploy, without asking. Push to GitHub only for a minor or major
+version (global rule); patches are committed and go up with the next minor/major push.
+
+## Commands
+
+```sh
+npm run dev      # wrangler pages dev on 8892
+npm test         # node --test "tests/*.test.js"
+npm run deploy   # wrangler pages deploy --branch main
+```
+
+## Architecture
+
+- Plain HTML/CSS/JS, no build, no runtime dependencies. Classic scripts (not modules) so `public/index.html` also
+  works from `file://`, which the user used before it was a site.
+- `public/index.html` loads `data.js`, `desc.js`, `regimes.js`, `pics.js`, `zh.js`, `logic.js`, `app.js` in that order. No inline script
+  (CSP `script-src 'self'` in `public/_headers`); inline `style=` attributes are allowed (`style-src 'unsafe-inline'`).
+  Google Fonts (Barlow) is the only outside resource.
+- `logic.js`: DOM-free progress logic (`stepStates`, `levelRow`, `parseMe`), exported as `window.Logic` or by
+  `module.exports` for the tests.
+- `app.js`: everything else. Name helpers: `I`, `Z`, `ZN`, `Q`, `KI`, `AC`, `JB`, `SP`, `L2`, `TE` return a name as
+  HTML through `NM(en, ja)` (Japanese beside, or the Chinese word); the plain ones (`IP`, `JBP`, `L2P`, `SPR`) are for
+  game commands (`/item`, `/equip`, `/ma` macros) and `<option>` text. `TL(key)` links to another tab.
+- Step lists: `stepList(items, sequential)` renders `<details>` rows marked Done / Now / later; only Now (and notes)
+  open by default, or all when "Open every step" is on. `OPEN` remembers rows the user opened or closed by hand.
+  Tick boxes call `markStep`, which runs the item's `mark()` (often adding Trusts) or toggles `ME.done`.
+- Character state: `ffxi-trial:me:v1` (sub job, sub level, rank, trusts, done step ids, all), plus the older keys
+  `ffxi-trial:level:v1`, `ffxi-trial:job:v1`, `ffxi-trial:lang:v1`. All localStorage access goes through `store()`.
+- Any change redraws everything with `all()` (cheap enough, keeps focus by element id).
+
+## Two languages (0.11.0, 2026-12-26)
+
+- `page` = 'en' | 'zh' (`ffxi-trial:page:v1`, or `?lang=zh|en`); `jp` = show Japanese names (`ffxi-trial:lang:v1`
+  'ja' | 'en'; on by default the first time Chinese is chosen). The user asked: Chinese like the English, with JP beside.
+- **All new page text must be translatable**: ``tx`...` `` for a template, `tw('...')` for a plain string (also for
+  strings from data tables, at the place they are shown), `data-t` on a fixed element in `index.html`. Then add the
+  Chinese to `public/zh.js` `text`, keyed by the English with `{0}`, `{1}` for values. `npm test` fails on a missing one.
+- `zh.js` `names`: only settled Chinese words (jobs, Trust, skills, slots, crafts, monster families). Items, spells,
+  zones, quests, NPCs and Trusts stay English (+ Japanese). Never put ability names there.
+- Name helpers return HTML: wrap them in `strip()` inside an attribute (`data-l`, `aria-label`, `data-tip`).
+- Don't split a translated string on English punctuation or brackets.
+- Tutorial texts end `... Reward: x` in English and `...獎勵：x` in Chinese (the Plan tab splits on either).
+
+## Mounts tab
+
+Facts from BG Wiki, read 2026-12-26; nothing tested on a trial account. Dated items: Starlight Celebration ends
+2026-12-31 (`STARLIGHT_END`), login campaign exchange ends 2027-01-11, Silver Mog Pell ends 2027-01-31.
+
+Each mount is a picture card (`MOUNTS()` / `NOMOUNTS()`, `mountCard()`). The mount's own name never carries the ♪
+(user: confusing); ♪ stays only on the item's name, and the tab explains it. Say in plain words what a mount or a
+game name is (user didn't know what Ixion was). Pictures: `MOUNTS` in `tools/fetch_pics.py`, one BG Wiki file each.
+
+## Data
+
+- `data.js` (window.D) and `regimes.js` were built from the game client and the XIFO server tree in an earlier session;
+  that build script was not kept.
+- `desc.js` (window.DESC: id -> [English text, Japanese text, Rare 1 | Ex 2, shop sell price in gil, 0 = shops refuse]) was made 2026-12-13 by a scratch script
+  using `xifo-world-monitor`'s `world_monitor_items.Items` and `atlas/tools/item_details.py` (`JaItems`,
+  `read_item_basic`) on the retail client in `C:\Program Files (x86)\PlayOnline\SquareEnix\FINAL FANTASY XI`.
+- `pics.js` + `public/img/trust/`, `job/`, `mount/`: Trust portraits, job artwork and mount pictures from BG Wiki, fetched by
+  `python tools/fetch_pics.py` (MediaWiki API, 50 titles a request, one picture at a time with a pause; keeps
+  pictures already saved). Shown with `pic(kind, name, cls)` in app.js.
+- Japanese words in the Glossary come from the client's d_msg menus (read with `xif-char-editor/xifedit/clientnames.py`
+  plus the status table, file ids 55725 / 55605). Words the client menus lack come from wiki.ffo.jp and are marked `*`.
+
+## Decisions
+
+- Publish the game-client item icons, item texts and BG Wiki monster pictures (user chose "publish everything",
+  2026-12-13), with an unofficial-fan-site notice in the Trial rules footer and README.
+- Trial facts are from BG Wiki; anything the wiki doesn't state for trial accounts is written as unconfirmed
+  (login points on trial, the tutorial's auction-house click).
+- The trial can't enter Norg (user, checked in game, 2026-12-13), so Rhapsodies stops at mission 1-4: no Rhapsody in
+  White (stay at 3 Trusts), and Halver / Semih Lafihna come only from Bastok Mission 2-3.
+- Rhapsodies missions are never collapsed (user, 2026-12-13); rewards sit in their own table and beside each mission.
+- Don't use underlined links (user preference everywhere).
+- Text that speaks to "you" follows the chosen job (`gJob`), never a fixed Thief. Picking a job on Job, Gear or
+  Crafting only looks at it (`jView` / `gView`); only My character changes your job (2026-12-26).
+- Jubilee Ring: Adventurer Gratitude Campaign, ends 31 January 2027 (`JUBILEE_END`); it stacks with the other rings.
