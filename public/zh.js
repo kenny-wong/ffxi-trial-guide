@@ -675,6 +675,8 @@ window.ZH = {names: {
 "When you can get it": "何時可取得",
 "Holds the monster's attention and cures himself. Your first tank.": "拉住怪物注意力並自我回復。你的第一個坦。",
 "{0} tutorial cipher": "{0} 教學 cipher",
+"Needs Rank {0} in any nation (finish Mission {1}). Before that you get nothing.": "需要任何一國 Rank {0}（完成任務 {1}）。未到之前，什麼都不會發生。",
+"My character says you are Rank {0}.": "「我的角色」顯示你是 Rank {0}。",
 "How to get: {0}": "取得方法：{0}",
 "A Paladin tank.": "騎士型坦。",
 "{0} done, then examine the Door: Prince Royal's Room in Chateau d'Oraguille (H-7)": "完成 {0} 後，查看 Chateau d'Oraguille (H-7) 的 Door: Prince Royal's Room",

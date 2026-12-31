@@ -682,6 +682,13 @@ const ORDERMETA = () => [['tr:bastok', ['Naji'], level >= 5], ['tr:roe', ROE5, h
   ['tr:r3', ['Ayame', 'Curilla', 'Nanaa Mihgo'], ME.rank >= 3], ['tr:r6', ['Volker', 'Trion', 'Ajido-Marujido', 'Iron Eater'], ME.rank >= 6],
   ['tr:nine', ['Shantotto'], hasAll(NINE)]];
 const haveBtn = nm => `<button type="button" class="tchip" data-trust="${esc(nm)}" aria-pressed="${hasT(nm)}">${hasT(nm) ? tw('Have it') : tw('I have it')}</button>`;
+// a Trust that needs a rank says so in words: below it, the NPC or door gives nothing and no message says why
+function rankNeed(when) {
+  const r = +(/^Rank (\d)$/.exec(when)?.[1] || 0);
+  if (!r) return '';
+  const low = ME.rank < r;
+  return `<p class="need${low ? ' low' : ''}">${tx`Needs Rank ${r} in any nation (finish Mission ${r === 3 ? '2-3' : '5-2'}). Before that you get nothing.`}${low ? ` ${tx`My character says you are Rank ${ME.rank}.`}` : ''}</p>`;
+}
 function drawTrust() {
   const order = [
     [tw('Lv 5'), tx`<b>${Q('Trust: Bastok')}.</b> Talk to Clarion Star in Port Bastok (K-7), then ${SP('Naji')} in Metalworks (J-8). Call ${SP('Naji')} in North or South Gustaberg and go back to him. You get the Trust permit and ${SP('Naji')}. Do this first: every cipher is traded to Clarion Star, and she takes them only once the quest is done.`],
@@ -738,7 +745,7 @@ function drawTrust() {
   <div class="tbl"><table class="stack"><thead><tr><th>${TRUST()}</th><th>${tx`Job`}</th><th>${tx`Role`}</th><th>${tx`Worth it`}</th><th>${tx`What it does`}</th><th>${tx`Have`}</th></tr></thead><tbody>
     ${CIPHERS.slice().sort((a, b) => byRank(a[0], b[0])).map(([nm, j, role, tier, does]) => `<tr><td data-l="${strip(TRUST())}"><b>${pic('trust', nm)}${SP(nm)}</b></td><td data-l="${tx`Job`}">${jobsText(j)}</td><td data-l="${tx`Role`}">${rankTag(nm)}</td><td data-l="${tx`Worth it`}"><span class="tag${tier === 0 ? ' h' : tier === 1 ? ' g' : ''}">${tw(TIER[tier])}</span></td><td data-l="${tx`Does`}">${tw(does)}</td><td data-l="${tx`Have`}">${haveBtn(nm)}</td></tr>`).join('')}</tbody></table></div>
   <h3 style="margin-top:18px">${tx`Every ${TRUST()} you can get on the trial without the event, strongest first`}</h3>
-  <div class="grid">${TRUSTS.slice().sort((a, b) => byRank(a[0], b[0])).map(([nm, j, role, does, when, get]) => `<article class="card${hasT(nm) ? ' got' : ''}"><div style="display:flex;justify-content:space-between;gap:10px;align-items:start"><div class="who">${pic('trust', nm, 'av l')}<h3>${SP(nm)}</h3></div>${haveBtn(nm)}</div><div><p class="meta">${rankTag(nm)}<span class="tag h" data-tip="${tx`When you can get it`}">${tw(when)}</span>${jobsText(j)}</p></div><p style="font-size:14px">${tw(does)}</p><p class="meta">${tx`How to get: ${get()}`}</p></article>`).join('')}</div>
+  <div class="grid">${TRUSTS.slice().sort((a, b) => byRank(a[0], b[0])).map(([nm, j, role, does, when, get]) => `<article class="card${hasT(nm) ? ' got' : ''}"><div style="display:flex;justify-content:space-between;gap:10px;align-items:start"><div class="who">${pic('trust', nm, 'av l')}<h3>${SP(nm)}</h3></div>${haveBtn(nm)}</div><div><p class="meta">${rankTag(nm)}<span class="tag h" data-tip="${tx`When you can get it`}">${tw(when)}</span>${jobsText(j)}</p></div><p style="font-size:14px">${tw(does)}</p>${rankNeed(when)}<p class="meta">${tx`How to get: ${get()}`}</p></article>`).join('')}</div>
   <p class="cnt">${tx`Sources, read 13 December 2026: BG Wiki <a href="https://www.bg-wiki.com/ffxi/BGWiki:Trusts">Trust list</a>, <a href="https://www.bg-wiki.com/ffxi/Trust:_Bastok">Trust: Bastok</a>, <a href="https://www.bg-wiki.com/ffxi/Trust:_San_d%27Oria">Trust: San d'Oria</a>, <a href="https://www.bg-wiki.com/ffxi/Trust:_Windurst">Trust: Windurst</a>, <a href="https://www.bg-wiki.com/ffxi/Records_of_Eminence">Records of Eminence</a>, <a href="https://www.bg-wiki.com/ffxi/Repeat_Login_Campaign">Repeat Login Campaign</a> and each cipher's page. The wiki doesn't say whether trial accounts earn login points; its <a href="https://www.bg-wiki.com/ffxi/Free_Trial">Free Trial</a> page says trial players can take part in events and quests.`}</p>`;
 }
 

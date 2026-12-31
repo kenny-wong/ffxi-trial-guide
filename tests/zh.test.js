@@ -89,3 +89,10 @@ test('every mount has a picture card, and no card name carries the item ♪', ()
     for (const c of cards) assert.ok(!c[3].includes('♪'), c[3]);
   }
 });
+
+test('a Trust that needs a rank says which, and warns while your rank is lower', () => {
+  const cards = rank => openPage({ hash: '#trust', storage: { 'ffxi-trial:me:v1': JSON.stringify({ rank }) } }).$('trustPane').innerHTML;
+  assert.match(cards(2), /class="need low">Needs Rank 3 in any nation \(finish Mission 2-3\)[^<]*My character says you are Rank 2/);
+  assert.match(cards(3), /class="need">Needs Rank 3 in any nation/);
+  assert.match(cards(3), /class="need low">Needs Rank 6 in any nation \(finish Mission 5-2\)/);
+});

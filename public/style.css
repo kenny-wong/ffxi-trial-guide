@@ -176,6 +176,7 @@ tr.no td{color:var(--soft)}
 .tchip{font:inherit;font-size:13px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:14px;padding:1px 9px;cursor:pointer}
 .tchip[aria-pressed=true]{background:var(--bar);border-color:var(--bar);color:#fff}.tchip[aria-pressed=true] .en{color:#dbe5ff}
 .tchip[aria-pressed=true]::before{content:'✓ '}
+.need{font-size:13px;font-weight:700}.need.low{color:var(--hot)}
 .card.got{border-color:var(--bar)}.miss{opacity:.5}
 .nats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:10px;margin-top:10px}
 .nat{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px;display:flex;flex-direction:column;gap:8px}
