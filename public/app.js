@@ -538,11 +538,11 @@ function drawLogin() {
 // the normal way, no event: [name, job, role, what it does, stage, how to get]
 const TRUSTS = [
   ['Naji', 'Warrior / Warrior', 'Attacker', 'Uses Provoke whenever he can. Uses weapon skills at 1,000 TP but does not try to skillchain.', 'Lv 5', () => `${Q('Trust: Bastok')}`],
-  ['Valaineral', 'Paladin / Warrior', 'Tank', "Holds the monster's attention and cures himself. Your first tank.", 'Lv 5', () => tx`${ROE()} tutorial cipher`],
-  ['Mihli Aliapoh', 'White Mage', 'Healer', 'Cures anyone under half HP, the tank first, and removes status ailments.', 'Lv 5', () => tx`${ROE()} tutorial cipher`],
-  ['Tenzen', 'Samurai', 'Attacker', 'Holds TP until 1,500 to close a skillchain after your weapon skill.', 'Lv 5', () => tx`${ROE()} tutorial cipher`],
-  ['Adelheid', 'Scholar / Black Mage', 'Magic damage', 'Casts the storm the monster is weak to, nukes, and magic-bursts your skillchains.', 'Lv 5', () => tx`${ROE()} tutorial cipher`],
-  ['Joachim', 'Bard / White Mage', 'Support', 'Sings March (faster attacks) and Madrigal (accuracy), and cures.', 'Lv 5', () => tx`${ROE()} tutorial cipher`],
+  ['Valaineral', 'Paladin / Warrior', 'Tank', "Holds the monster's attention and cures himself. Your first tank.", 'Lv 5', () => tx`Call ${SP('Naji')}: the ${ROE()} objective "Call Forth an Alter Ego" pays the cipher. Trade it to Clarion Star`],
+  ['Mihli Aliapoh', 'White Mage', 'Healer', 'Cures anyone under half HP, the tank first, and removes status ailments.', 'Lv 5', roeFrom('Valaineral')],
+  ['Tenzen', 'Samurai', 'Attacker', 'Holds TP until 1,500 to close a skillchain after your weapon skill.', 'Lv 5', roeFrom('Mihli Aliapoh')],
+  ['Adelheid', 'Scholar / Black Mage', 'Magic damage', 'Casts the storm the monster is weak to, nukes, and magic-bursts your skillchains.', 'Lv 5', roeFrom('Tenzen')],
+  ['Joachim', 'Bard / White Mage', 'Support', 'Sings March (faster attacks) and Madrigal (accuracy), and cures.', 'Lv 5', roeFrom('Adelheid')],
   ['Excenmille', 'Paladin', 'Tank', 'Uses Sentinel and Flash to hold attention, and cures if there is no White Mage.', 'Lv 5', () => tx`${Q("Trust: San d'Oria")} (Gondebaud, Southern San d'Oria L-6)`],
   ['Kupipi', 'White Mage', 'Healer', 'Cures, removes ailments first, and keeps Protect and Shell on you.', 'Lv 5', () => tx`${Q('Trust: Windurst')} (Wetata, Windurst Woods G-10)`],
   ['Ayame', 'Samurai', 'Attacker', 'Holds TP until 3,000 to open a skillchain for you to close.', 'Rank 3', () => tw('Talk to Ayame in Metalworks (K-7)')],
@@ -552,7 +552,7 @@ const TRUSTS = [
   ['Trion', 'Paladin / Warrior', 'Tank', 'A Paladin tank.', 'Rank 6', () => tx`${Q("Trust: San d'Oria")} done, then examine the Door: Prince Royal's Room in Chateau d'Oraguille (H-7)`],
   ['Ajido-Marujido', 'Black Mage / Red Mage', 'Magic damage', 'Nukes.', 'Rank 6', () => tx`${Q('Trust: Windurst')} done, then talk to Apururu in Windurst Woods (H-9)`],
   ['Iron Eater', 'Warrior', 'Attacker', 'A Warrior attacker.', 'Rank 6', () => tx`Once you have ${SP('Naji')}, ${SP('Ayame')} and ${SP('Volker')}, talk to Iron Eater in Metalworks (J-8)`],
-  ['Shantotto', 'Black Mage', 'Magic damage', 'The original Shantotto, not Shantotto II.', 'Nine Trusts', () => tw('The quest Curses, Foiled A-Golem!? in Windurst Walls (K-7), after nine nation Trusts')]];
+  ['Shantotto', 'Black Mage', 'Magic damage', 'The original Shantotto, not Shantotto II.', 'Nine Trusts', () => tw('Speak to Shantotto in Windurst Walls (K-7), with everything above done')]];
 
 // this month's login ciphers: [name, job, role, tier 0 take first / 1 useful / 2 rarely worth a slot, what it does]
 const CIPHERS = [
@@ -682,22 +682,39 @@ const ORDERMETA = () => [['tr:bastok', ['Naji'], level >= 5], ['tr:roe', ROE5, h
   ['tr:r3', ['Ayame', 'Curilla', 'Nanaa Mihgo'], ME.rank >= 3], ['tr:r6', ['Volker', 'Trion', 'Ajido-Marujido', 'Iron Eater'], ME.rank >= 6],
   ['tr:nine', ['Shantotto'], hasAll(NINE)]];
 const haveBtn = nm => `<button type="button" class="tchip" data-trust="${esc(nm)}" aria-pressed="${hasT(nm)}">${hasT(nm) ? tw('Have it') : tw('I have it')}</button>`;
-// a Trust that needs a rank says so in words: below it, the NPC or door gives nothing and no message says why
-function rankNeed(when) {
-  const r = +(/^Rank (\d)$/.exec(when)?.[1] || 0);
-  if (!r) return '';
-  const low = ME.rank < r;
-  return `<p class="need${low ? ' low' : ''}">${tx`Needs Rank ${r} in any nation (finish Mission ${r === 3 ? '2-3' : '5-2'}). Before that you get nothing.`}${low ? ` ${tx`My character says you are Rank ${ME.rank}.`}` : ''}</p>`;
+// what a Trust needs, each marked against My character: below a need the NPC or door gives nothing and says nothing
+const NEED_TEXT = {
+  level: v => tx`Level ${v}`,
+  rank: v => tx`Rank ${v} in any nation (finish Mission ${v === 3 ? '2-3' : '5-2'})`,
+  trust: v => ({Naji: tx`${Q('Trust: Bastok')} done`, Excenmille: tx`${Q("Trust: San d'Oria")} done`, Kupipi: tx`${Q('Trust: Windurst')} done`})[v] || tx`${SP(v)} learned`,
+  nine: v => tx`The nine nation Trusts (you have ${v.filter(hasT).length} of 9)`,
+  do: v => v === 'amigo' ? tx`The quest ${Q("Mihgo's Amigo")}: trade 4 Yagudo Necklaces to ${SP('Nanaa Mihgo')} (hunt Yagudo in ${Z('Giddeus')} or ${Z('Tahrongi Canyon')})`
+    : v === 'fame' ? tx`Windurst fame 4`
+    : tx`The quest ${Q('Curses, Foiled A-Golem!?')} (level 10+), from ${SP('Shantotto')} in ${Z('Windurst Walls')} (K-7): it takes you to ${Z('Beaucedine Glacier')} and ${Z("Fei'Yin")}`
+};
+const needList = needs => `<ul class="needs">${needs.map(n => `<li class="${n.ok === null ? 'todo' : n.ok ? 'yes' : 'no'}">${NEED_TEXT[n.kind](n.value)}</li>`).join('')}</ul>`;
+const bestLevel = () => Math.max(level, ...ME.jobs);
+function needBlock(nm) {
+  const {state, needs} = Logic.trustState(nm, ME, bestLevel());
+  if (state === 'have') return `<p class="state have">${tx`✓ You have it`}</p>`;
+  return `<p class="state ${state}">${state === 'now' ? tx`You can get it now` : tx`Not yet. Needs:`}</p>${needList(needs)}`;
 }
+// the rank beside a name in the strength list, red while yours is lower
+function rankMark(nm) {
+  const r = Logic.TRUST_NEEDS[nm]?.find(n => n[0] === 'rank')?.[1];
+  return r ? ` <span class="tag${ME.rank < r ? ' h' : ''}">${tx`Rank ${r}`}</span>` : '';
+}
+// a tutorial cipher is paid for calling the Trust before it in the chain
+function roeFrom(prev) { return () => tx`Call ${SP(prev)}: the ${ROE()} objective "Alter Ego: ${esc(prev)}" pays the cipher. Trade it to Clarion Star`; }
 function drawTrust() {
   const order = [
     [tw('Lv 5'), tx`<b>${Q('Trust: Bastok')}.</b> Talk to Clarion Star in Port Bastok (K-7), then ${SP('Naji')} in Metalworks (J-8). Call ${SP('Naji')} in North or South Gustaberg and go back to him. You get the Trust permit and ${SP('Naji')}. Do this first: every cipher is traded to Clarion Star, and she takes them only once the quest is done.`],
     [tw('Lv 5'), tx`<b>The ${ROE()} chain.</b> In Tutorial, Basics, take "Call Forth an Alter Ego" and call ${SP('Naji')}: it pays the cipher for ${SP('Valaineral')}. Trade it to Clarion Star, take "Alter Ego: Valaineral", go out and call him: that pays the next cipher. Repeat down the line: ${SP('Mihli Aliapoh')}, ${SP('Tenzen')}, ${SP('Adelheid')}, ${SP('Joachim')}. Each step is one call outside town.`],
     [tw('Lv 5'), tx`<b>December's login ciphers.</b> Exchange them at the Greeter Moogle in Port Bastok (J-13) and trade them to Clarion Star. Points come at any level, so you can collect ciphers before 5 and trade them once you have the permit. Take ${SP('Shantotto II')} first. The table below covers all 19.`],
     [tw('Lv 5'), tx`<b>The other two nations.</b> ${SP('Excenmille')} (a tank) and ${SP('Kupipi')} (a healer). With ${Q('Trust: Bastok')} done, each is just two conversations: nothing to fight and no ${TRUST()} to call.`, nationCards()],
-    [tw('Rank 3'), tx`<b>After Mission 2-3.</b> ${SP('Ayame')}: talk to her in Metalworks (K-7). ${SP('Curilla')}: after ${Q("Trust: San d'Oria")}, talk to her in Chateau d'Oraguille (I-9). ${SP('Nanaa Mihgo')}: after ${Q('Trust: Windurst')} and the quest Mihgo's Amigo, talk to her in Windurst Woods (J-3). Rank in any nation counts.`],
-    [tw('Rank 6'), tx`<b>After Mission 5-2 (The Shadow Lord).</b> ${SP('Volker')}: talk to Lucius in Metalworks (I-9). ${SP('Trion')}: examine the Door: Prince Royal's Room in Chateau d'Oraguille (H-7). ${SP('Ajido-Marujido')}: talk to Apururu in Windurst Woods (H-9). Then ${SP('Iron Eater')} in Metalworks (J-8), who needs ${SP('Naji')}, ${SP('Ayame')} and ${SP('Volker')}.`],
-    [tw('Nine Trusts'), tx`<b>The original ${SP('Shantotto')}.</b> Once you have the nine nation Trusts (${['Naji', 'Ayame', 'Volker', 'Excenmille', 'Curilla', 'Trion', 'Kupipi', 'Nanaa Mihgo', 'Ajido-Marujido'].map(SP).join(SEP())}), do the quest Curses, Foiled A-Golem!? in Windurst Walls (K-7). Check its wiki page before you go: I read only a summary of its requirements.`]];
+    [tw('Rank 3'), tx`<b>After Mission 2-3.</b> ${SP('Ayame')}: talk to her in Metalworks (K-7). ${SP('Curilla')}: after ${Q("Trust: San d'Oria")}, talk to her in Chateau d'Oraguille (I-9). ${SP('Nanaa Mihgo')}: after ${Q('Trust: Windurst')} and the quest Mihgo's Amigo, talk to her in Windurst Woods (J-3). Each needs Rank 3 in any nation: below it you get nothing, with no message.`],
+    [tw('Rank 6'), tx`<b>After Mission 5-2 (The Shadow Lord).</b> ${SP('Volker')}: talk to Lucius in Metalworks (I-9). ${SP('Trion')}: examine the Door: Prince Royal's Room in Chateau d'Oraguille (H-7). ${SP('Ajido-Marujido')}: talk to Apururu in Windurst Woods (H-9). Then ${SP('Iron Eater')} in Metalworks (J-8), who needs ${SP('Naji')}, ${SP('Ayame')} and ${SP('Volker')}. The first three need Rank 6 in any nation: below it you get nothing, with no message.`],
+    [tw('Nine Trusts'), tx`<b>The original ${SP('Shantotto')}.</b> Once you have the nine nation Trusts (${['Naji', 'Ayame', 'Volker', 'Excenmille', 'Curilla', 'Trion', 'Kupipi', 'Nanaa Mihgo', 'Ajido-Marujido'].map(SP).join(SEP())}), do the quest Curses, Foiled A-Golem!? in Windurst Walls (K-7). The quest needs level 10 or higher and Windurst fame 4, and takes you to Beaucedine Glacier and Fei'Yin.`]];
   NOWDATA.order = order;
   const job = JOBS[gJob], mine = TEAMS[gJob];
   const row = (i, team) => `<tr><td data-l="${tx`Job`}"><b>${JB(JOBS[i])}</b>${i === gJob ? ` <span class="tag h">${tw('Your job')}</span>` : ''}</td><td data-l="${tx`No event`}">${team[0].map(SPH).join(SEP())}</td><td data-l="${tx`With ciphers`}">${team[1].map(SPH).join(SEP())}</td><td data-l="${tx`Why`}">${tw(team[2])}</td></tr>`;
@@ -739,13 +756,15 @@ function drawTrust() {
   </div>
   <h3 style="margin-top:18px">${tx`Strongest first, by role`}</h3>
   <p class="sub">${tx`Compare ${TRUSTS_W()} within a role: a tank and a nuker do different jobs. Lines marked * follow a source: BG Wiki's <a href="https://www.bg-wiki.com/ffxi/New_Player_Leveling_Guide">New Player Leveling Guide</a>, its Trust pages, or the damage test above. The rest is this guide's own order from what each one does. Faded names are ones you don't have yet.`}</p>
-  <div class="tips">${STRENGTH.map(([role, list]) => `<div><h3>${tw(role)}</h3><ol class="rank">${list.map(([nm, why, src]) => `<li><b>${pic('trust', nm)}${SPH(nm)}</b>${src ? '<small> *</small>' : ''}<span class="meta">${tw(why)}</span></li>`).join('')}</ol></div>`).join('')}</div>
+  <div class="tips">${STRENGTH.map(([role, list]) => `<div><h3>${tw(role)}</h3><ol class="rank">${list.map(([nm, why, src]) => `<li><b>${pic('trust', nm)}${SPH(nm)}</b>${src ? '<small> *</small>' : ''}${rankMark(nm)}<span class="meta">${tw(why)}</span></li>`).join('')}</ol></div>`).join('')}</div>
   <h3 style="margin-top:18px">${tx`December's login ciphers: all 19`}</h3>
   <p class="sub">${tx`Campaign 162: exchange by 11 January 2027. All 18 ten-point ciphers cost 180 points together, so take them all with ${SP('Shantotto II')} and choose your three later. Most wiki notes describe them at level 99; at your level they use only what that level allows.`}</p>
+  <p class="sub">${tx`Every cipher needs:`}</p>${needList([{kind: 'trust', value: 'Naji', ok: hasT('Naji')}])}
   <div class="tbl"><table class="stack"><thead><tr><th>${TRUST()}</th><th>${tx`Job`}</th><th>${tx`Role`}</th><th>${tx`Worth it`}</th><th>${tx`What it does`}</th><th>${tx`Have`}</th></tr></thead><tbody>
     ${CIPHERS.slice().sort((a, b) => byRank(a[0], b[0])).map(([nm, j, role, tier, does]) => `<tr><td data-l="${strip(TRUST())}"><b>${pic('trust', nm)}${SP(nm)}</b></td><td data-l="${tx`Job`}">${jobsText(j)}</td><td data-l="${tx`Role`}">${rankTag(nm)}</td><td data-l="${tx`Worth it`}"><span class="tag${tier === 0 ? ' h' : tier === 1 ? ' g' : ''}">${tw(TIER[tier])}</span></td><td data-l="${tx`Does`}">${tw(does)}</td><td data-l="${tx`Have`}">${haveBtn(nm)}</td></tr>`).join('')}</tbody></table></div>
   <h3 style="margin-top:18px">${tx`Every ${TRUST()} you can get on the trial without the event, strongest first`}</h3>
-  <div class="grid">${TRUSTS.slice().sort((a, b) => byRank(a[0], b[0])).map(([nm, j, role, does, when, get]) => `<article class="card${hasT(nm) ? ' got' : ''}"><div style="display:flex;justify-content:space-between;gap:10px;align-items:start"><div class="who">${pic('trust', nm, 'av l')}<h3>${SP(nm)}</h3></div>${haveBtn(nm)}</div><div><p class="meta">${rankTag(nm)}<span class="tag h" data-tip="${tx`When you can get it`}">${tw(when)}</span>${jobsText(j)}</p></div><p style="font-size:14px">${tw(does)}</p>${rankNeed(when)}<p class="meta">${tx`How to get: ${get()}`}</p></article>`).join('')}</div>
+  <p class="sub">${tx`✓ and ✗ are checked against My character: set your rank at the top and press "I have it" on each Trust you have. When something is missing, the NPC or door gives nothing, with no message. Conditions from BG Wiki, read 31 December 2026.`}</p>
+  <div class="grid">${TRUSTS.slice().sort((a, b) => byRank(a[0], b[0])).map(([nm, j, role, does, when, get]) => `<article class="card${hasT(nm) ? ' got' : Logic.trustState(nm, ME, bestLevel()).state === 'locked' ? ' locked' : ''}"><div style="display:flex;justify-content:space-between;gap:10px;align-items:start"><div class="who">${pic('trust', nm, 'av l')}<h3>${SP(nm)}</h3></div>${haveBtn(nm)}</div><div><p class="meta">${rankTag(nm)}<span class="tag h" data-tip="${tx`When you can get it`}">${tw(when)}</span>${jobsText(j)}</p></div><p style="font-size:14px">${tw(does)}</p>${needBlock(nm)}<p class="meta">${tx`How to get: ${get()}`}</p></article>`).join('')}</div>
   <p class="cnt">${tx`Sources, read 13 December 2026: BG Wiki <a href="https://www.bg-wiki.com/ffxi/BGWiki:Trusts">Trust list</a>, <a href="https://www.bg-wiki.com/ffxi/Trust:_Bastok">Trust: Bastok</a>, <a href="https://www.bg-wiki.com/ffxi/Trust:_San_d%27Oria">Trust: San d'Oria</a>, <a href="https://www.bg-wiki.com/ffxi/Trust:_Windurst">Trust: Windurst</a>, <a href="https://www.bg-wiki.com/ffxi/Records_of_Eminence">Records of Eminence</a>, <a href="https://www.bg-wiki.com/ffxi/Repeat_Login_Campaign">Repeat Login Campaign</a> and each cipher's page. The wiki doesn't say whether trial accounts earn login points; its <a href="https://www.bg-wiki.com/ffxi/Free_Trial">Free Trial</a> page says trial players can take part in events and quests.`}</p>`;
 }
 

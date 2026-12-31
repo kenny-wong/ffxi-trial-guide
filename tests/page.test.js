@@ -60,6 +60,7 @@ test('the strength ranking covers every Trust on the page exactly once', () => {
   assert.equal(trusts.length + ciphers.length, 35);
   assert.equal(new Set(ranked).size, ranked.length, 'no Trust ranked twice');
   assert.deepEqual([...ranked].sort(), [...trusts, ...ciphers].sort());
+  assert.deepEqual(Object.keys(require('../public/logic.js').TRUST_NEEDS).sort(), [...trusts].sort(), 'every quest Trust says what it needs');
 });
 
 test('the page links its icons and manifest, and every icon file exists', () => {

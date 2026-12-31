@@ -176,7 +176,10 @@ tr.no td{color:var(--soft)}
 .tchip{font:inherit;font-size:13px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:14px;padding:1px 9px;cursor:pointer}
 .tchip[aria-pressed=true]{background:var(--bar);border-color:var(--bar);color:#fff}.tchip[aria-pressed=true] .en{color:#dbe5ff}
 .tchip[aria-pressed=true]::before{content:'✓ '}
-.need{font-size:13px;font-weight:700}.need.low{color:var(--hot)}
+.state{font-size:13px;font-weight:700}.state.have{color:var(--bar)}.state.now{color:light-dark(#157347,#5fd39a)}.state.locked{color:var(--hot)}
+.needs{list-style:none;margin:0;padding:0;font-size:13px;line-height:1.4}.needs li{position:relative;padding-left:17px;margin:2px 0}.needs li::before{position:absolute;left:0}
+.needs li::before{content:'○';color:var(--soft);font-weight:700}.needs .yes::before{content:'✓';color:light-dark(#157347,#5fd39a)}.needs .no::before{content:'✗';color:var(--hot)}.needs .no{font-weight:700}
+.card.locked{border-style:dashed}
 .card.got{border-color:var(--bar)}.miss{opacity:.5}
 .nats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:10px;margin-top:10px}
 .nat{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px;display:flex;flex-direction:column;gap:8px}
@@ -270,3 +273,4 @@ th{font-weight:700}
 html[lang=zh-Hant] body,[lang=zh-Hant]{font-family:Barlow,"Segoe UI","Noto Sans TC","Microsoft JhengHei","PingFang TC",system-ui,sans-serif}
 [lang=ja]{font-family:Barlow,"Segoe UI","Noto Sans JP","Yu Gothic UI","Meiryo","Hiragino Sans",system-ui,sans-serif}
 html[lang=zh-Hant] body{line-height:1.55}
+.card .tchip{white-space:nowrap;flex:none}

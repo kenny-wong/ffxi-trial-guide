@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { stepStates, levelRow, parseMe, setRing, nextWindow, daysLeft, jobExp } = require('../public/logic.js');
+const { stepStates, levelRow, parseMe, setRing, nextWindow, daysLeft, jobExp, trustState, TRUST_NEEDS } = require('../public/logic.js');
 
 test('steps: done, can-do-now and not-yet', () => {
   assert.deepEqual(stepStates([{ done: true }, {}, { need: false }, {}]), ['done', 'now', 'later', 'now']);
@@ -97,3 +97,23 @@ test('EXP earned: the EXP to reach each job\'s level', () => {
   assert.equal(r.top, 2250);
   assert.equal(r.max, 6750);
 });
+
+test('a quest Trust is locked until its rank and earlier Trust are there', () => {
+  const me = { rank: 2, trusts: ['Excenmille'] };
+  assert.equal(trustState('Curilla', me, 20).state, 'locked');
+  assert.deepEqual(trustState('Curilla', me, 20).needs.map(n => n.ok), [true, false]);
+  assert.equal(trustState('Curilla', { ...me, rank: 3 }, 20).state, 'now');
+  assert.equal(trustState('Trion', { ...me, rank: 3 }, 20).state, 'locked');
+  assert.equal(trustState('Excenmille', me, 20).state, 'have');
+});
+
+test('a condition the page cannot check does not lock a Trust', () => {
+  const s = trustState('Nanaa Mihgo', { rank: 3, trusts: ['Kupipi'] }, 30);
+  assert.equal(s.state, 'now');
+  assert.equal(s.needs.at(-1).ok, null);
+});
+
+test('every Trust a need names has needs of its own', () => {
+  for (const needs of Object.values(TRUST_NEEDS)) for (const [kind, v] of needs) if (kind === 'trust') assert.ok(TRUST_NEEDS[v], v);
+});
+

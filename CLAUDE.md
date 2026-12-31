@@ -95,3 +95,6 @@ game name is (user didn't know what Ixion was). Pictures: `MOUNTS` in `tools/fet
 - The San d'Oria and Windurst Trust quests are talk-only once Trust: Bastok is done; only a character's first Trust quest
   needs the Trust called outside town (BG Wiki, 2026-12-31). Drawn by `nationCards()`; a step's extra html goes in the
   third part of its `order` entry, so the Now tab keeps the short sentence.
+- What each quest Trust needs is `TRUST_NEEDS` in `logic.js` (a test keeps it covering every Trust). The cards mark it
+  against My character. Add a condition there, from the wiki's own words, rather than in a card's sentence. The page
+  has twice missed a condition (Halver, ranks): check all of a Trust's conditions before writing how to get it.

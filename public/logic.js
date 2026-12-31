@@ -77,7 +77,31 @@
     return {rows, total: rows.reduce((t, r) => t + r.exp, 0), max: top * levels.length, top};
   }
 
-  const api = {stepStates, levelRow, parseMe, setRing, RING_KEYS, nextWindow, daysLeft, jobExp};
+  // What each quest Trust needs (BG Wiki's Trust list and Records of Eminence pages, read 31 December 2026).
+  // 'trust': a Trust you must have first (Naji, Excenmille and Kupipi stand for the three nations' Trust quests);
+  // 'rank' in any nation; 'do': a condition the page can't check.
+  const NINE = ['Naji', 'Ayame', 'Volker', 'Excenmille', 'Curilla', 'Trion', 'Kupipi', 'Nanaa Mihgo', 'Ajido-Marujido'];
+  const TRUST_NEEDS = {
+    Naji: [['level', 5]], Excenmille: [['level', 5]], Kupipi: [['level', 5]],
+    Valaineral: [['trust', 'Naji']], 'Mihli Aliapoh': [['trust', 'Valaineral']], Tenzen: [['trust', 'Mihli Aliapoh']],
+    Adelheid: [['trust', 'Tenzen']], Joachim: [['trust', 'Adelheid']],
+    Ayame: [['trust', 'Naji'], ['rank', 3]], Curilla: [['trust', 'Excenmille'], ['rank', 3]],
+    'Nanaa Mihgo': [['trust', 'Kupipi'], ['rank', 3], ['do', 'amigo']],
+    Volker: [['trust', 'Naji'], ['rank', 6]], Trion: [['trust', 'Excenmille'], ['rank', 6]],
+    'Ajido-Marujido': [['trust', 'Kupipi'], ['rank', 6]],
+    'Iron Eater': [['trust', 'Naji'], ['trust', 'Ayame'], ['trust', 'Volker']],
+    Shantotto: [['nine', NINE], ['do', 'fame'], ['do', 'golem']]
+  };
+
+  // 'have', 'now' (nothing the page can check is missing) or 'locked', and each need with ok true, false or null.
+  function trustState(name, me, level) {
+    const has = t => me.trusts.includes(t);
+    const needs = (TRUST_NEEDS[name] || []).map(([kind, value]) => ({kind, value,
+      ok: kind === 'level' ? level >= value : kind === 'rank' ? me.rank >= value : kind === 'trust' ? has(value) : kind === 'nine' ? value.every(has) : null}));
+    return {state: has(name) ? 'have' : needs.some(n => n.ok === false) ? 'locked' : 'now', needs};
+  }
+
+  const api = {trustState, TRUST_NEEDS, stepStates, levelRow, parseMe, setRing, RING_KEYS, nextWindow, daysLeft, jobExp};
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.Logic = api;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -90,9 +90,14 @@ test('every mount has a picture card, and no card name carries the item ♪', ()
   }
 });
 
-test('a Trust that needs a rank says which, and warns while your rank is lower', () => {
-  const cards = rank => openPage({ hash: '#trust', storage: { 'ffxi-trial:me:v1': JSON.stringify({ rank }) } }).$('trustPane').innerHTML;
-  assert.match(cards(2), /class="need low">Needs Rank 3 in any nation \(finish Mission 2-3\)[^<]*My character says you are Rank 2/);
-  assert.match(cards(3), /class="need">Needs Rank 3 in any nation/);
-  assert.match(cards(3), /class="need low">Needs Rank 6 in any nation \(finish Mission 5-2\)/);
+test('every quest Trust card lists what it needs, marked against My character', () => {
+  const cards = me => openPage({ hash: '#trust', storage: { 'ffxi-trial:me:v1': JSON.stringify(me) } }).$('trustPane').innerHTML;
+  const low = cards({ rank: 2 });
+  assert.match(low, /<p class="state locked">Not yet\. Needs:<\/p><ul class="needs"><li class="no">/);
+  assert.match(low, /<li class="no">Rank 3 in any nation \(finish Mission 2-3\)/);
+  assert.match(low, /<li class="no">Rank 6 in any nation \(finish Mission 5-2\)/);
+  const high = cards({ rank: 6, trusts: ['Excenmille'] });
+  assert.match(high, /✓ You have it/);
+  assert.ok(!high.includes('<li class="no">Rank '), 'no rank is missing at Rank 6');
 });
+
