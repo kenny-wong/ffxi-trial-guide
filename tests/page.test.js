@@ -57,7 +57,7 @@ test('the strength ranking covers every Trust on the page exactly once', () => {
   const ranked = names(block('const STRENGTH = [', 'const RANK = '), /\[\s*'([^']+)',\s*["']/g);
   const trusts = names(block('const TRUSTS = [', 'const CIPHERS = ['), /^\s*\['([^']+)', '/gm);
   const ciphers = names(block('const CIPHERS = [', 'const TIER = '), /^\s*\['([^']+)', '/gm);
-  assert.equal(trusts.length + ciphers.length, 37);
+  assert.equal(trusts.length + ciphers.length, 35);
   assert.equal(new Set(ranked).size, ranked.length, 'no Trust ranked twice');
   assert.deepEqual([...ranked].sort(), [...trusts, ...ciphers].sort());
 });

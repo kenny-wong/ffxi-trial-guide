@@ -545,8 +545,6 @@ const TRUSTS = [
   ['Joachim', 'Bard / White Mage', 'Support', 'Sings March (faster attacks) and Madrigal (accuracy), and cures.', 'Lv 5', () => tx`${ROE()} tutorial cipher`],
   ['Excenmille', 'Paladin', 'Tank', 'Uses Sentinel and Flash to hold attention, and cures if there is no White Mage.', 'Lv 5', () => tx`${Q("Trust: San d'Oria")} (Gondebaud, Southern San d'Oria L-6)`],
   ['Kupipi', 'White Mage', 'Healer', 'Cures, removes ailments first, and keeps Protect and Shell on you.', 'Lv 5', () => tx`${Q('Trust: Windurst')} (Wetata, Windurst Woods G-10)`],
-  ['Halver', 'Paladin / Warrior', 'Tank', 'A Paladin tank.', 'Mission 2-3', () => tw('A cipher in Chateau d\'Oraguille (I-9) during Mission 2-3')],
-  ['Semih Lafihna', 'Ranger / Warrior', 'Ranged', 'Shoots from range.', 'Mission 2-3', () => tw('Talk to Kupipi in Heavens Tower during Mission 2-3')],
   ['Ayame', 'Samurai', 'Attacker', 'Holds TP until 3,000 to open a skillchain for you to close.', 'Rank 3', () => tw('Talk to Ayame in Metalworks (K-7)')],
   ['Curilla', 'Paladin', 'Tank', 'A Paladin tank.', 'Rank 3', () => tx`${Q("Trust: San d'Oria")} done, then talk to Curilla in Chateau d'Oraguille (I-9)`],
   ['Nanaa Mihgo', 'Thief', 'Attacker', 'A Thief attacker.', 'Rank 3', () => tx`${Q('Trust: Windurst')} and the quest Mihgo's Amigo done, then talk to her in Windurst Woods (J-3)`],
@@ -589,7 +587,6 @@ const STRENGTH = [
     ['Amchuchu', "BG Wiki's guide calls her a good tank; builds hate fast and stands up to magic", 1],
     ['Rughadjeen', 'A Paladin who also cures himself, up to Cure IV', 0],
     ['Trion', 'A Paladin / Warrior tank', 0],
-    ['Halver', 'A Paladin / Warrior tank', 0],
     ['Excenmille', 'Holds the monster with Sentinel and Flash, and attacks', 0],
     ['Curilla', "Doesn't use Provoke, so she loses the monster more often (BG Wiki)", 1]]],
   ['Healer', [
@@ -619,7 +616,6 @@ const STRENGTH = [
     ['Abenzio', 'Paralyses and silences, but never skillchains', 0],
     ['Darrcuiln', 'A beast that bites and roars', 0]]],
   ['Ranged', [
-    ['Semih Lafihna', '"A cut above everything else you have access to" at that stage (BG Wiki\'s guide)', 1],
     ['Najelith', 'Shoots from range and closes skillchains', 0]]],
   ['Support', [
     ['Joachim', 'Songs for attack speed and accuracy, and cures', 0],
@@ -682,7 +678,7 @@ function nationCards() {
 
 // per step of the order: [id, the Trusts it gives, can you do it now]
 const ORDERMETA = () => [['tr:bastok', ['Naji'], level >= 5], ['tr:roe', ROE5, hasT('Naji')], ['tr:login', ['Shantotto II'], hasT('Naji')],
-  ['tr:nations', ['Excenmille', 'Kupipi'], level >= 5], ['tr:m23', ['Halver', 'Semih Lafihna'], ME.rank === 2],
+  ['tr:nations', ['Excenmille', 'Kupipi'], level >= 5],
   ['tr:r3', ['Ayame', 'Curilla', 'Nanaa Mihgo'], ME.rank >= 3], ['tr:r6', ['Volker', 'Trion', 'Ajido-Marujido', 'Iron Eater'], ME.rank >= 6],
   ['tr:nine', ['Shantotto'], hasAll(NINE)]];
 const haveBtn = nm => `<button type="button" class="tchip" data-trust="${esc(nm)}" aria-pressed="${hasT(nm)}">${hasT(nm) ? tw('Have it') : tw('I have it')}</button>`;
@@ -692,7 +688,6 @@ function drawTrust() {
     [tw('Lv 5'), tx`<b>The ${ROE()} chain.</b> In Tutorial, Basics, take "Call Forth an Alter Ego" and call ${SP('Naji')}: it pays the cipher for ${SP('Valaineral')}. Trade it to Clarion Star, take "Alter Ego: Valaineral", go out and call him: that pays the next cipher. Repeat down the line: ${SP('Mihli Aliapoh')}, ${SP('Tenzen')}, ${SP('Adelheid')}, ${SP('Joachim')}. Each step is one call outside town.`],
     [tw('Lv 5'), tx`<b>December's login ciphers.</b> Exchange them at the Greeter Moogle in Port Bastok (J-13) and trade them to Clarion Star. Points come at any level, so you can collect ciphers before 5 and trade them once you have the permit. Take ${SP('Shantotto II')} first. The table below covers all 19.`],
     [tw('Lv 5'), tx`<b>The other two nations.</b> ${SP('Excenmille')} (a tank) and ${SP('Kupipi')} (a healer). With ${Q('Trust: Bastok')} done, each is just two conversations: nothing to fight and no ${TRUST()} to call.`, nationCards()],
-    [tw('Mission 2-3'), tx`<b>Two Trusts you can miss.</b> Bastok Mission 2-3 sends you to San d'Oria and Windurst. While it is active, get the cipher for ${SP('Halver')} in Chateau d'Oraguille (I-9), and talk to ${SP('Kupipi')} in Heavens Tower for the cipher for ${SP('Semih Lafihna')}. Trade both to Clarion Star. The trial can't get them any other way: later they come only from Rhapsodies mission 1-7, which needs Norg (see the ${TL('rov')} tab).`],
     [tw('Rank 3'), tx`<b>After Mission 2-3.</b> ${SP('Ayame')}: talk to her in Metalworks (K-7). ${SP('Curilla')}: after ${Q("Trust: San d'Oria")}, talk to her in Chateau d'Oraguille (I-9). ${SP('Nanaa Mihgo')}: after ${Q('Trust: Windurst')} and the quest Mihgo's Amigo, talk to her in Windurst Woods (J-3). Rank in any nation counts.`],
     [tw('Rank 6'), tx`<b>After Mission 5-2 (The Shadow Lord).</b> ${SP('Volker')}: talk to Lucius in Metalworks (I-9). ${SP('Trion')}: examine the Door: Prince Royal's Room in Chateau d'Oraguille (H-7). ${SP('Ajido-Marujido')}: talk to Apururu in Windurst Woods (H-9). Then ${SP('Iron Eater')} in Metalworks (J-8), who needs ${SP('Naji')}, ${SP('Ayame')} and ${SP('Volker')}.`],
     [tw('Nine Trusts'), tx`<b>The original ${SP('Shantotto')}.</b> Once you have the nine nation Trusts (${['Naji', 'Ayame', 'Volker', 'Excenmille', 'Curilla', 'Trion', 'Kupipi', 'Nanaa Mihgo', 'Ajido-Marujido'].map(SP).join(SEP())}), do the quest Curses, Foiled A-Golem!? in Windurst Walls (K-7). Check its wiki page before you go: I read only a summary of its requirements.`]];
@@ -703,10 +698,10 @@ function drawTrust() {
   <p class="sub">${tx`${TRUST()} magic calls NPC party members, and the trial lets you call three at once. Everything starts at level 5 with ${Q('Trust: Bastok')}. Five more come from ${ROE()} straight away. After that, Bastok missions unlock more at Rank 3 and Rank 6, and the monthly login campaign adds ciphers.`}</p>
   <h3 style="margin-top:16px">${tx`The order to get them`}</h3>
   ${stepList(order.map(([lv, how, more = ''], k) => { const [id, ts, need] = ORDERMETA()[k], done = hasAll(ts);
-    return {id, label: esc(lv), body: `<p>${how}</p>${more}`, side: `<span class="tag g">${tx`Gives`}</span>${ts.map(SPH).join(SEP())}`, done, need, check: true, mark: on => setList(ME.trusts, ts, on), skip: id === 'tr:m23' && ME.rank >= 3 && !done ? tw('Missed') : ''} }))}
+    return {id, label: esc(lv), body: `<p>${how}</p>${more}`, side: `<span class="tag g">${tx`Gives`}</span>${ts.map(SPH).join(SEP())}`, done, need, check: true, mark: on => setList(ME.trusts, ts, on)} }))}
   <div class="note"><h3>${tx`Without the login event`}</h3><p>${tx`Every step above except the login ciphers is the normal way, and needs no event. The ciphers in the table below have no quest. Their Trusts come only from the monthly login campaign, or from Mog Pell items, which I haven't checked for the trial. The list changes every month. Ciphers such as ${SP('Shantotto II')} come back from time to time, but not on a fixed date.`}</p></div>
   <div class="tips">
-    <div><h3>${tx`Not on the trial`}</h3><ul><li>${tx`Prishe, Ulmia, Cherukiki and Shikaree Z: Chains of Promathia missions`}</li><li>${tx`Zazarg, Gadalar and the other Aht Urhgan Trusts, and the Ark Angels`}</li><li>${tx`Klara, Rainemard, Romaa Mihgo and Excenmille (S): Wings of the Goddess quests`}</li><li>${tx`Unity, Domain Invasion and Mog Garden Trusts`}</li></ul></div>
+    <div><h3>${tx`Not on the trial`}</h3><ul><li>${tx`${SP('Halver')} and ${SP('Semih Lafihna')}: in Bastok Mission 2-3 their ciphers are given only from Rhapsodies mission 1-6, and the trial stops at 1-4, so talking to ${SP('Halver')} or ${SP('Kupipi')} gives nothing. With the full game, get both after Rhapsodies 1-7`}</li><li>${tx`Prishe, Ulmia, Cherukiki and Shikaree Z: Chains of Promathia missions`}</li><li>${tx`Zazarg, Gadalar and the other Aht Urhgan Trusts, and the Ark Angels`}</li><li>${tx`Klara, Rainemard, Romaa Mihgo and Excenmille (S): Wings of the Goddess quests`}</li><li>${tx`Unity, Domain Invasion and Mog Garden Trusts`}</li></ul></div>
     <div><h3>${tx`Possible, but not worth it`}</h3><ul><li>${tx`${SP('Maat')}: beat ${Q('Shattering Stars')} on six different jobs, so six jobs to 70`}</li></ul></div>
     <div><h3>${tx`Rank and level`}</h3><ul><li>${tx`Rank 3 comes when Bastok Mission 2-3 is done, Rank 6 when Mission 5-2 is done`}</li><li>${tx`Keep doing missions as you level: the ${TL('caps')} tab needs Rank 4 by level 56 anyway`}</li><li>${tx`A ${TRUST()} always has your level, so one you get late is as strong as an early one`}</li></ul></div>
   </div>
@@ -889,7 +884,7 @@ function drawRov() {
     ['1-4', tw("Gilgamesh's introductory letter"), tx`Unlocks support jobs at level 18, with no ${Q('Elder Memories')}`, 1, tw('Yes')],
     ['1-5', tw('Reisenjima Sanctorium orb'), tw('A key item for a later chapter'), 0, tw('No: needs Norg')],
     ['1-6', tw('Rhapsody in White'), tx`+30% EXP, four ${TR} at once, skills rise twice as fast, Home Points cost 80% less gil`, 0, tw('No: needs Norg')],
-    ['1-7', tx`Ciphers for ${SP('Halver')} and ${SP('Semih Lafihna')}`, tx`Two ${TR}`, 0, tw('No: get them in Bastok Mission 2-3')],
+    ['1-7', tx`Ciphers for ${SP('Halver')} and ${SP('Semih Lafihna')}`, tx`Two ${TR}`, 0, tw('No: needs Norg')],
     ['1-11', tx`Rhapsody in Umber and the cipher for Lion II`, tx`Another +30% EXP, and ${TR} in Maat's fights`, 0, tw('No: needs Norg and Escha')]];
   $('rovPane').innerHTML = `<h2>${tx`Rhapsodies of Vana'diel on the trial: four missions and a free support job`}</h2>
   <p class="sub">${tx`Rhapsodies of Vana'diel is a free mission line that starts by itself at level 3. On the trial it stops at mission 1-4: mission 1-5 takes a boat to Norg, a Rise of the Zilart town that trial accounts can't enter. The reward that matters is 1-4's: support jobs without ${Q('Elder Memories')}.`}</p>
@@ -906,7 +901,7 @@ function drawRov() {
     <li class="stop"><span></span><div class="num">1-5</div><div><h3>${tx`The Beginning: the trial stops here`}</h3><p>${tx`Pacomart in ${Z('Selbina')} (H-10) would take you by boat to Norg. Trial accounts can't enter Norg, so this mission and everything after it is out of reach.`}</p></div><div class="rw none">${tx`Out of reach`}</div></li></ol>
   <div class="tips">
     <div><h3>${tx`When to do them`}</h3><ul><li>${tx`1-1 starts by itself the first time you enter Bastok at level 3`}</li><li>${tx`Do 1-2 to 1-4 on your first trip to ${Z('Selbina')}, before level 18, so the letter gives you the support job`}</li><li>${tx`Huge Wasps for the Bee Pollen are near the Crag of Dem in ${Z('Konschtat Highlands')}`}</li></ul></div>
-    <div><h3>${tx`Because the trial stops at 1-4`}</h3><ul><li>${tx`No Rhapsody in White: you call three ${TR}, not four`}</li><li>${tx`${SP('Halver')} and ${SP('Semih Lafihna')} come only from Bastok Mission 2-3: don't miss them (see the ${TL('trust')} tab)`}</li><li>${tx`Chapter 2 needs Chains of Promathia missions too`}</li></ul></div>
+    <div><h3>${tx`Because the trial stops at 1-4`}</h3><ul><li>${tx`No Rhapsody in White: you call three ${TR}, not four`}</li><li>${tx`No ${SP('Halver')} or ${SP('Semih Lafihna')}: Bastok Mission 2-3 gives their ciphers only from Rhapsodies 1-6`}</li><li>${tx`Chapter 2 needs Chains of Promathia missions too`}</li></ul></div>
   </div>
   <p class="cnt">${tx`Sources: BG Wiki <a href="https://www.bg-wiki.com/ffxi/Rhapsodies_of_Vana%27diel">Rhapsodies of Vana'diel</a> and its mission and key item pages, read 13 December 2026. That trial accounts can't enter Norg was checked in the game in December 2026.`}</p>`;
 }
@@ -1158,7 +1153,7 @@ function teamNow() {
   const rec = TEAMS[gJob];
   for (const t of [rec[1], rec[0]]) if (hasAll(t)) return t;
   const owned = role => STRENGTH.find(x => x[0] === role)[1].map(x => x[0]).filter(hasT);
-  const dmg = [...new Set(['Shantotto II', 'Tenzen', 'Semih Lafihna', ...owned('Melee'), ...owned('Magic damage'), ...owned('Ranged')])].filter(hasT);
+  const dmg = [...new Set(['Shantotto II', 'Tenzen', ...owned('Melee'), ...owned('Magic damage'), ...owned('Ranged')])].filter(hasT);
   const team = [];
   if (gJob !== 6 && owned('Tank')[0]) team.push(owned('Tank')[0]);          // Paladins tank themselves
   if (gJob !== 2 && gJob !== 4 && owned('Healer')[0]) team.push(owned('Healer')[0]);   // White and Red Mages heal

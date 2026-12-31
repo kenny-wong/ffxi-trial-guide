@@ -85,7 +85,8 @@ game name is (user didn't know what Ixion was). Pictures: `MOUNTS` in `tools/fet
 - Trial facts are from BG Wiki; anything the wiki doesn't state for trial accounts is written as unconfirmed
   (login points on trial, the tutorial's auction-house click).
 - The trial can't enter Norg (user, checked in game, 2026-12-13), so Rhapsodies stops at mission 1-4: no Rhapsody in
-  White (stay at 3 Trusts), and Halver / Semih Lafihna come only from Bastok Mission 2-3.
+  White (stay at 3 Trusts), and no Halver or Semih Lafihna: Bastok Mission 2-3 gives their ciphers only from Rhapsodies 1-6
+  (BG Wiki; the user talked to Halver on the mission and got nothing, 2026-12-31). Don't list them as obtainable.
 - Rhapsodies missions are never collapsed (user, 2026-12-13); rewards sit in their own table and beside each mission.
 - Don't use underlined links (user preference everywhere).
 - Text that speaks to "you" follows the chosen job (`gJob`), never a fixed Thief. Picking a job on Job, Gear or
