@@ -91,3 +91,6 @@ game name is (user didn't know what Ixion was). Pictures: `MOUNTS` in `tools/fet
 - Text that speaks to "you" follows the chosen job (`gJob`), never a fixed Thief. Picking a job on Job, Gear or
   Crafting only looks at it (`jView` / `gView`); only My character changes your job (2026-12-26).
 - Jubilee Ring: Adventurer Gratitude Campaign, ends 31 January 2027 (`JUBILEE_END`); it stacks with the other rings.
+- The San d'Oria and Windurst Trust quests are talk-only once Trust: Bastok is done; only a character's first Trust quest
+  needs the Trust called outside town (BG Wiki, 2026-12-31). Drawn by `nationCards()`; a step's extra html goes in the
+  third part of its `order` entry, so the Now tab keeps the short sentence.

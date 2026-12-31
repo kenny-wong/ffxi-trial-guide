@@ -646,6 +646,40 @@ const TEAMS = [
   [['Valaineral', 'Mihli Aliapoh', 'Tenzen'], ['Valaineral', 'Mihli Aliapoh', 'Shantotto II'], 'Your songs make all three stronger'],
   [['Valaineral', 'Mihli Aliapoh', 'Tenzen'], ['Valaineral', 'Mihli Aliapoh', 'Shantotto II'], 'Stand back and shoot while Valaineral holds it']];
 
+// the two quests in the other nations (BG Wiki's quest pages and Bastok Mission 2-3, read 31 December 2026)
+const NATIONS = () => [
+  {who: 'Excenmille', quest: "Trust: San d'Oria", talks: [
+    ['Gondebaud', "Southern San d'Oria", 'L-6', tx`You get the ${KI('Red institute card')}`],
+    ['Excenmille', "Northern San d'Oria", 'D-9', tx`You get the permit and the Trust. Done`]],
+    road: ['South Gustaberg', 'North Gustaberg', 'Konschtat Highlands', 'Valkurm Dunes', 'La Theine Plateau', 'West Ronfaure', "Southern San d'Oria"]},
+  {who: 'Kupipi', quest: 'Trust: Windurst', talks: [
+    ['Wetata', 'Windurst Woods', 'G-10', tx`You get the ${KI('Green institute card')}`],
+    ['Kupipi', 'Heavens Tower', '', tx`Go in from ${Z('Windurst Walls')}. You get the permit and the Trust. Done`]],
+    road: ['South Gustaberg', 'North Gustaberg', 'Konschtat Highlands', 'Valkurm Dunes', 'Selbina', 'Mhaura', 'Buburimu Peninsula', 'Tahrongi Canyon', 'East Sarutabaruta', 'Windurst Woods']}];
+// a zone on a walking route, with the monster levels of its Field Manual pages (towns have none)
+function roadStop(z) {
+  const r = REG.filter(x => x.z === z), lo = Math.min(...r.map(x => x.lo)), hi = Math.max(...r.map(x => x.hi));
+  return `<li${r.length && lo >= 7 ? ' class="hard"' : ''}>${Z(z)}${r.length ? `<small>${tx`Lv ${lo}–${hi}`}</small>` : ''}${z === 'Mhaura' ? `<small>${tx`boat, 100 gil`}</small>` : ''}</li>`;
+}
+function nationCards() {
+  const cards = NATIONS().map(n => {
+    const [, job, , does] = TRUSTS.find(t => t[0] === n.who);
+    return `<article class="nat">
+      <div class="who">${pic('trust', n.who, 'av l')}<div><h3>${SP(n.who)} ${rankTag(n.who)}</h3><p class="meta">${jobsText(job)} · ${Q(n.quest)}</p>${haveBtn(n.who)}</div></div>
+      <p>${tw(does)}</p>
+      <ol class="talk">${n.talks.map(([who, zone, at, gives]) => `<li><b>${SP(who)}</b><span>${Z(zone)}${at ? ` (${at})` : ''}</span><small>${gives}</small></li>`).join('')}</ol>
+      <h4>${tx`Walk from Bastok`}</h4>
+      <ol class="road">${n.road.map(roadStop).join('')}</ol>
+    </article>`;
+  }).join('');
+  return `<div class="nats">${cards}</div>
+    <div class="tips">
+      <div><h3>${tx`Best time: Mission 2-3`}</h3><p>${tx`The red zones have monsters far stronger than level 5. Mission 2-3 takes you to both nations anyway, so get both ${TRUSTS_W()} on that trip.`}</p></div>
+      <div><h3>${tx`Save the walk back`}</h3><p>${tx`Touch the Home Point and Survival Guide in each city, so you can teleport there next time.`}</p></div>
+      <div><h3>${tx`Skipped ${Q('Trust: Bastok')}?`}</h3><p>${tx`Then your first of these two quests has one more part: call the new ${TRUST()} in ${Z('West Ronfaure')} or ${Z('East Ronfaure')} (${SP('Excenmille')}), or in ${Z('West Sarutabaruta')} or ${Z('East Sarutabaruta')} (${SP('Kupipi')}), then talk to the same person again.`}</p></div>
+    </div>`;
+}
+
 // per step of the order: [id, the Trusts it gives, can you do it now]
 const ORDERMETA = () => [['tr:bastok', ['Naji'], level >= 5], ['tr:roe', ROE5, hasT('Naji')], ['tr:login', ['Shantotto II'], hasT('Naji')],
   ['tr:nations', ['Excenmille', 'Kupipi'], level >= 5], ['tr:m23', ['Halver', 'Semih Lafihna'], ME.rank === 2],
@@ -657,7 +691,7 @@ function drawTrust() {
     [tw('Lv 5'), tx`<b>${Q('Trust: Bastok')}.</b> Talk to Clarion Star in Port Bastok (K-7), then ${SP('Naji')} in Metalworks (J-8). Call ${SP('Naji')} in North or South Gustaberg and go back to him. You get the Trust permit and ${SP('Naji')}. Do this first: every cipher is traded to Clarion Star, and she takes them only once the quest is done.`],
     [tw('Lv 5'), tx`<b>The ${ROE()} chain.</b> In Tutorial, Basics, take "Call Forth an Alter Ego" and call ${SP('Naji')}: it pays the cipher for ${SP('Valaineral')}. Trade it to Clarion Star, take "Alter Ego: Valaineral", go out and call him: that pays the next cipher. Repeat down the line: ${SP('Mihli Aliapoh')}, ${SP('Tenzen')}, ${SP('Adelheid')}, ${SP('Joachim')}. Each step is one call outside town.`],
     [tw('Lv 5'), tx`<b>December's login ciphers.</b> Exchange them at the Greeter Moogle in Port Bastok (J-13) and trade them to Clarion Star. Points come at any level, so you can collect ciphers before 5 and trade them once you have the permit. Take ${SP('Shantotto II')} first. The table below covers all 19.`],
-    [tw('Lv 5'), tx`<b>The other two nations.</b> A Bastok character can also do ${Q("Trust: San d'Oria")} and ${Q('Trust: Windurst')}; each needs only level 5. ${SP('Excenmille')}: Gondebaud in Southern San d'Oria (L-6), call him in Ronfaure, then back to ${SP('Excenmille')} in Northern San d'Oria (D-9). ${SP('Kupipi')}: Wetata in Windurst Woods (G-10), call her in Sarutabaruta, then back to ${SP('Kupipi')} in Heavens Tower. Best done on the Mission 2-3 trip.`],
+    [tw('Lv 5'), tx`<b>The other two nations.</b> ${SP('Excenmille')} (a tank) and ${SP('Kupipi')} (a healer). With ${Q('Trust: Bastok')} done, each is just two conversations: nothing to fight and no ${TRUST()} to call.`, nationCards()],
     [tw('Mission 2-3'), tx`<b>Two Trusts you can miss.</b> Bastok Mission 2-3 sends you to San d'Oria and Windurst. While it is active, get the cipher for ${SP('Halver')} in Chateau d'Oraguille (I-9), and talk to ${SP('Kupipi')} in Heavens Tower for the cipher for ${SP('Semih Lafihna')}. Trade both to Clarion Star. The trial can't get them any other way: later they come only from Rhapsodies mission 1-7, which needs Norg (see the ${TL('rov')} tab).`],
     [tw('Rank 3'), tx`<b>After Mission 2-3.</b> ${SP('Ayame')}: talk to her in Metalworks (K-7). ${SP('Curilla')}: after ${Q("Trust: San d'Oria")}, talk to her in Chateau d'Oraguille (I-9). ${SP('Nanaa Mihgo')}: after ${Q('Trust: Windurst')} and the quest Mihgo's Amigo, talk to her in Windurst Woods (J-3). Rank in any nation counts.`],
     [tw('Rank 6'), tx`<b>After Mission 5-2 (The Shadow Lord).</b> ${SP('Volker')}: talk to Lucius in Metalworks (I-9). ${SP('Trion')}: examine the Door: Prince Royal's Room in Chateau d'Oraguille (H-7). ${SP('Ajido-Marujido')}: talk to Apururu in Windurst Woods (H-9). Then ${SP('Iron Eater')} in Metalworks (J-8), who needs ${SP('Naji')}, ${SP('Ayame')} and ${SP('Volker')}.`],
@@ -668,8 +702,8 @@ function drawTrust() {
   $('trustPane').innerHTML = `<h2>${tx`${TRUST()}: get them in this order, then call your best three`}</h2>
   <p class="sub">${tx`${TRUST()} magic calls NPC party members, and the trial lets you call three at once. Everything starts at level 5 with ${Q('Trust: Bastok')}. Five more come from ${ROE()} straight away. After that, Bastok missions unlock more at Rank 3 and Rank 6, and the monthly login campaign adds ciphers.`}</p>
   <h3 style="margin-top:16px">${tx`The order to get them`}</h3>
-  ${stepList(order.map(([lv, how], k) => { const [id, ts, need] = ORDERMETA()[k], done = hasAll(ts);
-    return {id, label: esc(lv), body: `<p>${how}</p>`, side: `<span class="tag g">${tx`Gives`}</span>${ts.map(SPH).join(SEP())}`, done, need, check: true, mark: on => setList(ME.trusts, ts, on), skip: id === 'tr:m23' && ME.rank >= 3 && !done ? tw('Missed') : ''} }))}
+  ${stepList(order.map(([lv, how, more = ''], k) => { const [id, ts, need] = ORDERMETA()[k], done = hasAll(ts);
+    return {id, label: esc(lv), body: `<p>${how}</p>${more}`, side: `<span class="tag g">${tx`Gives`}</span>${ts.map(SPH).join(SEP())}`, done, need, check: true, mark: on => setList(ME.trusts, ts, on), skip: id === 'tr:m23' && ME.rank >= 3 && !done ? tw('Missed') : ''} }))}
   <div class="note"><h3>${tx`Without the login event`}</h3><p>${tx`Every step above except the login ciphers is the normal way, and needs no event. The ciphers in the table below have no quest. Their Trusts come only from the monthly login campaign, or from Mog Pell items, which I haven't checked for the trial. The list changes every month. Ciphers such as ${SP('Shantotto II')} come back from time to time, but not on a fixed date.`}</p></div>
   <div class="tips">
     <div><h3>${tx`Not on the trial`}</h3><ul><li>${tx`Prishe, Ulmia, Cherukiki and Shikaree Z: Chains of Promathia missions`}</li><li>${tx`Zazarg, Gadalar and the other Aht Urhgan Trusts, and the Ark Angels`}</li><li>${tx`Klara, Rainemard, Romaa Mihgo and Excenmille (S): Wings of the Goddess quests`}</li><li>${tx`Unity, Domain Invasion and Mog Garden Trusts`}</li></ul></div>
