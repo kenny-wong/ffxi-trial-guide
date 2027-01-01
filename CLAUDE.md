@@ -28,7 +28,7 @@ npm run deploy   # wrangler pages deploy --branch main
 
 - Plain HTML/CSS/JS, no build, no runtime dependencies. Classic scripts (not modules) so `public/index.html` also
   works from `file://`, which the user used before it was a site.
-- `public/index.html` loads `data.js`, `desc.js`, `regimes.js`, `pics.js`, `zh.js`, `logic.js`, `app.js` in that order. No inline script
+- `public/index.html` loads `data.js`, `desc.js`, `regimes.js`, `pics.js`, `sparks.js`, `zh.js`, `logic.js`, `app.js` in that order. No inline script
   (CSP `script-src 'self'` in `public/_headers`); inline `style=` attributes are allowed (`style-src 'unsafe-inline'`).
   Google Fonts (Barlow) is the only outside resource.
 - `logic.js`: DOM-free progress logic (`stepStates`, `levelRow`, `parseMe`), exported as `window.Logic` or by
@@ -55,6 +55,19 @@ npm run deploy   # wrangler pages deploy --branch main
 - Name helpers return HTML: wrap them in `strip()` inside an attribute (`data-l`, `aria-label`, `data-tip`).
 - Don't split a translated string on English punctuation or brackets.
 - Tutorial texts end `... Reward: x` in English and `...獎勵：x` in Chinese (the Plan tab splits on either).
+
+## Isakoth tab (0.15.0, 2027-01-01)
+
+- `sparks.js` (window.SHOP: menu rows `[menu, id, Sparks]`, plus the items and texts `data.js` / `desc.js` lack) is
+  made by `python tools/make_sparks.py` from `xifo-server` (`scripts/globals/sparkshop.lua`, item tables) and the
+  retail client. BG Wiki confirmed the Spark costs checked; it gives no NPC sell prices.
+- Job picks (`BUYS`, `SETS` in app.js) are this guide's own choice; a test checks each job can wear its picks.
+- Timed challenges: `timedChallenges()` in logic.js, a fixed weekly table in UTC from BG Wiki. It agrees with
+  `GAINEXP` on the Now tab (tested).
+- Not confirmed on a trial account: Copper Voucher exchange, buying gear far above your level, which RoE objectives
+  the trial gets. Say so on the page rather than state them as fact.
+- Shop prices: about 10 gil per Spark only for dearer gear; the 50 / 60 Spark pieces give less, Items and Lv 99 menus
+  sell for nothing, Plain Sword and Plain Pick for 1 gil.
 
 ## Mounts tab
 

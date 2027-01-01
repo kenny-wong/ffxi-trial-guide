@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { stepStates, levelRow, parseMe, setRing, nextWindow, daysLeft, jobExp, trustState, TRUST_NEEDS } = require('../public/logic.js');
+const { stepStates, levelRow, parseMe, setRing, nextWindow, daysLeft, jobExp, trustState, TRUST_NEEDS, timedChallenges, sellPlan } = require('../public/logic.js');
 
 test('steps: done, can-do-now and not-yet', () => {
   assert.deepEqual(stepStates([{ done: true }, {}, { need: false }, {}]), ['done', 'now', 'later', 'now']);
@@ -117,3 +117,21 @@ test('every Trust a need names has needs of its own', () => {
   for (const needs of Object.values(TRUST_NEEDS)) for (const [kind, v] of needs) if (kind === 'trust') assert.ok(TRUST_NEEDS[v], v);
 });
 
+
+test('the timed challenges follow the weekly table, and agree with the Gain Experience times', () => {
+  const week = timedChallenges(Date.UTC(2027, 0, 3, 7), 42);   // a Sunday, 07:00 UTC
+  assert.equal(week[0].name, 'Vanquish Arcana');
+  assert.equal(week[5].name, 'Spoils (Seals)');
+  assert.equal(week[11].name, 'Gain Experience');   // Monday's sixth slot is Tuesday 03:00 UTC
+  assert.deepEqual(week.filter(c => c.name === 'Gain Experience').map(c => [new Date(c.start).getUTCDay(), new Date(c.start).getUTCHours()]), [[0, 11], [2, 3], [3, 19]]);
+  const [now, next] = timedChallenges(Date.UTC(2027, 0, 3, 6, 59), 2);   // still Saturday's last slot
+  assert.equal(now.end, Date.UTC(2027, 0, 3, 7));
+  assert.equal(next.name, 'Vanquish Arcana');
+  assert.equal(new Set(week.map(c => c.name)).size, 14);
+});
+
+test('the wallet plan takes the dearest piece that fits until under 1,000 gil is left', () => {
+  const plan = sellPlan(100000, [{id: 1, sell: 1093}, {id: 2, sell: 27550}, {id: 3, sell: 16250}]);
+  assert.deepEqual(plan.map(p => [p.id, p.qty]), [[2, 3], [3, 1], [1, 1]]);
+  assert.deepEqual(sellPlan(900, [{id: 1, sell: 100}]), []);
+});

@@ -29,7 +29,7 @@ test('every tab has its pane, and every link to a tab names a real tab', () => {
 
 test('the page loads only its own scripts, in order, and logic.js before app.js', () => {
   const scripts = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map(m => m[1]);
-  assert.deepEqual(scripts, ['data.js', 'desc.js', 'regimes.js', 'pics.js', 'zh.js', 'logic.js', 'app.js']);
+  assert.deepEqual(scripts, ['data.js', 'desc.js', 'regimes.js', 'pics.js', 'sparks.js', 'zh.js', 'logic.js', 'app.js']);
   assert.ok(!/<script>/.test(html), 'no inline script (the Content-Security-Policy forbids it)');
   for (const s of scripts) assert.ok(fs.existsSync(path.join(pub, s)), s);
 });
@@ -83,4 +83,36 @@ test('every Trust, every trial job and every mount has its picture on disk', () 
   assert.equal(Object.keys(w.PICS.job).length, 11);
   assert.equal(Object.keys(w.PICS.mount).length, 14);
   for (const kind of ['trust', 'job', 'mount']) for (const [name, [file]] of Object.entries(w.PICS[kind])) assert.ok(fs.existsSync(path.join(pub, file)), `${kind} ${name}: ${file}`);
+});
+
+test('everything Isakoth trades has a name, a text and its picture', () => {
+  const w = {};
+  vm.runInNewContext(read('sparks.js'), { window: w });
+  const { menu, items, desc } = w.SHOP;
+  assert.ok(menu.length > 500);
+  for (const [, id, cost] of menu) {
+    const d = D.items[id] || items[id];
+    assert.ok(d && d.en && cost > 0, `item ${id}`);
+    assert.ok(DESC[id] || desc[id], `description for ${id}`);
+    if (d.ic) assert.ok(fs.existsSync(path.join(pub, 'img', 'items', `${id}.png`)), `icon ${id}`);
+  }
+  const cost = new Map(menu.map(r => [r[1], r[2]]));
+  for (const [id, c] of D.sparks) assert.equal(cost.get(id), c, `the Gear tab and the Isakoth tab agree on ${id}`);
+});
+
+test('the Isakoth tab offers each job only what it can wear on the trial', () => {
+  const { openPage } = require('./fake-page.js');
+  const p = openPage({ hash: '#sparks' });
+  const pane = p.$('sparksPane'), pick = data => pane.fire('click', { target: { closest: () => ({ dataset: data }) } });
+  const AB = ['WAR', 'MNK', 'WHM', 'BLM', 'RDM', 'THF', 'PLD', 'DRK', 'BST', 'BRD', 'RNG'];
+  for (const [job, short] of AB.entries()) {
+    pick({ j: String(job) });
+    const table = pane.innerHTML.match(/<tbody>([\s\S]*?)<\/tbody>/)[1];
+    const ids = [...table.matchAll(/data-item="(\d+)"/g)].map(m => +m[1]);
+    assert.ok(ids.length > 20, `${short} has picks`);
+    for (const id of ids) {
+      const d = D.items[id];
+      assert.ok(d && d.lv <= 75 && d.jobs & (1 << job), `${short} can wear ${d && d.en}`);
+    }
+  }
 });

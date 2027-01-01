@@ -1,6 +1,11 @@
 // The guide's page: tabs, step lists, the character panel and the item hover box. Data: data.js, desc.js, regimes.js.
 {
 const D = window.D, $ = id => document.getElementById(id), n = x => x.toLocaleString('en-GB');
+// what Isakoth trades (sparks.js), with the items and texts data.js and desc.js lack
+const SHOP = window.SHOP || {menu: [], items: {}, desc: {}};
+Object.assign(window.DESC || {}, SHOP.desc);
+const ITEM = id => D.items[id] || SHOP.items[id];
+const COST = new Map(SHOP.menu.map(([, id, c]) => [id, c]));
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const store = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v) } catch {} return null };
 
@@ -29,8 +34,8 @@ const NM = (en, ja) => !jp || !ja || ja === en || (page === 'zh' && sameWord(wor
 const TE = (key, en) => NM(en, D.terms[key]);
 const Z = name => NM(name, D.zones[ZID[name]]?.ja);
 const ZN = id => { const z = D.zones[id]; return z ? NM(z.en, z.ja) : '' };
-const IP = id => { const d = D.items[id]; return esc(d ? (jp && d.ja ? d.ja : d.en) : id) };   // plain, for commands
-const I = id => { const d = D.items[id]; return d ? NM(d.en, d.ja) : esc(id) };
+const IP = id => { const d = ITEM(id); return esc(d ? (jp && d.ja ? d.ja : d.en) : id) };   // plain, for commands
+const I = id => { const d = ITEM(id); return d ? NM(d.en, d.ja) : esc(id) };
 // Japanese names of Trusts that data.js lacks, from the game's own spell table
 Object.assign(D.terms, {'spells:Curilla': 'クリルラ', 'spells:Trion': 'トリオン', 'spells:Nanaa Mihgo': 'ナナー・ミーゴ', 'spells:Ajido-Marujido': 'アジドマルジド',
   'spells:Shantotto': 'シャントット', 'spells:Iron Eater': 'アイアンイーター', 'spells:Halver': 'ハルヴァー', 'spells:Semih Lafihna': 'セミ・ラフィーナ', 'spells:Maat': 'マート',
@@ -167,7 +172,7 @@ const famOf = name => {
   return f && D.fam[f] ? f : null;
 };
 const famPic = (f, alt = '') => f ? `<img src="img/fam/${esc(D.fam[f])}" alt="${esc(alt)}" loading="lazy">` : '';
-const icon = (id, cls = 'ico') => D.items[id]?.ic ? `<img class="${cls}" src="img/items/${id}.png" alt="" loading="lazy">` : '';
+const icon = (id, cls = 'ico') => ITEM(id)?.ic ? `<img class="${cls}" src="img/items/${id}.png" alt="" loading="lazy">` : '';
 const iconBox = id => icon(id, '') || '<span class="pic" style="width:32px;height:32px;grid-row:span 3"></span>';
 const itemChip = id => `<span class="inl" data-item="${id}" tabindex="0">${icon(id)}${I(id)}</span>`;
 const SLOTS = [['wpn','Weapons','武器',15],['head','Head','頭',16],['body','Body','胴',32],['hands','Hands','両手',64],['legs','Legs','両脚',128],['feet','Feet','両足',256],['acc','Neck, waist, ears, rings, back','首・腰・耳・指・背',512|1024|2048|4096|8192|16384|32768]];
@@ -469,22 +474,20 @@ $('jobPane').addEventListener('click', e => { const b = e.target.closest('#jobCh
   jView = +b.dataset.j; all() });
 
 /* records of eminence */
-const TOMESK = [1,2,3,4,5,6,7,8,9,10,11,12,25,26,27];   // the first 15 skill books, in the game's weapon skill order
 function drawRoe() {
-  const books = TOMESK.map((sk, k) => [D.tomes[k][0], sk]).filter(([, sk]) => sk !== 9 && sk !== 10);
   const steps = [
     [tw('Open it'), tx`Main menu, Quests, ${ROE()}. The Objective List has the tasks; take one to start it. Most only count once taken, so take them before you go out.`],
     [tw('First objective'), tx`Take Tutorial, Basics, "First Step Forward", then talk to Isakoth in Bastok Markets (E-11): 300 EXP and 100 ${SPK()}, and the rest of the list opens.`],
     [tw('Up to 30 at once'), tx`You can hold 30 objectives. Keep the repeating ones active all the time and swap area objectives as you move camps.`]];
   const best = [
-    [tw('Gain Experience Points'), tx`Pays 1,500 EXP and 300 ${SPK()} every time you earn 5,000 EXP. Never let it lapse.`],
+    [tw('Gain Experience Points'), tx`A timed challenge: 1,500 EXP and 300 ${SPK()} for every 5,000 EXP while it runs, on Sundays, Mondays and Wednesdays.`],
     [tw('Call Forth an Alter Ego (Tutorial)'), tx`Ciphers for ${SP('Valaineral')}, ${SP('Mihli Aliapoh')}, ${SP('Tenzen')}, ${SP('Adelheid')} and ${SP('Joachim')}. Trade them to Clarion Star in Port Bastok (K-7).`],
     [tw('Undertake a FoV / GoV Training Regime (Tutorial)'), tw('Each pays 500 EXP the first time you take a Field Manual or Grounds of Valor regime.')],
     [tw('Combat (Region) and Conflict objectives'), tx`Kill monsters in the area you are levelling in: for example "Conflict: South Gustaberg" or the Original Areas objectives. They also count your kills, which helps quests such as ${Q('Blade of Darkness')}.`],
     [tw('Take area objectives early'), tw('Take every "defeat 10…" objective for the area before you go out, so every kill counts from the start.')],
     [tw('Spoils objectives'), tw('Pay for drops you collect anyway while fighting: crystals, Bat Wing, Flint Stone, Rabbit Hide, Honey, Lizard Skin, Beetle Shell, Sleepshroom, Zinc Ore, Woozyshroom, Beehive Chip.')],
     [tw('Area objectives with gear'), tw('Some areas give gear when you finish their objectives. In 2016: Fei\'Yin gave a Tortoise Earring, The Eldieme Necropolis a Swordbelt, and Bostaunieux Oubliette an Accura Cape.')],
-    [tw('Limited-time objectives'), tw('Gain EXP, Physical Kills and Vermin come up in a rotation for a few hours at a time. Play your long sessions while one is active.')],
+    [tw('Limited-time objectives'), tx`A new one every 4 hours, given to you by itself. Each pays 300 ${SPK()} every time you complete it until the 4 hours end. The ${TL('sparks')} tab shows which is on.`],
     [tw('Assist Channel'), tw('Unlocks the help chat for new players (/aj Japanese, /ae English): talk to the A.M.A.N. Liaison in Bastok Mines (K-9), Bastok Markets (H-7) or Port Bastok (J-12).')]];
   $('roePane').innerHTML = `<h2>${tx`${ROE()}: tasks that pay EXP and ${SPK()}`}</h2>
   <p class="sub">${tx`${ROE()} is the game's list of objectives: kill monsters here, gain this much EXP, finish this tutorial. Each pays EXP and ${SPK()}, a currency you spend at Isakoth in Bastok Markets (E-11). With no auction house on the trial, ${SPK()} are your main source of gear.`}</p>
@@ -492,14 +495,8 @@ function drawRoe() {
   <h3 style="margin-top:18px">${tx`Objectives worth keeping active`}</h3>
   <div class="tbl"><table class="stack"><thead><tr><th>${tx`Objective`}</th><th>${tx`What it gives`}</th></tr></thead><tbody>${best.map(([o, g]) => `<tr><td data-l="${tx`Objective`}"><b>${esc(o)}</b></td><td data-l="${tx`Gives`}">${g}</td></tr>`).join('')}</tbody></table></div>
   <p class="cnt">${tx`The spoils, gear and limited-time rows come from ${REDDIT()}. EXP rings do not raise ${ROE()} rewards. Some objectives also pay Unity Accolades, which the trial can't use.`}</p>
-  <h3 style="margin-top:18px">${tx`What to buy with ${SPK()} from Isakoth`}</h3>
-  <div class="tips">
-    <div><h3>${tx`Gear`}</h3><ul><li>${tx`${n(D.sparks.length)} pieces of gear from level 1 to 75, from 50 ${SPK()}`}</li><li>${tx`See the ${TL('gear')} tab: choose your job and level, and set Source to ${SPK()}`}</li><li>${tx`Gear bought with ${SPK()} can be sold to any shop for gil, a handy way to get gil on the trial`}</li></ul></div>
-    <div><h3>${itemChip(4181)}</h3><ul><li>${tx`10 ${SPK()} each: returns you to your Home Point`}</li><li>${tx`Keep a few for long trips${gJob === 5 ? tw(", but don't carry one into the Maat fight") : ''}`}</li></ul></div>
-    <div><h3>${tx`Weapon skill books`}</h3><ul><li>${tx`200 ${SPK()} each. A book raises that weapon skill when it has fallen behind your level`}</li><li>${tx`Your skill also rises as you hit, so buy one only if your weapon skill is behind`}</li></ul></div>
-  </div>
-  <div class="gear">${books.map(([id, sk]) => `<div class="gi${MAINSK[gJob].includes(sk) ? '' : ' up'}" data-item="${id}" tabindex="0">${icon(id, '')}<b>${I(id)}</b><span class="meta">${L2(SKILLS[sk])} · 200 ${SPK()}${MAINSK[gJob].includes(sk) ? ` <span class="tag h">${JB(JOBS[gJob])}</span>` : ''}</span><span class="src">${tx`Isakoth, ${ZN(235)}`}</span></div>`).join('')}</div>
-  <p class="cnt">${tx`Books for your job's main weapons are marked. You can spend up to 100,000 ${SPK()} a week; the limit resets on Sunday at 3 pm UK time (midnight in Japan).`}</p>`;
+  <h3 style="margin-top:18px">${tx`Spending them`}</h3>
+  <p class="sub">${tx`What Isakoth sells, what to buy for your job, which pieces sell for the most gil and the fastest ways to earn ${SPK()} are on the ${TL('sparks')} tab.`}</p>`;
 }
 
 /* login campaign (December 2026, campaign 162) */
@@ -932,6 +929,202 @@ function drawRov() {
   <p class="cnt">${tx`Sources: BG Wiki <a href="https://www.bg-wiki.com/ffxi/Rhapsodies_of_Vana%27diel">Rhapsodies of Vana'diel</a> and its mission and key item pages, read 13 December 2026. That trial accounts can't enter Norg was checked in the game in December 2026.`}</p>`;
 }
 
+/* isakoth: what Sparks buy, what to buy for a job, selling it for gil, and earning more */
+// armour sold as one set, by the pieces' ids
+const SETS = {bronze: [12448, 12576, 12704, 12832, 12960], robe: [12472, 12600, 12728, 12856, 12984], leather: [12440, 12568, 12696, 12824, 12952],
+  kenpogi: [12456, 12584, 12712, 12840, 12968], scale: [12432, 12560, 12688, 12816, 12944], headgear: [12464, 12592, 12720, 12848, 12976],
+  bone: [12454, 12582, 12710, 12834, 12966], lizard: [12441, 12569, 12697, 12825, 12953], trader: [15207, 14446, 14053, 15404, 15343],
+  chain: [12424, 12552, 12680, 12808, 12936], shade: [15165, 14426, 14858, 14327, 15315], eisen: [15167, 14431, 14860, 14329, 15317],
+  seer: [15163, 14424, 14856, 14325, 15313], garish: [15164, 14425, 14857, 14326, 15314], noct: [15161, 14422, 14854, 14323, 15311],
+  padded: [12450, 12578, 12706, 12836, 12962], ironscale: [13871, 13783, 14001, 14118], velvet: [12475, 12603, 12731, 12859, 12987],
+  plate: [12416, 12544, 12672, 12800, 12928], raptor: [12444, 12572, 12700, 12828, 12956], banded: [12426, 12554, 12682, 12810, 12938],
+  mythril: [12417, 12545, 12673, 12801, 12929], shinobi: [12460, 12588, 12716, 12844, 12972], crow: [15242, 14498, 14907, 15578, 15663]};
+// what to buy, by job in JOBS order: w weapons, a armour sets, s shields, c wands for casting, i instruments
+const BUYS = [
+  {w: [16640, 16709, 16705, 16643, 18214, 16706, 18207, 16645, 16730, 16707], a: ['bronze', 'leather', 'scale', 'lizard', 'chain', 'ironscale', 'banded', 'mythril'],
+    note: () => tx`A great axe wherever Isakoth sells a good one, an axe in the gaps. With a great axe you need no shield.`},
+  {w: [16385, 16391, 16392, 16406, 16399, 16412, 16419, 16422, 16423], a: ['bronze', 'kenpogi', 'bone', 'shade', 'padded', 'shinobi'],
+    note: () => tx`Hand-to-hand weapons add little damage of their own, so a new pair matters less than for other jobs: spend on armour first.`},
+  {w: [17034, 17042, 17043, 17044, 17045, 17080], c: [17051, 17054, 17056], a: ['robe', 'headgear', 'trader', 'seer', 'velvet', 'crow'], s: [12290, 12292, 12293, 12311, 12295],
+    note: () => tx`With Trusts you mostly heal and hit with a club. The wands add MND for stronger cures. Crow lowers enmity, so monsters turn on you less.`},
+  {w: [17088, 17095, 17096, 17097, 17098, 17100], c: [17051, 17052, 17053, 17054, 17056], a: ['robe', 'trader', 'seer', 'velvet'],
+    note: () => tx`Your damage comes from spells, so wands with INT beat a staff when you nuke. Nothing above level 38 here is better body armour.`},
+  {w: [16600, 16530, 16572, 16536, 16517, 16532, 16581, 16567, 16514, 16541], c: [17051, 17054, 17056], a: ['bronze', 'leather', 'scale', 'lizard', 'shade', 'padded', 'ironscale', 'raptor'],
+    s: [12290, 12291, 12292, 12300, 12301, 12302, 12303, 12305, 12385], note: () => tx`A sword and a shield while you level. The Acheron Shield at 75 is also the best piece to sell.`},
+  {w: [16465, 16449, 16466, 16473, 19105, 16475, 17610, 17612, 16477, 16470], a: ['bronze', 'leather', 'lizard', 'shade', 'padded', 'raptor'],
+    note: () => tx`A dagger every time a better one opens. Isakoth's swords look stronger, but a Thief's sword skill is low.`},
+  {w: [16600, 16530, 16572, 16536, 16517, 16532, 16576, 16567, 16514, 16541], a: ['bronze', 'leather', 'scale', 'lizard', 'chain', 'eisen', 'ironscale', 'plate', 'banded', 'mythril'],
+    s: [12299, 12292, 12306, 12307, 12323, 12308, 12324, 12309, 12387], note: () => tx`Defence first: keep the newest shield and armour. The Koenig Shield is also one of the best pieces to sell.`},
+  {w: [16768, 16769, 16774, 16594, 16584, 16590, 18050, 16585, 16789, 16777], a: ['bronze', 'leather', 'scale', 'lizard', 'chain', 'ironscale', 'banded', 'mythril'],
+    note: () => tx`A scythe or a great sword, whichever hits harder at your level. Both take two hands, so no shield.`},
+  {w: [16640, 16641, 16642, 16643, 17955, 16644, 16657, 16651, 16645, 16653], a: ['bronze', 'leather', 'scale', 'lizard', 'chain', 'ironscale', 'banded'],
+    s: [12299, 12414, 12300, 12301, 12302, 12303, 12305, 12385], note: () => tx`An axe and a shield. Your pet takes the hits, so spend on the axe first.`},
+  {w: [16465, 16450, 16466, 16451, 19105, 16456, 17610, 17612, 16470], i: [17344, 17347, 17351, 17348, 17355, 17352, 17350, 17361, 17359], a: ['bronze', 'leather', 'headgear', 'lizard', 'shade', 'garish', 'velvet', 'crow'],
+    note: () => tx`Instruments come first: each makes its song stronger. Then the dagger.`},
+  {w: [17160, 17161, 17162, 17163, 17164, 17242, 17213], a: ['leather', 'scale', 'lizard', 'noct', 'ironscale', 'raptor'],
+    note: () => tx`Bows up to level 50, then a crossbow. Isakoth sells no arrows or bolts you can use: buy those from shops.`}];
+const KINDS = () => ({w: tw('Weapon'), a: tw('Armour set'), s: tw('Shield'), c: tw('For casting'), i: tw('Instrument')});
+// a pick as rows by level: [kind, level, item ids]
+const pickRows = job => Object.entries(BUYS[job]).filter(([k]) => k !== 'note')
+  .flatMap(([k, list]) => list.map(x => { const ids = k === 'a' ? SETS[x] : [x]; return [k, ITEM(ids[0]).lv, ids] }))
+  .sort((a, b) => a[1] - b[1]);
+const costOf = ids => ids.reduce((t, id) => t + COST.get(id), 0), sellsFor = ids => ids.reduce((t, id) => t + sellOf(id), 0);
+
+// what each thing that isn't gear or a book is for
+const USES = {
+  4181: () => tx`Takes you back to your Home Point. Worth carrying a few.`,
+  4182: () => tx`If you are knocked out, you can get up where you fell.`,
+  4064: () => tx`Upgrades level 99 gear. No use on the trial.`,
+  28546: () => tx`More Capacity Points, which only level 99 characters earn. No use on the trial.`,
+  9009: () => tx`Upgrades level 99 armour. No use on the trial.`};
+for (let id = 4065; id <= 4073; id++) USES[id] = USES[4064];
+// the skill each book raises, from item 6147 on
+const BOOKS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 25, 26, 27, ['Guard', 'ガード'], ['Evasion', '回避'], ['Shield', '盾'], ['Parrying', '受け流し'],
+  ['Divine magic', '神聖魔法'], ['Healing magic', '回復魔法'], ['Enhancing magic', '強化魔法'], ['Enfeebling magic', '弱体魔法'], ['Elemental magic', '精霊魔法'],
+  ['Dark magic', '暗黒魔法'], ['Singing', '歌唱'], ['Stringed instruments', '弦楽器'], ['Wind instruments', '管楽器'], ['Ninjutsu', '忍術'], ['Summoning magic', '召喚魔法'],
+  ['Blue magic', '青魔法'], ['Geomancy', '風水魔法'], ['Handbell', '風水鈴']];
+const bookSkill = id => { const b = BOOKS[id - 6147]; return L2(typeof b === 'number' ? SKILLS[b] : b) };
+
+const MENUS = () => [[1, tw('Items')], [2, tw('Skill books')], [3, 'Lv 1–9'], [4, 'Lv 10–19'], [5, 'Lv 20–29'], [6, 'Lv 30–39'], [7, 'Lv 40–50'],
+  [8, 'Lv 51–70'], [9, 'Lv 71–98'], [10, 'Lv 99'], [12, tw('Trust ciphers')], [0, tw('Everything')]];
+let sView = null, spMenu = 3, spSort = 'menu', spFind = '', spMine = false, spGil = 0;
+const sparkJob = () => sView ?? gJob;
+
+// one thing he sells: what it is for, who can wear it, and what comes back for the Sparks
+function shopRow([menu, id, cost]) {
+  const d = ITEM(id), [de, dj] = DESC[id] || ['', ''], sell = sellOf(id), text = (jp ? dj : de) || de;
+  const jobs = d.jobs === 4194303 ? tw('All jobs') : JOBAB.filter((_, k) => d.jobs & (1 << k)).join(' ');
+  const use = menu === 2 ? tx`Raises ${bookSkill(id)} skill a little, less as it nears your limit.`
+    : menu === 12 ? tx`A Trust. Sold only while the Alter Ego Extravaganza campaign runs.`
+    : USES[id] ? USES[id]() : `<span class="m">Lv ${d.lv}${jobs ? ' · ' + jobs : ''}</span><br>${esc(text.replace(/\n/g, ' '))}`;
+  return `<tr><td data-l="${tx`Item`}">${itemChip(id)}</td><td data-l="${tx`What for`}">${use}</td><td data-l="${strip(SPK())}">${n(cost)}</td><td data-l="${tx`Shop pays`}">${sell ? n(sell) : tw("won't buy")}</td><td data-l="${tx`Gil each`}">${sell ? (sell / cost).toFixed(1) : '–'}</td></tr>`;
+}
+const SORTS = {menu: null, ratio: (a, b) => sellOf(b[1]) / b[2] - sellOf(a[1]) / a[2], gil: (a, b) => sellOf(b[1]) - sellOf(a[1]), cost: (a, b) => a[2] - b[2]};
+function drawShopList() {
+  const q = spFind.trim().toLowerCase(), bit = 1 << sparkJob();
+  let rows = SHOP.menu.filter(([menu, id]) => {
+    const d = ITEM(id);
+    if (q) return `${d.en} ${d.ja}`.toLowerCase().includes(q);
+    return (!spMenu || menu === spMenu) && (!spMine || !d.jobs || (d.jobs & bit && d.lv <= 75));
+  });
+  if (SORTS[spSort]) rows = [...rows].sort(SORTS[spSort]);
+  $('spList').innerHTML = `<div class="tbl"><table class="stack spark"><thead><tr><th>${tx`Item`}</th><th>${tx`What for`}</th><th>${SPK()}</th><th>${tx`A shop pays (gil)`}</th><th>${tx`Gil per Spark`}</th></tr></thead><tbody>${rows.map(shopRow).join('') || `<tr><td colspan="5">${tx`Nothing here by that name.`}</td></tr>`}</tbody></table></div>
+  <p class="cnt">${q ? tx`${rows.length} found in every menu.` : tx`${rows.length} shown.`}</p>`;
+}
+
+function drawSellPlan() {
+  const pieces = SHOP.menu.filter(([menu, id, c]) => menu >= 3 && menu <= 9 && sellOf(id) >= c * 9.9).map(([, id]) => ({id, sell: sellOf(id)}));
+  const plan = Logic.sellPlan(Math.max(0, 100000 - spGil), pieces);
+  const sparks = plan.reduce((t, p) => t + COST.get(p.id) * p.qty, 0), gil = plan.reduce((t, p) => t + p.sell * p.qty, 0);
+  $('spPlan').innerHTML = plan.length ? `<p>${plan.map(p => `<b>${p.qty}×</b> ${itemChip(p.id)}`).join(' ')}</p><p>${tx`Costs <b>${n(sparks)}</b> ${SPK()} and sells for <b>${n(gil)}</b> gil, leaving you with ${n(spGil + gil)}.`}</p>`
+    : `<p>${tx`Your wallet is full: keep your ${SPK()} until you have spent some gil.`}</p>`;
+}
+
+const TIMED_WHAT = () => ({'Gain Experience': tw('earn 5,000 EXP from kills'), 'Spoils (Seals)': tw('get 3 seals from battle'),
+  'Crack Treasure Caskets': tw('open 20 treasure caskets'), 'Physical Damage Kills': tw('20 kills with physical damage'), 'Magic Damage Kills': tw('20 kills with magic'),
+  'Vanquish Aquans': tw('20 kills: crabs, pugils'), 'Vanquish Amorphs': tw('20 kills: worms, leeches, slimes'), 'Vanquish Arcana': tw('20 kills: bombs, magic pots, evil weapons'),
+  'Vanquish Beasts': tw('20 kills: rabbits, sheep, tigers'), 'Vanquish Birds': tw('20 kills: birds, bats'), 'Vanquish Lizards': tw('20 kills: lizards, raptors'),
+  'Vanquish Plantoids': tw('20 kills: mandragoras, funguars, saplings'), 'Vanquish Undead': tw('20 kills: skeletons, ghosts'), 'Vanquish Vermin': tw('20 kills: bees, beetles, crawlers, scorpions')});
+function drawClock() {
+  const what = TIMED_WHAT(), [now, ...next] = Logic.timedChallenges(Date.now(), 7);
+  $('spClock').innerHTML = `<p class="big">${tx`On now: <b>${esc(now.name)}</b> (${what[now.name]}), until ${when(now.end)}`}</p>
+  <ul>${next.map(c => `<li><b>${when(c.start)}</b> ${esc(c.name)} <span class="meta">${what[c.name]}</span></li>`).join('')}</ul>`;
+}
+
+function drawSparks() {
+  const job = sparkJob(), lv = job === gJob ? level : Math.max(1, ME.jobs[job] || 1), kinds = KINDS(), rows = pickRows(job);
+  const nowLv = {};   // the newest of each kind you can wear
+  for (const [k, at] of rows) if (at <= lv) nowLv[k] = at;
+  const all = rows.flatMap(r => r[2]);
+  const pick = rows.map(([k, at, ids]) => `<tr class="${at > lv ? 'later' : nowLv[k] === at ? 'now' : 'done'}"><td data-l="${tx`Lv`}">${at}${nowLv[k] === at ? ` <span class="tag h">${tw('Now')}</span>` : ''}</td><td data-l="${tx`Type`}">${kinds[k]}</td><td data-l="${tx`Item`}">${ids.map(itemChip).join(' ')}</td><td data-l="${strip(SPK())}">${n(costOf(ids))}</td><td data-l="${tx`Shop pays`}">${n(sellsFor(ids))}</td></tr>`).join('');
+  const best = [...SHOP.menu].filter(([menu, id, c]) => menu >= 3 && menu <= 9 && sellOf(id) >= c * 9.9).sort((a, b) => sellOf(b[1]) - sellOf(a[1])).slice(0, 8);
+  const jump = [['sp-buy', tw('What to buy')], ['sp-gil', tw('Sell for gil')], ['sp-earn', tw('Earn Sparks')], ['sp-all', tw('Everything he sells')]];
+
+  const earn = [
+    [tw('Timed challenge (above)'), tw('Given to you by itself'), tx`<b>300</b> per completion, about 15 a kill`, tw('As often as you like for 4 hours')],
+    [tx`Daily: Vanquish Multiple Enemies (D)`, tw('30 kills'), tx`100 + a Copper Voucher (1,000)`, tw('Daily')],
+    [tx`Daily: Heal for 500+ HP (D), Buff Allies (D)`, tw('30 big cures, or 50 buffs, on others'), tx`300 + a Copper Voucher (1,000) each`, tw('Daily')],
+    [tx`Spoils 1: crystals`, tw('10 of one crystal from battle (keep Signet on)'), tx`<b>200</b>, so 20 a crystal`, tw('Repeats')],
+    [tx`Spoils 2: drops`, tw('2 of one drop: Bat Wing, Rabbit Hide, Honey, Flint Stone, Lizard Skin, Beetle Shell and more'), tx`100`, tw('Repeats')],
+    [tx`Vanquish Multiple Enemies I`, tw('200 kills'), tx`1,000, so 5 a kill`, tw('Repeats')],
+    [tx`Deal 500+ Damage`, tw('200 hits of 500 damage or more'), tx`1,000`, tw('Repeats, once you hit that hard')],
+    [tx`Conflict objectives for your area`, tw('10 kills there'), tw('A small sum'), tw('Repeats')]];
+  const once = [
+    [tw('Tutorial objectives'), tx`16 tasks of 100 each: <b>1,600</b>. Do these first`],
+    [tw('Job levels'), tx`Level 30: 100, level 50: 200, level 75: 300. That is <b>600 for each job</b>`],
+    [tw('Guild Masters and first syntheses'), tx`100 for speaking to each of 8 Guild Masters, and 100 for each of 8 first syntheses: up to <b>1,600</b>`],
+    [tw('Heal for 500+ HP, 100 times'), tx`<b>2,000</b>`],
+    [tw('Total Damage I, Total Damage Taken I, Total Healing I'), tx`<b>1,000</b> each, and 3,000 for each of the two steps after`],
+    [tw('Vanquish Multiple Enemies II and III'), tx`2,000 at 500 kills, then <b>5,000</b> at 750`],
+    [tw('Deal 10–20, 110–120, 310–320, 510–520 damage, 10 times each'), tx`300 each: easy with weak hits on weak monsters`],
+    [tw('Missions, level cap quests, weapon skill and job quests'), tx`300 a mission, 100 a quest`]];
+
+  $('sparksPane').innerHTML = `<h2>${tx`Isakoth: what your ${SPK()} buy`}</h2>
+  <p class="sub">${tx`${SPK()} are the points ${ROE()} pays. Isakoth, in Bastok Markets (E-11), trades them for gear, skill books and a few items. Gear bought from him can be sold to any shop, which makes ${SPK()} the trial's best source of gil.`}</p>
+  <ol class="steps">
+    <li><h3>${tx`Talk to him`}</h3>${tx`Take and finish "First Step Forward" first. He asks no level to sell you a piece: a level 1 character can buy level 75 gear to sell.`}</li>
+    <li><h3>${tx`Weekly limit`}</h3>${tx`You can spend 100,000 ${SPK()} a week. It resets on Sunday at 3 pm UK time (midnight in Japan).`}</li>
+    <li><h3>${tx`Gil limit`}</h3>${tx`A trial character holds 100,000 gil at most, which is only about 10,000 ${SPK()} of gear. ${SPK()} don't count towards it, so save them and sell when you need gil.`}</li>
+    <li><h3>${tx`Copper Vouchers`}</h3>${tx`Trade them to him: 1 voucher becomes 1,000 ${SPK()}. This is not checked on a trial account.`}</li>
+  </ol>
+  <div class="chips">${jump.map(([id, t]) => `<button type="button" data-jump="${id}">${t}</button>`).join('')}</div>
+
+  <h3 class="sec" id="sp-buy">${tx`What to buy for ${JB(JOBS[job])}`}</h3>
+  <div class="tips">
+    <div><h3>${tx`Weapons first`}</h3><p>${tx`A better weapon adds more than a better armour piece. Skip a step if you have something as good.`}</p></div>
+    <div><h3>${tx`Nothing is wasted`}</h3><p>${tx`Sell a piece when you outgrow it: most give back 10 gil for each Spark.`}</p></div>
+    <div><h3>${tx`Where he stops`}</h3><p>${tx`He sells no armour above level 50, and no rings or earrings you can wear. Get those from shops and quests.`}</p></div>
+    <div><h3>${tx`Don't buy`}</h3><p>${tx`Rem's Tales, the Capacity Ring, Etched Memory and the whole Lv 99 menu: all for level 99, and shops won't take them.`}</p></div>
+  </div>
+  <div class="chips" id="spJobs" role="group" aria-label="${tx`Job`}">${JOBS.map((j, k) => `<button type="button" aria-pressed="${k === job}" data-j="${k}">${JB(j)}</button>`).join('')}</div>
+  <p class="sub">${BUYS[job].note()}</p>
+  <div class="tbl"><table class="stack spark"><thead><tr><th>${tx`Lv`}</th><th>${tx`Type`}</th><th>${tx`Item`}</th><th>${SPK()}</th><th>${tx`A shop pays (gil)`}</th></tr></thead><tbody>${pick}</tbody></table></div>
+  <p class="cnt">${tx`Everything above: ${n(costOf(all))} ${SPK()}, and ${n(sellsFor(all))} gil back when sold. These picks are this guide's own choice, by damage, defence and stats.`}</p>
+
+  <h3 class="sec" id="sp-gil">${tx`Sell for gil`}</h3>
+  <p class="sub">${tx`Most pieces costing over 100 ${SPK()} sell for about 10 gil a Spark, so buy the dear ones: fewer trips and fewer bag slots. Buy a few, sell them at any shop, and stop at 100,000 gil.`}</p>
+  <div class="spgil"><label>${tx`Gil you have now`} <input id="spGil" type="number" min="0" max="100000" step="1000" value="${spGil}"></label><div id="spPlan"></div></div>
+  <div class="tbl"><table class="stack spark"><thead><tr><th>${tx`Best to sell`}</th><th>${SPK()}</th><th>${tx`A shop pays (gil)`}</th><th>${tx`Gil per Spark`}</th></tr></thead><tbody>${best.map(([, id, c]) => `<tr><td data-l="${tx`Item`}">${itemChip(id)}</td><td data-l="${strip(SPK())}">${n(c)}</td><td data-l="${tx`Shop pays`}">${n(sellOf(id))}</td><td data-l="${tx`Gil each`}">${(sellOf(id) / c).toFixed(1)}</td></tr>`).join('')}</tbody></table></div>
+  <p class="cnt">${tx`Don't buy these to sell: ${itemChip(16593)} and ${itemChip(17955)} fetch 1 gil, a skill book fetches 103 gil for 200 ${SPK()}, and the 50 and 60 ${SPK()} pieces give back less than 10 a Spark.`}</p>
+
+  <h3 class="sec" id="sp-earn">${tx`Earn ${SPK()}`}</h3>
+  <p class="sub">${tx`The fastest is the timed challenge: a new one every 4 hours, and it pays again each time you complete it. Take the other repeating objectives too, so each kill counts more than once.`}</p>
+  <div class="panel clock" id="spClock"></div>
+  <ol class="steps">
+    <li><h3>${tx`1. Take once, forget`}</h3>${tx`Take the one-time objectives that fill up by themselves: damage, healing, damage taken, kills.`}</li>
+    <li><h3>${tx`2. Before going out`}</h3>${tx`Take the crystal and drop objectives for your camp, Vanquish Multiple Enemies I and the area's Conflict objectives.`}</li>
+    <li><h3>${tx`3. Play with the clock`}</h3>${tx`When the challenge suits you (a monster family near your level), fight that family for as long as you can.`}</li>
+    <li><h3>${tx`4. Dailies`}</h3>${tx`Three daily objectives pay a Copper Voucher each. Finish them if vouchers work for your character.`}</li>
+  </ol>
+  <div class="tbl"><table class="stack spark"><thead><tr><th>${tx`Again and again`}</th><th>${tx`Do`}</th><th>${SPK()}</th><th>${tx`How often`}</th></tr></thead><tbody>${earn.map(([o, d, s, r]) => `<tr><td data-l="${tx`Objective`}"><b>${o}</b></td><td data-l="${tx`Do`}">${d}</td><td data-l="${strip(SPK())}">${s}</td><td data-l="${tx`How often`}">${r}</td></tr>`).join('')}</tbody></table></div>
+  <div class="tbl"><table class="stack spark"><thead><tr><th>${tx`One time only`}</th><th>${SPK()}</th></tr></thead><tbody>${once.map(([o, s]) => `<tr><td data-l="${tx`Objective`}"><b>${o}</b></td><td data-l="${strip(SPK())}">${s}</td></tr>`).join('')}</tbody></table></div>
+  <p class="cnt">${tx`For example, 34 timed challenges (680 kills) make about 10,000 ${SPK()}, enough to fill your wallet. EXP rings do not raise ${ROE()} rewards.`}</p>
+
+  <h3 class="sec" id="sp-all">${tx`Everything he sells`}</h3>
+  <p class="sub">${tx`The menus as you see them at Isakoth. With Copper Vouchers he also swaps them for other points, or 2 vouchers for a Pluton, Beitetsu or Riftborn Boulder (level 99 materials).`}</p>
+  <div class="chips" id="spMenus" role="group" aria-label="${tx`Menu`}">${MENUS().map(([k, t]) => `<button type="button" aria-pressed="${k === spMenu}" data-menu="${k}">${t}</button>`).join('')}</div>
+  <div class="spctl"><input class="find" id="spFind" type="search" placeholder="${tx`Search every menu`}" aria-label="${tx`Search every menu`}" value="${esc(spFind)}">
+    <label>${tx`Order`} <select id="spSort">${[['menu', tw('As in the game')], ['ratio', tw('Most gil per Spark')], ['gil', tw('Most gil')], ['cost', tw('Cheapest')]].map(([k, t]) => `<option value="${k}"${k === spSort ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
+    <label class="tg"><input type="checkbox" id="spMine"${spMine ? ' checked' : ''}>${tx`Only what ${JB(JOBS[job])} can wear on the trial`}</label></div>
+  <div id="spList"></div>
+  <p class="cnt">${tx`Sources: BG Wiki <a href="https://www.bg-wiki.com/ffxi/Category:Sparks_Of_Eminence_Rewards">Sparks of Eminence rewards</a>, <a href="https://www.bg-wiki.com/ffxi/Category:Records_of_Eminence">Records of Eminence</a> and <a href="https://www.bg-wiki.com/ffxi/Copper_Voucher">Copper Voucher</a>, read 1 January 2027. The menu and shop prices are from game data, not checked at Isakoth on a trial account; BG Wiki gives no shop prices.`}</p>`;
+  drawSellPlan(); drawClock(); drawShopList();
+}
+$('sparksPane').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.jump) $(b.dataset.jump).scrollIntoView({behavior: 'smooth'});
+  else if (b.dataset.j !== undefined) { sView = +b.dataset.j; drawSparks() }
+  else if (b.dataset.menu !== undefined) { spMenu = +b.dataset.menu; spFind = ''; drawSparks() }
+});
+$('sparksPane').addEventListener('input', e => {
+  if (e.target.id === 'spFind') { spFind = e.target.value; drawShopList() }
+  if (e.target.id === 'spGil') { spGil = Math.min(100000, Math.max(0, Math.round(+e.target.value) || 0)); drawSellPlan() }
+});
+$('sparksPane').addEventListener('change', e => {
+  if (e.target.id === 'spSort') { spSort = e.target.value; drawShopList() }
+  if (e.target.id === 'spMine') { spMine = e.target.checked; drawShopList() }
+});
+
 /* gear */
 const SPARKS = new Map(D.sparks), CRAFT = new Map(), SHOPPED = new Set(D.shops.flatMap(s => s.stock.map(x => x[0])));
 for (const r of D.recipes) if (!CRAFT.has(r.r) || CRAFT.get(r.r).lv > r.lv) CRAFT.set(r.r, r);
@@ -948,13 +1141,11 @@ function drawSparksGear() {
   const typeOf = d => d.sk ? L2(SKILLS[d.sk]) : L2P((SLOTS.find(s => s[0] !== 'wpn' && d.slot & s[3]) || ['', 'Other', 'その他']).slice(1, 3));
   const rows = D.sparks.filter(([id]) => { const d = D.items[id]; return d && d.lv >= lo && d.lv <= hi && d.jobs & bit })
     .sort((a, b) => D.items[b[0]].lv - D.items[a[0]].lv || a[1] - b[1]);
-  const ratio = D.sparks.filter(([id, c]) => sellOf(id)).map(([id, c]) => sellOf(id) / c);
-  const avg = ratio.reduce((t, r) => t + r, 0) / ratio.length;
   $('sparksGear').innerHTML = `<h3 style="margin-top:20px">${tx`Gear from ${ROE()}: earn ${SPK()}, buy at Isakoth, sell it on`}</h3>
-  <p class="sub">${tx`${ROE()} objectives pay ${SPK()}. Isakoth in Bastok Markets (E-11) trades them for ${n(D.sparks.length)} pieces of gear, from 50 ${SPK()} for level 1 pieces. When you outgrow a piece, a shop pays about ${Math.round(avg)} gil for each ${page === 'zh' || jp ? SPK() : 'Spark'} it cost.`}</p>
+  <p class="sub">${tx`${ROE()} objectives pay ${SPK()}. Isakoth in Bastok Markets (E-11) trades them for ${n(D.sparks.length)} pieces of gear, from 50 ${SPK()} for level 1 pieces. When you outgrow a piece, a shop pays about 10 gil for each ${page === 'zh' || jp ? SPK() : 'Spark'} it cost (less for the cheapest pieces). The ${TL('sparks')} tab lists every price.`}</p>
   <ol class="steps">
     <li><h3>${tx`1. Start`}</h3>${tx`Talk to Isakoth, then take and finish the objective "First Step Forward" (Tutorial, Basics): 100 ${SPK()} and 300 EXP, and the rest of the list opens.`}</li>
-    <li><h3>${tx`2. Earn`}</h3>${tx`Keep objectives active while you level (see the ${TL('roe')} tab). "Gain Experience Points" is the big one: 300 ${SPK()} and 1,500 EXP for every 5,000 EXP. It comes up on Sundays, Mondays and Wednesdays for 4 hours each time.`}</li>
+    <li><h3>${tx`2. Earn`}</h3>${tx`Keep objectives active while you level (see the ${TL('roe')} tab). The timed challenges are the quickest: a new one every 4 hours, 300 ${SPK()} each time you complete it.`}</li>
     <li><h3>${tx`3. Buy`}</h3>${tx`Talk to Isakoth and choose the menu for your level: Lv.1–9, 10–19, 20–29, 30–39, 40–50, 51–70 or 71–98. You can spend up to 100,000 ${SPK()} a week; the limit resets on Sunday at 3 pm UK time.`}</li>
     <li><h3>${tx`4. Wear it`}</h3>${tx`From its level, if your job is listed on it. The table below lists only what your job can wear.`}</li>
     <li><h3>${tx`5. Sell it`}</h3>${tx`Sell what you outgrow to any shop. The trial lets you hold only 100,000 gil, so spend gil before you sell more.`}</li>
@@ -1061,14 +1252,14 @@ const ro = new ResizeObserver(draw); ro.observe(svg);
 const DESC = window.DESC || {};
 const JOBAB = ['WAR', 'MNK', 'WHM', 'BLM', 'RDM', 'THF', 'PLD', 'DRK', 'BST', 'BRD', 'RNG', 'SAM', 'NIN', 'DRG', 'SMN', 'BLU', 'COR', 'PUP', 'DNC', 'SCH', 'GEO', 'RUN'];
 function itemTip(id) {
-  const d = D.items[id]; if (!d) return '';
+  const d = ITEM(id); if (!d) return '';
   const [de, dj, fl] = DESC[id] || ['', '', 0];
   const main = jp && d.ja ? d.ja : d.en, other = jp ? d.en : d.ja;
   const [d1, d2] = jp ? [dj, de] : [de, dj];
   const jobs = d.jobs ? (d.jobs === 4194303 ? tw('All jobs') : JOBAB.filter((_, k) => d.jobs & (1 << k)).join(' ')) : '';
   const src = [];
   if (d.buy && SHOPPED.has(+id)) src.push(tx`Shop: ${esc(d.buy[1])}, ${ZN(d.buy[2])} · ${n(d.buy[0])} gil`);
-  if (SPARKS.has(+id)) src.push(tx`Isakoth, Bastok Markets (E-11) · ${n(SPARKS.get(+id))} ${SPK()}`);
+  if (COST.has(+id)) src.push(tx`Isakoth, Bastok Markets (E-11) · ${n(COST.get(+id))} ${SPK()}`);
   if (DESC[id]) src.push(DESC[id][3] ? tx`A shop pays ${n(DESC[id][3])} gil for it` : tw("Shops won't buy it"));
   const meta = `${fl & 1 ? '<span class="tag">Rare</span>' : ''}${fl & 2 ? '<span class="tag">Ex</span>' : ''}${d.lv ? tx`Lv ${d.lv}${jobs ? ' · ' + jobs : ''}` : ''}`;
   return `<b>${esc(main)}</b>${other && other !== main ? `<span class="o">${esc(other)}</span>` : ''}${meta ? `<p class="m">${meta}</p>` : ''}${d1 ? `<p>${esc(d1)}</p>` : ''}${d2 ? `<p class="m">${esc(d2)}</p>` : ''}${src.length ? `<p class="m">${src.join('<br>')}</p>` : ''}`;
@@ -1260,7 +1451,7 @@ function drawNow() {
 }
 
 /* tabs and language */
-const TABS = [['now', 'Now', '今やること', '現在要做'], ['plan', 'Plan', '攻略', '攻略'], ['job', 'Job', 'ジョブ', '職業'], ['roe', 'Eminence', 'エミネンス', '功績'], ['login', 'Login points', 'ログイン', '登入點數'], ['camps', 'Where to level', '狩場', '練級地點'], ['trust', 'Trust', 'フェイス', '親信'], ['fast', 'Faster fights', '効率アップ', '提升效率'], ['mounts', 'Mounts', 'マウント', '陸行鳥與坐騎'], ['gear', 'Gear', '装備', '裝備'], ['craft', 'Crafting', '合成', '合成'], ['caps', 'Level caps', '限界突破', '突破上限'], ['rov', 'Rhapsodies', '星唄', '星唄'], ['terms', 'Glossary', '用語集', '用語表'], ['rules', 'Trial rules', 'トライアル', '試玩限制']];
+const TABS = [['now', 'Now', '今やること', '現在要做'], ['plan', 'Plan', '攻略', '攻略'], ['job', 'Job', 'ジョブ', '職業'], ['roe', 'Eminence', 'エミネンス', '功績'], ['sparks', 'Isakoth', 'エミネンス交換', '功績兌換'], ['login', 'Login points', 'ログイン', '登入點數'], ['camps', 'Where to level', '狩場', '練級地點'], ['trust', 'Trust', 'フェイス', '親信'], ['fast', 'Faster fights', '効率アップ', '提升效率'], ['mounts', 'Mounts', 'マウント', '陸行鳥與坐騎'], ['gear', 'Gear', '装備', '裝備'], ['craft', 'Crafting', '合成', '合成'], ['caps', 'Level caps', '限界突破', '突破上限'], ['rov', 'Rhapsodies', '星唄', '星唄'], ['terms', 'Glossary', '用語集', '用語表'], ['rules', 'Trial rules', 'トライアル', '試玩限制']];
 const KEYS = TABS.map(t => t[0]);
 let tab = KEYS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'now';
 function drawTabs() {
@@ -1293,9 +1484,9 @@ $('page').addEventListener('click', e => {
   if (page === 'zh' && store('ffxi-trial:lang:v1') === null) { jp = true; store('ffxi-trial:lang:v1', 'ja') }   // Chinese starts with Japanese names beside
   drawStatic(); all();
 });
-function all() { const f = document.activeElement && document.activeElement.id; hideTip(); MARKS.clear(); drawTabs(); drawMe(); drawPlan(); drawMounts(); drawJob(); drawRoe(); drawLogin(); drawRoute(); drawTrust(); drawFast(); drawRov(); drawTerms(); drawGear(); drawCraft(); drawCamps(); drawLevel() ; drawNow(); if (f && $(f) && document.activeElement !== $(f)) $(f).focus() }
+function all() { const f = document.activeElement && document.activeElement.id; hideTip(); MARKS.clear(); drawTabs(); drawMe(); drawPlan(); drawMounts(); drawJob(); drawRoe(); drawSparks(); drawLogin(); drawRoute(); drawTrust(); drawFast(); drawRov(); drawTerms(); drawGear(); drawCraft(); drawCamps(); drawLevel() ; drawNow(); if (f && $(f) && document.activeElement !== $(f)) $(f).focus() }
 // an old save without job levels: start from the main and support job
 if (!ME.jobs.some(Boolean)) { ME.jobs[gJob] = level; if (ME.sub >= 0) ME.jobs[ME.sub] = ME.subLv; saveMe() }
 drawStatic(); all();
-setInterval(() => { if (tab === 'now' && !document.hidden) drawNow() }, 60000);   // keep the clocks current
+setInterval(() => { if (document.hidden) return; if (tab === 'now') drawNow(); if (tab === 'sparks') drawClock() }, 60000);   // keep the clocks current
 }

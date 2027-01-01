@@ -52,6 +52,13 @@ function walk(seen = () => {}) {
     for (let band = 0; band < 8; band++) { p.$('bandChips').fire('click', { target: { closest: () => ({ dataset: { b: String(band) } }) } }); p.note() }
     for (let j = 0; j < 11; j++) { p.$('jobPane').fire('click', { target: { closest: () => ({ dataset: { j: String(j) } }) } }); p.note() }
     change('gJob', (job + 5) % 11); p.note();
+    const pane = data => { p.$('sparksPane').fire('click', { target: { closest: () => ({ dataset: data }) } }); p.note() };
+    const box = (id, value, type = 'change') => { p.$('sparksPane').fire(type, { target: { id, value: String(value), checked: true } }); p.note() };
+    for (let j = 0; j < 11; j++) pane({ j: String(j) });
+    for (const menu of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 0]) pane({ menu: String(menu) });
+    for (const sort of ['ratio', 'gil', 'cost', 'menu']) box('spSort', sort);
+    box('spMine', 1); box('spFind', 'shield', 'input'); box('spFind', 'zzzz', 'input');
+    for (const gil of [0, 55000, 100000]) box('spGil', gil, 'input');
     p.$('me').hidden = true;
     p.$('meBtn').fire('click', {}); p.note();
     p.$('me').fire('click', { target: element('meReset') });

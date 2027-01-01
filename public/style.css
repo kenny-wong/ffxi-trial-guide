@@ -274,3 +274,10 @@ html[lang=zh-Hant] body,[lang=zh-Hant]{font-family:Barlow,"Segoe UI","Noto Sans 
 [lang=ja]{font-family:Barlow,"Segoe UI","Noto Sans JP","Yu Gothic UI","Meiryo","Hiragino Sans",system-ui,sans-serif}
 html[lang=zh-Hant] body{line-height:1.55}
 .card .tchip{white-space:nowrap;flex:none}
+.sec{margin-top:26px;padding-top:12px;border-top:3px solid var(--bar);font-size:19px}
+.spark tr.later{color:var(--soft)}.spark tr.now{background:var(--plane)}
+.spark .m{color:var(--soft);font-size:12.5px}
+.clock{margin-top:12px}.clock ul{list-style:none;padding:0;margin:6px 0 0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:3px 18px;font-size:13.5px}
+.spgil{margin-top:10px}.spgil input{width:8em;padding:3px 8px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}
+.spctl{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;margin-top:8px}.spctl .find{margin:0;flex:1 1 220px;max-width:360px}
+.spctl select{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:3px 6px}.spctl .tg{display:flex;gap:6px;align-items:center}

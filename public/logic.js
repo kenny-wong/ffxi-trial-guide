@@ -46,6 +46,36 @@
     return {start: best.start, end: best.end, active: best.start <= now && now < best.end};
   }
 
+  // Records of Eminence hands out a timed challenge every 4 hours, on the same table each week (BG Wiki, 2027-01-01).
+  // A week starts Sunday 07:00 UTC; its 42 slots take turns between two lists of seven, shifted as the day goes on.
+  const TIMED = [['Vanquish Arcana', 'Crack Treasure Caskets', 'Physical Damage Kills', 'Magic Damage Kills', 'Vanquish Birds', 'Vanquish Amorphs', 'Vanquish Undead'],
+    ['Gain Experience', 'Vanquish Aquans', 'Vanquish Beasts', 'Vanquish Plantoids', 'Vanquish Lizards', 'Vanquish Vermin', 'Spoils (Seals)']];
+  const SHIFT = [0, 0, 4, 4, 6, 6];
+  // the challenge running now and the ones after it: [{name, start, end}]
+  function timedChallenges(now, count) {
+    const d = new Date(now), long = 4 * HOUR;
+    const first = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()) - d.getUTCDay() * DAY + 7 * HOUR;
+    const at = Math.floor((now - first) / long);
+    return Array.from({length: count}, (_, i) => {
+      const k = ((at + i) % 42 + 42) % 42, day = Math.floor(k / 6), slot = k % 6, start = first + (at + i) * long;
+      return {name: TIMED[slot % 2][(day + SHIFT[slot]) % 7], start, end: start + long};
+    });
+  }
+
+  // What to buy to fill a wallet: the dearest piece that still fits, again and again, until under 1,000 gil is left.
+  // pieces: [{id, sell}]; returns [{id, sell, qty}]
+  function sellPlan(room, pieces) {
+    const sorted = [...pieces].sort((a, b) => b.sell - a.sell), plan = [];
+    let left = room;
+    while (left >= 1000) {
+      const p = sorted.find(x => x.sell <= left);
+      if (!p) break;
+      const qty = Math.floor(left / p.sell);
+      plan.push({...p, qty}); left -= qty * p.sell;
+    }
+    return plan;
+  }
+
   // Whole days left until a moment (0 once it has passed), counting a part day as a day.
   const daysLeft = (now, until) => Math.max(0, Math.ceil((until - now) / DAY));
 
@@ -101,7 +131,7 @@
     return {state: has(name) ? 'have' : needs.some(n => n.ok === false) ? 'locked' : 'now', needs};
   }
 
-  const api = {trustState, TRUST_NEEDS, stepStates, levelRow, parseMe, setRing, RING_KEYS, nextWindow, daysLeft, jobExp};
+  const api = {trustState, TRUST_NEEDS, stepStates, levelRow, parseMe, setRing, RING_KEYS, timedChallenges, sellPlan, nextWindow, daysLeft, jobExp};
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.Logic = api;
 })(typeof window !== 'undefined' ? window : globalThis);
