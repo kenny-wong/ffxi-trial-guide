@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Bastok trial to 75: a Final Fantasy XI free trial guide</title>
-<meta name="description" content="A solo plan for a Bastok character on the Final Fantasy XI free trial: levelling to 75 with Trusts, EXP rings, Records of Eminence, Conquest Points, login points and a glossary in English and Japanese.">
+<meta name="description" content="A solo plan for a Bastok character on the Final Fantasy XI free trial, and the main story of the game in pictures: levelling to 75 with Trusts, EXP rings, Records of Eminence, Conquest Points, login points and a glossary in English and Japanese.">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/icon-192.png" type="image/png" sizes="192x192">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
@@ -13,27 +13,29 @@
 <meta name="apple-mobile-web-app-title" content="Trial to 75">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Marcellus&family=Noto+Serif+TC:wght@700&display=swap">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<nav class="top" aria-label="Guide sections"><div class="in">
-  <div class="tabs" role="tablist" id="tabs"></div>
-</div>
-<div class="mebar"><div class="in"><button class="mebtn" id="meBtn" type="button" aria-expanded="false" aria-controls="me"></button>
+<header class="top"><div class="barx">
+  <button class="navbtn" id="navBtn" type="button" aria-expanded="false" aria-controls="side"></button>
+  <div class="brand" id="brand"><a href="#now" data-tab="now"><img src="icon.svg" alt="" width="36" height="36"><span><b data-t>Bastok trial to 75</b><small data-t>Final Fantasy XI free trial guide</small></span></a></div>
+  <button class="mebtn" id="meBtn" type="button" aria-expanded="false" aria-controls="me"></button>
   <div class="switches">
     <div class="seg" id="page" role="group" aria-label="Language / 語言"><button type="button" data-page="en" aria-pressed="true" lang="en">EN</button><button type="button" data-page="zh" aria-pressed="false" lang="zh-Hant">繁中</button></div>
-  <button class="lang" id="lang" type="button" aria-pressed="false" aria-label="Show game names in Japanese">日本語</button>
-  </div>
-  <span class="ver" id="ver">v0.17.0</span></div></div>
-<div class="me" id="me" hidden></div></nav>
+    <button class="lang" id="lang" type="button" aria-pressed="false" aria-label="Show game names in Japanese">日本語</button>
+  </div></div>
+<div class="me" id="me" hidden></div></header>
 
+<div class="shell">
+<nav class="sidenav" id="side" aria-label="Guide sections"><div class="tabs" role="tablist" aria-orientation="vertical" id="tabs"></div><p class="ver"><span id="ver">v0.18.0</span></p></nav>
 <main id="main">
+<div class="banner" id="banner"></div>
 <section class="pane" id="p-now" role="tabpanel"><div class="band"><div class="in" id="nowPane"></div></div></section>
 
 <section class="pane" id="p-plan" role="tabpanel" hidden>
   <header class="hero band"><div class="in">
-    <h1 data-t>Level 50 is only 29% of the way to 75</h1>
+    <h2 data-t>Level 50 is only 29% of the way to 75</h2>
     <p class="sub" data-t>A solo plan for a Bastok character on the Final Fantasy XI free trial, using Trusts and base-game areas only. Level 75 takes 801,350 EXP in total.</p>
     <p class="chartT" id="ct" data-t>EXP needed for each level, with the five level-cap quests marked</p>
     <svg id="climb" role="img" aria-labelledby="ct"></svg>
@@ -65,6 +67,8 @@
     <div id="tutorial"></div>
   </div></section>
 </section>
+
+<section class="pane" id="p-story" role="tabpanel" hidden><div class="band"><div class="in" id="storyPane"></div></div></section>
 
 <section class="pane" id="p-job" role="tabpanel" hidden><div class="band"><div class="in" id="jobPane"></div></div></section>
 
@@ -154,15 +158,16 @@
   </div>
   <div class="foot" style="margin-top:20px">
     <p data-t>Unofficial fan guide, not made or endorsed by Square Enix. Checked 11 to 13 December 2026. The route comes from published guides and has not been tested on a trial account. Shop stock, prices, item levels, recipes, item texts and Japanese names come from the game's own data; shop prices change a little with your nation's conquest standing.</p>
-    <p data-t>Item icons come from the game client. Monster family pictures, Trust portraits, job artwork and mount pictures come from <a href="https://www.bg-wiki.com/ffxi/">BG Wiki</a>. FINAL FANTASY XI © SQUARE ENIX CO., LTD. Your character settings stay in your own browser.</p>
+    <p data-t>Item icons come from the game client. Monster family pictures, Trust portraits, job artwork, mount pictures and the pictures of the Story tab and the page banners come from <a href="https://www.bg-wiki.com/ffxi/">BG Wiki</a>. FINAL FANTASY XI © SQUARE ENIX CO., LTD. Your character settings stay in your own browser.</p>
     <p data-t>Sources: <a href="https://na.store.square-enix-games.com/final-fantasy_-xi_-free-trial---digital">Square Enix free trial page</a>, and BG Wiki:
     <a href="https://www.bg-wiki.com/ffxi/Free_Trial">Free Trial</a>, <a href="https://www.bg-wiki.com/ffxi/Experience_Points">Experience Points</a>,
     <a href="https://www.bg-wiki.com/ffxi/Fields_of_Valor">Fields of Valor</a>, <a href="https://www.bg-wiki.com/ffxi/Grounds_of_Valor">Grounds of Valor</a>,
     <a href="https://www.bg-wiki.com/ffxi/Fantastic_EXPs_and_Where_to_Find_Them">EXP camps</a>, <a href="https://www.bg-wiki.com/ffxi/New_Player_Leveling_Guide">New Player Leveling Guide</a>,
-    <a href="https://www.bg-wiki.com/ffxi/Category:Trust">Trust</a>, <a href="https://www.bg-wiki.com/ffxi/Shattering_Stars">Shattering Stars</a>, <a href="https://www.bg-wiki.com/ffxi/Repeat_Login_Campaign">Repeat Login Campaign</a>; a June 2026 Red Mage speed run to 99 posted by a player; and the r/ffxi thread <a href="https://www.reddit.com/r/ffxi/comments/57u6u6/planning_speedrun_to_level_99/">Planning speedrun to level 99</a> (2016).</p>
+    <a href="https://www.bg-wiki.com/ffxi/Category:Trust">Trust</a>, <a href="https://www.bg-wiki.com/ffxi/Shattering_Stars">Shattering Stars</a>, <a href="https://www.bg-wiki.com/ffxi/Repeat_Login_Campaign">Repeat Login Campaign</a>; a June 2026 Red Mage speed run to 99 posted by a player; the r/ffxi thread <a href="https://www.reddit.com/r/ffxi/comments/57u6u6/planning_speedrun_to_level_99/">Planning speedrun to level 99</a> (2016); and for the story the <a href="https://finalfantasy.fandom.com/wiki/Final_Fantasy_XI">Final Fantasy Wiki</a>.</p>
   </div>
 </div></div></section>
 </main>
+</div>
 <div id="tip"></div>
 
 <script src="data.js"></script>
@@ -171,6 +176,9 @@
 <script src="pics.js"></script>
 <script src="sparks.js"></script>
 <script src="points.js"></script>
+<script src="icons.js"></script>
+<script src="storypics.js"></script>
+<script src="story.js"></script>
 <script src="zh.js"></script>
 <script src="logic.js"></script>
 <script src="app.js"></script>

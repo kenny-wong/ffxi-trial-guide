@@ -7,6 +7,7 @@ Live: https://ffxi-trial.pages.dev
 What it covers:
 
 - **Plan**: the EXP curve to 75, set-up steps in Bastok, and Gulldago's ten tutorial quests
+- **Story**: the main story of Final Fantasy XI from the first game to the last chapter, told briefly with scenes and portraits; the endings stay folded until you open them
 - **Job**: every trial job rated for solo play with Trusts, with a level-by-level path, abilities, spells and the Maat fight
 - **Trust**: the order to get every Trust the trial can reach, this month's login ciphers, and which three to call for your job
 - **Eminence**: Records of Eminence, how to earn Sparks of Eminence (with a clock for the 4-hour timed challenges), and everything Isakoth trades for them with its shop price and gil per Spark, what to buy by job and which pieces to sell to fill the trial's 100,000 gil wallet
@@ -17,7 +18,7 @@ What it covers:
 - **Level caps, Rhapsodies**: Maat's five quests, and how far the trial can follow Rhapsodies of Vana'diel
 - **Glossary**: the game's words in English and Japanese, with their meaning in both languages
 
-**My character** (the bar under the tabs) keeps your job, support job, levels, nation rank and Trusts in your browser. Every tab then marks the steps you have done and opens only the ones for now. **日本語** shows game names as the Japanese client does, with the English beside them.
+**My character** (the button at the top) keeps your job, support job, levels, nation rank and Trusts in your browser. Every tab then marks the steps you have done and opens only the ones for now. **日本語** shows game names as the Japanese client does, with the English beside them.
 
 **EN / 繁中** switches the whole site between English and Traditional Chinese. Game names stay in English unless Chinese has a settled word (jobs, Trust, skills), and **日文名** adds the Japanese name beside them. A link with `?lang=zh` opens the Chinese page.
 
@@ -37,18 +38,20 @@ npm run deploy     # Cloudflare Pages project "ffxi-trial"
 ## Files
 
 - `public/app.js`: the page (tabs, step lists, the character panel, the item hover box)
+- `public/story.js`, `storypics.js`, `tools/fetch_story.py`: the story in both languages, its list of pictures, and the script that fetches them and the page banners from BG Wiki
+- `public/icons.js`: the line icons
 - `public/zh.js`: the Traditional Chinese texts, keyed by the English
 - `public/logic.js`: the progress logic with no DOM, shared with the tests
 - `public/data.js`, `desc.js`, `regimes.js`: items, shops, recipes, zones, item descriptions and training regimes, from the game's data
 - `public/sparks.js`, `tools/make_sparks.py`: Isakoth's menu with Spark costs, shop prices and item texts, and the script that makes it (from a XIFO server tree and the retail game client)
 - `public/points.js`, `tools/make_points.py`: Bastok's Conquest Point rewards and the guild point gear, and the script that makes it
-- `public/img/`: item icons, monster family pictures, Trust portraits, job artwork and mount pictures
+- `public/img/`: item icons, monster family pictures, Trust portraits, job artwork, mount pictures, story pictures and page banners
 - `public/pics.js`, `tools/fetch_pics.py`: the list of Trust, job and mount pictures, and the script that fetched them from BG Wiki
 - `public/icon.svg`, `icons/`, `manifest.webmanifest`: the site icon (tab, home screen) and the app manifest for installing it
 - `tests/`: unit tests for the logic, checks that the page, its data and its version fit together, and a walk through the Chinese page (`fake-page.js`, `walk.js`) that fails on any untranslated text
 
 ## Sources and notice
 
-Facts come from [BG Wiki](https://www.bg-wiki.com/) and the Japanese [FF11用語辞典](https://wiki.ffo.jp/), checked in December 2026; each tab lists the pages it used. Item names, texts and icons come from the game client; monster family pictures, Trust portraits, job artwork and mount pictures come from BG Wiki.
+Facts come from [BG Wiki](https://www.bg-wiki.com/) and the Japanese [FF11用語辞典](https://wiki.ffo.jp/), checked in December 2026; each tab lists the pages it used. Item names, texts and icons come from the game client; monster family pictures, Trust portraits, job artwork, mount pictures, story pictures and page banners come from BG Wiki. The story is retold from the [Final Fantasy Wiki](https://finalfantasy.fandom.com/wiki/Final_Fantasy_XI) and BG Wiki.
 
 This is a fan project, not made or endorsed by Square Enix. FINAL FANTASY XI © SQUARE ENIX CO., LTD.

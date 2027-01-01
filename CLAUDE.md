@@ -8,7 +8,7 @@ game, not XIFO), solo with Trusts to level 75. Moved here from `~/projects/xifo/
 - Live: https://ffxi-trial.pages.dev (Cloudflare Pages project `ffxi-trial`, direct upload; pushing never deploys)
 - Repo: `kenny-wong/ffxi-trial-guide`, public, HTTPS
 - Dev port: **8892** (`npm run dev`)
-- Version: semver in `package.json`, shown on the page as `v<version>` in the My character bar (`id="ver"` in
+- Version: semver in `package.json`, shown on the page as `v<version>` at the foot of the menu (`id="ver"` in
   `public/index.html`), checked by `tests/page.test.js`. Started at 0.1.0.
 
 ## Shipping (user, 2026-12-13)
@@ -28,9 +28,9 @@ npm run deploy   # wrangler pages deploy --branch main
 
 - Plain HTML/CSS/JS, no build, no runtime dependencies. Classic scripts (not modules) so `public/index.html` also
   works from `file://`, which the user used before it was a site.
-- `public/index.html` loads `data.js`, `desc.js`, `regimes.js`, `pics.js`, `sparks.js`, `points.js`, `zh.js`, `logic.js`, `app.js` in that order. No inline script
+- `public/index.html` loads `data.js`, `desc.js`, `regimes.js`, `pics.js`, `sparks.js`, `points.js`, `icons.js`, `storypics.js`, `story.js`, `zh.js`, `logic.js`, `app.js` in that order (`tests/fake-page.js` and `tests/page.test.js` list them too). No inline script
   (CSP `script-src 'self'` in `public/_headers`); inline `style=` attributes are allowed (`style-src 'unsafe-inline'`).
-  Google Fonts (Barlow) is the only outside resource.
+  Google Fonts (Barlow; Marcellus and Noto Serif TC for titles) is the only outside resource.
 - `logic.js`: DOM-free progress logic (`stepStates`, `levelRow`, `parseMe`), exported as `window.Logic` or by
   `module.exports` for the tests.
 - `app.js`: everything else. Name helpers: `I`, `Z`, `ZN`, `Q`, `KI`, `AC`, `JB`, `SP`, `L2`, `TE` return a name as
@@ -42,6 +42,34 @@ npm run deploy   # wrangler pages deploy --branch main
 - Character state: `ffxi-trial:me:v1` (sub job, sub level, rank, trusts, done step ids, all), plus the older keys
   `ffxi-trial:level:v1`, `ffxi-trial:job:v1`, `ffxi-trial:lang:v1`. All localStorage access goes through `store()`.
 - Any change redraws everything with `all()` (cheap enough, keeps focus by element id).
+
+## Look and menu (0.18.0, 2027-01-01)
+
+The user found the old top bar (16 text tabs in two thin rows) too compact and not good looking, and asked for more icons
+and pictures. Now: a roomy top bar (name, My character button with the job's picture, languages), the menu beside the page
+with an icon per tab in five coloured groups (`GROUPS`), and a picture banner on top of every tab (`drawTabs()`).
+
+- Under 1100px the menu is a panel of icon tiles behind the menu button (`#navBtn`, `menuOpen`, `#side[data-open]`).
+- A new tab needs: a row in `TABS`, a place in `GROUPS`, a line in `LINES`, an icon in `icons.js`, a picture in `BANNERS`
+  of `tools/fetch_story.py`, and its pane. `tests/story.test.js` checks all of it.
+- `icons.js` is a script, not an SVG sprite, because `<use href="file.svg#x">` does not work from `file://`. Draw one with
+  `ic('name')`; put one in front of a new main heading.
+- Styles of the menu and the story use names of their own (`.sidenav`, `.s-...`): `.side` and `.jt` already belong to the
+  step lists and the glossary, and a clash once emptied the Trust steps.
+
+## Story tab (0.18.0)
+
+The main story from the first game to The Voracious Resurgence, asked for by the user: brief, with character photos and
+scenes, in Chinese with Japanese names.
+
+- `story.js` (window.STORY): `names` and `chapters`; every text is `[English, Chinese]` side by side, not in `zh.js`.
+  `{Name}` is replaced by the name, with its Japanese the first time in a chapter. Japanese names are from the game or
+  well known; a name not sure of has `''` and shows in English only (Gumbah, Raebrimm, Gloom Phantom).
+- Endings are folded (`<details>`), with one switch for all (`ffxi-trial:endings:v1`). Keep spoilers out of the rest.
+- Pictures: `python tools/fetch_story.py` takes them from BG Wiki (one polite queue, kept in `.cache/story/`), cuts out
+  figures on a white backdrop, and writes `storypics.js`, `img/story/` and `img/banner/`. Every picture must be used.
+- Facts: Final Fantasy Wiki and BG Wiki, read 2027-01-01. Sources for the last story are thin, so that chapter says
+  little. The closing note quotes the producer's post of 31 December 2026 (smaller stories planned).
 
 ## How a step is drawn (0.17.0, 2027-01-01)
 
