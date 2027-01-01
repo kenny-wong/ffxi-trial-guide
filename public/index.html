@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-title" content="Trial to 75">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Marcellus&family=Noto+Serif+TC:wght@700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Marcellus&family=Noto+Serif+JP:wght@700&family=Noto+Serif+TC:wght@700&display=swap">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -22,13 +22,13 @@
   <div class="brand" id="brand"><a href="#now" data-tab="now"><img src="icon.svg" alt="" width="36" height="36"><span><b data-t>Bastok trial to 75</b><small data-t>Final Fantasy XI free trial guide</small></span></a></div>
   <button class="mebtn" id="meBtn" type="button" aria-expanded="false" aria-controls="me"></button>
   <div class="switches">
-    <div class="seg" id="page" role="group" aria-label="Language / 語言"><button type="button" data-page="en" aria-pressed="true" lang="en">EN</button><button type="button" data-page="zh" aria-pressed="false" lang="zh-Hant">繁中</button></div>
-    <button class="lang" id="lang" type="button" aria-pressed="false" aria-label="Show game names in Japanese">日本語</button>
+    <div class="seg" id="page" role="group" aria-label="Language / 語言 / 言語"><button type="button" data-page="en" aria-pressed="true" lang="en">EN</button><button type="button" data-page="zh" aria-pressed="false" lang="zh-Hant">繁中</button><button type="button" data-page="ja" aria-pressed="false" lang="ja">日本語</button></div>
+    <button class="lang" id="lang" type="button" aria-pressed="false">JP names</button>
   </div></div>
 <div class="me" id="me" hidden></div></header>
 
 <div class="shell">
-<nav class="sidenav" id="side" aria-label="Guide sections"><div class="tabs" role="tablist" aria-orientation="vertical" id="tabs"></div><p class="ver"><span id="ver">v0.18.0</span></p></nav>
+<nav class="sidenav" id="side" aria-label="Guide sections"><div class="tabs" role="tablist" aria-orientation="vertical" id="tabs"></div><button class="lang" id="lang2" type="button" aria-pressed="false">JP names</button><p class="ver"><span id="ver">v0.19.0</span></p></nav>
 <main id="main">
 <div class="banner" id="banner"></div>
 <section class="pane" id="p-now" role="tabpanel"><div class="band"><div class="in" id="nowPane"></div></div></section>
@@ -180,6 +180,7 @@
 <script src="storypics.js"></script>
 <script src="story.js"></script>
 <script src="zh.js"></script>
+<script src="ja.js"></script>
 <script src="logic.js"></script>
 <script src="app.js"></script>
 </body>

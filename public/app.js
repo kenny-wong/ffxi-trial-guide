@@ -13,28 +13,35 @@ const COST = new Map(SHOP.menu.map(([, id, c]) => [id, c]));
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const store = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v) } catch {} return null };
 
-/* page language (English or Traditional Chinese), and whether game names show the game's own Japanese too */
+/* page language: English, Traditional Chinese or Japanese. On the first two a button adds the game's own Japanese to
+   game names (jp); the Japanese page always uses the Japanese names, alone */
+const PAGES = ['en', 'zh', 'ja'];
 const asked = new URLSearchParams(location.search).get('lang');
-if (asked === 'zh' || asked === 'en') store('ffxi-trial:page:v1', asked);
-let page = (asked || store('ffxi-trial:page:v1')) === 'zh' ? 'zh' : 'en';
-let jp = store('ffxi-trial:lang:v1') === 'ja' || (page === 'zh' && store('ffxi-trial:lang:v1') === null);
-const ZH = window.ZH || {text: {}, names: {}};
-// page text: tx`...` for a template and tw('...') for a plain string; zh.js keys are the English, with {0} {1} for values
-const tw = s => { if (page !== 'zh' || !s) return s; const z = ZH.text[s]; if (z === undefined) { window.ZH_MISS?.add(s); return s } return z };
+if (PAGES.includes(asked)) store('ffxi-trial:page:v1', asked);
+let page = [asked, store('ffxi-trial:page:v1'), 'en'].find(x => PAGES.includes(x));
+const wantJp = () => page === 'ja' || store('ffxi-trial:lang:v1') === 'ja' || (page === 'zh' && store('ffxi-trial:lang:v1') === null);   // Chinese starts with them on
+let jp = wantJp();
+const NONE = {text: {}, names: {}}, LANGS = {en: NONE, zh: window.ZH || NONE, ja: window.JA || NONE};
+// page text: tx`...` for a template and tw('...') for a plain string; zh.js and ja.js keys are the English, with {0} {1} for values
+const tw = s => { if (page === 'en' || !s) return s; const z = LANGS[page].text[s]; if (z === undefined) { window.TEXT_MISS?.add(s); return s } return z };
 const tx = (parts, ...vals) => {
   const fill = text => text.replace(/\{(\d+)\}/g, (m, i) => vals[i] ?? '');
   const en = parts.reduce((k, p, i) => `${k}{${i - 1}}${p}`);
-  return fill(page === 'zh' ? tw(en) : en);
+  return fill(tw(en));
 };
 const ZID = {}; for (const [k, v] of Object.entries(D.zones)) ZID[v.en] ??= +k;
-// a name: in Chinese where there is a settled Chinese word, else the English one; with Japanese names on, the game's
-// Japanese is added (beside the Chinese on the Chinese page; in front of the small English on the English page)
-const word = en => page === 'zh' && ZH.names[en] || en;
+// a name in the language of the page where there is a settled word, else the English one. With Japanese names on, the
+// game's Japanese stands small beside it; on the Japanese page it is the name
+const word = en => LANGS[page].names[en] || en;
 const sameWord = (zh, ja) => zh === ja.replace(/黒/g, '黑');
-const plain = (en, ja) => !jp || !ja || ja === en ? word(en) : page !== 'zh' || !ZH.names[en] || sameWord(ZH.names[en], ja) ? ja : `${ZH.names[en]} ${ja}`;
-const NM = (en, ja) => !jp || !ja || ja === en || (page === 'zh' && sameWord(word(en), ja)) ? esc(word(en))
-  : page === 'zh' ? `${esc(word(en))}<span class="en" lang="ja">${esc(ja)}</span>`
-  : `<span lang="ja">${esc(ja)}</span><span class="en">${esc(en)}</span>`;
+const beside = (en, ja) => jp && ja && ja !== en && page !== 'ja' && !sameWord(word(en), ja);
+const plain = (en, ja) => page === 'ja' ? ja || word(en) : beside(en, ja) ? `${word(en)} ${ja}` : word(en);
+const ui = (en, ja) => page === 'ja' ? ja : word(en);   // a label of this page, not a game name: never two languages
+const NM = (en, ja) => page === 'ja' ? esc(ja || word(en)) : esc(word(en)) + (beside(en, ja) ? `<span class="en" lang="ja">${esc(ja)}</span>` : '');
+// a game name whose Japanese is in ja.js only
+const W = en => NM(en, LANGS.ja.names[en]);
+// prices and EXP, with the unit where the language wants it
+const GIL = v => page === 'ja' ? `${n(v)}ギル` : `${n(v)} gil`, EXP = t => page === 'ja' ? `経験値${t}` : `${t} EXP`;
 const TE = (key, en) => NM(en, D.terms[key]);
 const Z = name => NM(name, D.zones[ZID[name]]?.ja);
 const ZN = id => { const z = D.zones[id]; return z ? NM(z.en, z.ja) : '' };
@@ -44,7 +51,7 @@ const I = id => { const d = ITEM(id); return d ? NM(d.en, d.ja) : esc(id) };
 Object.assign(D.terms, {'spells:Curilla': 'クリルラ', 'spells:Trion': 'トリオン', 'spells:Nanaa Mihgo': 'ナナー・ミーゴ', 'spells:Ajido-Marujido': 'アジドマルジド',
   'spells:Shantotto': 'シャントット', 'spells:Iron Eater': 'アイアンイーター', 'spells:Halver': 'ハルヴァー', 'spells:Semih Lafihna': 'セミ・ラフィーナ', 'spells:Maat': 'マート',
   'spells:Luzaf': 'ルザフ', 'spells:Najelith': 'ナジュリス', 'spells:Karaha-Baruha': 'カラハバルハ', 'spells:Kuyin Hathdenna': 'クイン・ハスデンナ', 'spells:Abenzio': 'アベンツィオ',
-  'spells:Rughadjeen': 'ルガジーン', 'spells:Lhe Lhangavo': 'レイ・ランガヴォ', 'spells:Brygid': 'ブリジッド', 'spells:Rongelouts': 'ロンジェルツ', 'spells:Robel-Akbel': 'ロベルアクベル',
+  'spells:Lightning Threnody': '雷のスレノディ', 'spells:Rughadjeen': 'ルガジーン', 'spells:Lhe Lhangavo': 'レイ・ランガヴォ', 'spells:Brygid': 'ブリジッド', 'spells:Rongelouts': 'ロンジェルツ', 'spells:Robel-Akbel': 'ロベルアクベル',
   'spells:Teodor': 'テオドール', 'spells:Darrcuiln': 'ダラクァルン'});
 // and of the chocobo and mount quests, key items and mounts, from the game's own tables
 Object.assign(D.terms, {"quest:Chocobo on the Loose!": '逃げだしたチョコボ', 'quest:Full Speed Ahead!': 'ライドオン！', 'quest:Glittering Gals': 'たね★うえ？',
@@ -58,11 +65,12 @@ const SPK = () => TE('term:Sparks', 'Sparks'), ROE = () => TE('term:Records of E
 const JOBS = ['Warrior','Monk','White Mage','Black Mage','Red Mage','Thief','Paladin','Dark Knight','Beastmaster','Bard','Ranger'];
 const JBP = j => esc(plain(j, D.terms['jobs:' + j]));   // plain, for dropdowns
 const JB = j => NM(j, D.terms['jobs:' + j]);
-const TRUST = () => page === 'zh' ? NM('Trust', 'フェイス') : jp ? 'フェイス' : 'Trust';
-const SEP = () => page === 'zh' ? '、' : ', ';
-const TRUSTS_W = () => page === 'zh' ? NM('Trust', 'フェイス') : jp ? 'フェイス' : 'Trusts';
+const TRUST = () => NM('Trust', 'フェイス');
+const SEP = () => page === 'en' ? ', ' : '、';
+const COLON = () => page === 'en' ? ': ' : '：';
+const TRUSTS_W = () => page === 'en' ? NM('Trusts', 'フェイス') : TRUST();
 // a link that opens another tab of this page
-const tabName = k => { const x = TABS.find(y => y[0] === k); return esc(page === 'zh' ? x[3] : jp ? x[2] : x[1]) };
+const tabName = k => { const x = TABS.find(y => y[0] === k); return esc(x[1 + ['en', 'ja', 'zh'].indexOf(page)]) };
 const TL = k => `<a href="#${k}" data-tab="${k}">${tabName(k)}</a>`;
 
 /* my character: support job, rank, Trusts and finished steps, kept in this browser (job and level have their own keys) */
@@ -119,7 +127,7 @@ function drawMe() {
   const chip = nm => `<button type="button" class="tchip" data-trust="${esc(nm)}" aria-pressed="${hasT(nm)}" data-tip="${tx`${esc(RANK.get(nm)[0])} #${RANK.get(nm)[1]}. Click when you have learned it; click again to take it off`}">${pic('trust', nm, 'av s')}${SP(nm)}</button>`;
   const total = TRUSTS.length + CIPHERS.length, open = !$('me').hidden;
   $('meBtn').setAttribute('aria-expanded', open);
-  $('meBtn').innerHTML = `${pic('job', JOBS[gJob], 'mepic')}<span class="mt1"><b>${JBP(JOBS[gJob])} ${level}</b><small>${tx`${ME.sub >= 0 ? `${JBP(JOBS[ME.sub])} ${ME.subLv} · ` : ''}Rank ${ME.rank} · ${ME.trusts.length} ${ME.trusts.length === 1 ? TRUST() : TRUSTS_W()}`}</small></span><i>${open ? tw('Close') : plain('My character', 'マイキャラ')}</i>`;
+  $('meBtn').innerHTML = `${pic('job', JOBS[gJob], 'mepic')}<span class="mt1"><b>${JBP(JOBS[gJob])} ${level}</b><small>${tx`${ME.sub >= 0 ? `${JBP(JOBS[ME.sub])} ${ME.subLv} · ` : ''}Rank ${ME.rank} · ${ME.trusts.length} ${ME.trusts.length === 1 ? TRUST() : TRUSTS_W()}`}</small></span><i>${open ? tw('Close') : ui('My character', 'マイキャラ')}</i>`;
   if (!open) return;
   $('me').innerHTML = `<div class="in">
     <p class="sub" style="margin:0">${tx`Set where your character is. Every tab then marks what you have done and opens only the steps for now.`}</p>
@@ -220,7 +228,7 @@ const BANDS = [[1,10],[10,20],[20,30],[30,40],[40,50],[50,60],[60,70],[70,75]];
 const bandOf = l => BANDS.findIndex(([a, b]) => l >= a && l <= b);
 let band = bandOf(level);
 const monLine = s => { const m = s.match(/^(\d+) (.+)$/), name = m[2], f = famOf(name);
-  const shown = /members? of the|undead|Arcana/.test(name) ? (f ? famName(f) : esc(name)) : esc(name) + ((jp || page === 'zh') && f ? `（${famName(f)}）` : '');
+  const shown = /members? of the|undead|Arcana/.test(name) ? (f ? famName(f) : esc(name)) : esc(name) + ((jp || page !== 'en') && f ? `（${famName(f)}）` : '');
   return `${m[1]} × ${shown}` };
 const ROUTE = [
   [1, 7, 'West Ronfaure', 'Or Gustaberg, right outside Bastok', 'worm'],
@@ -254,7 +262,7 @@ function drawCamps() {
       <div class="ch"><div class="pic">${famPic(fam)}</div><div><h3>${Z(c.z)}</h3>
       <p class="meta">${tx`${reg ? NM(reg, D.regions[reg]) + ' · ' : ''}Lv ${lo}–${hi}${fits ? ` <span class="tag h">${tw('fits your level')}</span>` : ''}`}</p></div></div>
       <ul class="regs">${c.extra.map(e => `<li><span class="tag${e[5] ? '' : ' g'}">${e[5] ? tw('Monster levels') : tw('Camp')}</span>${tx`<b>Lv ${e[1]}–${e[2]}</b> · ${tw(e[3])}`}</li>`).join('')}
-      ${c.regs.sort((x, y) => x.lo - y.lo).map(r => `<li class="${level >= r.lo && level <= r.hi ? 'fit' : ''}"><span class="tag">${r.k === 'G' ? tw('Grounds') : tw('Field')} p.${r.p}</span>${tx`<b>Lv ${r.lo}–${r.hi}</b> · ${r.mons.map(monLine).join(SEP())}${r.rw ? ` · <b>${esc(r.rw.replace(/\d+/g, x => n(+x)))} EXP</b>` : ''}`}</li>`).join('')}</ul></article>`};
+      ${c.regs.sort((x, y) => x.lo - y.lo).map(r => `<li class="${level >= r.lo && level <= r.hi ? 'fit' : ''}"><span class="tag">${r.k === 'G' ? tw('Grounds') : tw('Field')} p.${r.p}</span>${tx`<b>Lv ${r.lo}–${r.hi}</b> · ${r.mons.map(monLine).join(SEP())}${r.rw ? ` · <b>${EXP(esc(r.rw.replace(/\d+/g, x => n(+x))))}</b>` : ''}`}</li>`).join('')}</ul></article>`};
   }).sort((x, y) => (y.fits - x.fits) || (x.lo - y.lo));
   $('campGrid').innerHTML = cards.map(c => c.html).join('');
 }
@@ -282,7 +290,7 @@ const quests = () => [
       [tx`The way into ${Z('Qulun Dome')}`, tx`A 2016 route got its key items from Paya-Sabya and Muckvix, for a Quadav Augury Shell and a Quadav Charm (drops in ${Z('Beadeaux')}).`],
       [tx`The way into ${Z('Castle Oztroja')}`, tx`The same route got the Yagudo Torch from the Tenshodo in ${Z('Lower Jeuno')}.`]])],
   [65, 70, 61, 'Riding on the Clouds', tx`Trade one ${I(1127)} to each of four townspeople.`,
-    boxes([MAAT(tw('Gives four clues, one for each person')), ["San d'Oria", '', tx`Trade 1 ${itemName(1127)}`], ['Bastok', '', tx`Trade 1 ${itemName(1127)}`], ['Windurst', '', tx`Trade 1 ${itemName(1127)}`],
+    boxes([MAAT(tw('Gives four clues, one for each person')), [W("San d'Oria"), '', tx`Trade 1 ${itemName(1127)}`], [W('Bastok'), '', tx`Trade 1 ${itemName(1127)}`], [W('Windurst'), '', tx`Trade 1 ${itemName(1127)}`],
       [tx`${Z('Selbina')} or ${Z('Mhaura')}`, '', tx`Trade 1 ${itemName(1127)}`], MAAT(tx`Talk to him with the four stones: your cap is ${70}`)])
     + tipRow([[tw('Where the seals come from'), tw('Level 50–69 monsters that check as Easy Prey or higher.')],
       [tw('Short of seals?'), tx`Shemo and Shami in ${Z('Port Jeuno')} trade other seal types for them.`],
@@ -332,12 +340,12 @@ function drawPlan() {
     [tw('Level 18'), tx`Reach level 18. Reward: a Copper A.M.A.N. Voucher, which the trial can't use.`, level >= 18],
     [tw('A support job'), tx`Unlock one with ${Q('Elder Memories')} or Rhapsodies mission 1-4. Reward: 12 Chocopasses and ${itemChip(27556)}.`, subOn, subWays()]];
   NOWDATA.tut = tut;
-  $('tutorial').innerHTML = stepList(tut.map(([h, text, need, how], k) => { const [what, reward] = text.split(/ Reward: |獎勵：/); return {id: `tut:${k + 1}`, label: `${k + 1}<small>${h}</small>`, body: how || what, pv: what,
+  $('tutorial').innerHTML = stepList(tut.map(([h, text, need, how], k) => { const [what, reward] = text.split(/ Reward: |獎勵：|報酬：/); return {id: `tut:${k + 1}`, label: `${k + 1}<small>${h}</small>`, body: how || what, pv: what,
     side: reward ? `<span class="tag g">${tx`Reward`}</span>${reward.replace(/[.。]$/, '')}` : '', done: isDone(`tut:${k + 1}`), need, check: true,
     mark: k === 9 ? on => { setList(ME.done, ['tut:10'], on); if (on) ME.rings = Logic.setRing(ME.rings, 'echad', true) } : undefined} }), true);
   $('missionNote').innerHTML = tx`The 60 → 65 quest needs Rank 4 and Bastok Mission 4-1 (${TE('mission0:Magicite', 'Magicite')}) started. This is the easiest place to get stuck, so do missions as you level. Rank 3 also unlocks the ${TRUST()} ${SP('Ayame')}.${level >= 45 && ME.rank < 4 ? tx` <b>You are Rank ${ME.rank}: reach Rank 4 and start Mission 4-1 before level 56.</b>` : ''}`;
   $('quests').innerHTML = stepList(quests().map(([a, b, s, title, pv, body]) => ({id: `cap:${a}`, label: tx`${a} → ${b}<small>from level ${s}</small>`,
-    pv: `${Q(title)}${page === 'zh' ? '：' : ': '}${pv}`, body: `<h3>${Q(title)}</h3>${body}`,
+    pv: `${Q(title)}${COLON()}${pv}`, body: `<h3>${Q(title)}</h3>${body}`,
     done: level > a, need: level >= s})));
 }
 
@@ -355,7 +363,7 @@ const JOBROWS = [
   ['Ranger', 1, 'Strong ranged damage', 'Arrows and bullets cost gil', 'Quest at level 30'],
   ['Black Mage', 1, 'Big magic damage', 'Long rests for MP; magic pulls the monster off the tank', 'Starting job']];
 function rdmPath() {
-  const sp = nm => { const x = D.rdm.find(y => y[0] === nm), b = x && x[3]; return `${SP(nm)}${b ? ` (${n(b[0])} gil, ${esc(b[1])}, ${ZN(b[2])})` : tw(' (not sold in these towns)')}` };
+  const sp = nm => { const x = D.rdm.find(y => y[0] === nm), b = x && x[3]; return `${SP(nm)}${b ? ` (${n(b[0])} gil, ${esc(b[1])}${SEP()}${ZN(b[2])})` : tw(' (not sold in these towns)')}` };
   const total = D.rdm.reduce((t, x) => t + (x[3] ? x[3][0] : 0), 0);
   return [
     [1, 4, tx`Make a ${JB('Red Mage')} in Bastok, or change to it in your Mog House. Buy ${sp('Dia')}, ${sp('Cure')} and ${sp('Protect')}. Start ${ROE()} with Isakoth (Bastok Markets E-11), get Signet, and start Gulldago's tutorial quests in Bastok Markets (D-11).`],
@@ -388,7 +396,7 @@ function drawRdm(at) {
   <h3 style="margin-top:16px">${ic('plan')}${tx`${JB('Red Mage')} path, level by level`}</h3>
   ${levelSteps('rdm', rdmPath(), at)}
   <h3 style="margin-top:16px">${ic('spell')}${tx`${JB('Red Mage')} spells to buy as you level`}</h3>
-  <div class="gear">${D.rdm.map(([nm, lv, id, b]) => `<div class="gi${at >= lv ? '' : ' up'}" data-item="${id}" tabindex="0">${iconBox(id)}<b>${SP(nm)}</b><span class="meta">${tx`Lv ${lv}`}</span><span class="src">${b ? `${esc(b[1])}, ${ZN(b[2])} · ${n(b[0])} gil` : tw('Not sold in these towns')}</span></div>`).join('')}</div>
+  <div class="gear">${D.rdm.map(([nm, lv, id, b]) => `<div class="gi${at >= lv ? '' : ' up'}" data-item="${id}" tabindex="0">${iconBox(id)}<b>${SP(nm)}</b><span class="meta">${tx`Lv ${lv}`}</span><span class="src">${b ? `${esc(b[1])}${SEP()}${ZN(b[2])} · ${GIL(b[0])}` : tw('Not sold in these towns')}</span></div>`).join('')}</div>
   <p class="cnt">${tx`Spell levels, shops and prices come from the game's own data. Dashed cards are above your level.`}</p>`;
 }
 const ADV = {
@@ -439,9 +447,9 @@ function abilityTimeline(i, withSpells, at) {
   const cost = sp.reduce((t, x) => t + (x[3] ? x[3][0] : 0), 0);
   return `<h3 style="margin-top:16px">${ic('fast')}${tx`Abilities by level`}</h3>
   <div class="gear">${ab.map(([nm, lv]) => `<div class="gi${at >= lv ? '' : ' up'}"><span class="pic" style="width:32px;height:32px;grid-row:span 2;font-weight:700;font-size:13px">${lv}</span><b>${AC(nm)}</b><span class="meta">${tx`Ability · Lv ${lv}`}</span></div>`).join('')}</div>
-  <p class="cnt">${tx`Traits (always on): ${traits.map(t => `${esc(t[0])} ${t[2]}`).join(SEP()) || 'none'}.${later.length ? tx` Added later with an expansion, so maybe not on the trial: ${later.map(a => `${AC(a[0])} ${a[1]}`).join(SEP())}.` : ''}`}</p>
+  <p class="cnt">${tx`Traits (always on): ${traits.map(t => `${W(t[0])} ${t[2]}`).join(SEP()) || tw('none')}.${later.length ? tx` Added later with an expansion, so maybe not on the trial: ${later.map(a => `${AC(a[0])} ${a[1]}`).join(SEP())}.` : ''}`}</p>
   ${sp.length ? `<h3 style="margin-top:14px">${ic('spell')}${tx`Spells to buy (${sp.length})`}</h3>
-  <div class="gear">${sp.map(([nm, lv, id, b]) => `<div class="gi${at >= lv ? '' : ' up'}" data-item="${id}" tabindex="0">${iconBox(id)}<b>${SP(nm)}</b><span class="meta">${tx`Lv ${lv}`}</span><span class="src">${b ? `${esc(b[1])}, ${ZN(b[2])} · ${n(b[0])} gil` : tw('Not sold in town shops')}</span></div>`).join('')}</div>
+  <div class="gear">${sp.map(([nm, lv, id, b]) => `<div class="gi${at >= lv ? '' : ' up'}" data-item="${id}" tabindex="0">${iconBox(id)}<b>${SP(nm)}</b><span class="meta">${tx`Lv ${lv}`}</span><span class="src">${b ? `${esc(b[1])}${SEP()}${ZN(b[2])} · ${GIL(b[0])}` : tw('Not sold in town shops')}</span></div>`).join('')}</div>
   <p class="cnt">${tx`Scrolls sold in Bastok, Jeuno, San d'Oria, Windurst, Selbina and Mhaura cost about ${n(cost)} gil in total, against the 100,000 gil cap: buy them as you reach each level. Levels, shops and prices come from the game's own data.`}</p>` : ''}`;
 }
 const maatArena = i => JOBINFO[i] ? JOBINFO[i].arena : 'Waughroon Shrine';
@@ -600,13 +608,13 @@ function drawPoints() {
     [tw('Tabs'), tw('Training regimes'), tw('Buffs and warps, not items')]];
 
   const guildWhat = [
-    ['200', 'Novice', tw('HQ crystals')],
-    ['8,000–40,000', 'Novice', tw('Key items that open new recipes')],
-    ['10,000', 'Novice', tw("The guild's belt: synthesis support for a while")],
-    ['70,000', 'Journeyman', tw('A piece with +1 craft skill')],
-    ['80,000', 'Craftsman', tw("The guild's ring: +1% success, but no high quality results while worn")],
-    ['100,000', 'Artisan', tw("The guild's apron: +1 craft skill")],
-    ['50,000–200,000', 'Artisan / Veteran', tw('Mog House furniture and signs that bring a Moghancement')]];
+    ['200', W('Novice'), tw('HQ crystals')],
+    ['8,000–40,000', W('Novice'), tw('Key items that open new recipes')],
+    ['10,000', W('Novice'), tw("The guild's belt: synthesis support for a while")],
+    ['70,000', W('Journeyman'), tw('A piece with +1 craft skill')],
+    ['80,000', W('Craftsman'), tw("The guild's ring: +1% success, but no high quality results while worn")],
+    ['100,000', W('Artisan'), tw("The guild's apron: +1 craft skill")],
+    ['50,000–200,000', `${W('Artisan')} / ${W('Veteran')}`, tw('Mog House furniture and signs that bring a Moghancement')]];
   const crafts = CRAFT_NAMES();
 
   const orbs = [
@@ -651,7 +659,7 @@ function drawPoints() {
     [tw('Changing guilds'), tx`Your points with the old guild stay. You can earn with the new one after the next midnight in Japan.`]])}
   ${pointTable([tw('Points'), tw('Rank needed'), tw('What they buy')], guildWhat)}
   ${pointTable([tw('Craft'), tw('Union Representative'), '10,000', '70,000', '80,000', '100,000'],
-    GUILD_REPS.map(([key, who, zone, at]) => [`<b>${crafts[key]}</b>`, `${esc(who)}, ${Z(zone)} (${at})`, ...POINTS.guilds[key].map(itemChip)]))}
+    GUILD_REPS.map(([key, who, zone, at]) => [`<b>${crafts[key]}</b>`, `${esc(who)}${SEP()}${Z(zone)} (${at})`, ...POINTS.guilds[key].map(itemChip)]))}
   <p class="cnt">${tx`The big rewards take many days. The wiki's list of trial limits doesn't mention guild points, but this is not checked on a trial account.`}</p>
 
   <h3 class="sec" id="pt-seal">${ic('trophy')}${tx`Seals: trade them for battle orbs`}</h3>
@@ -661,7 +669,7 @@ function drawPoints() {
     [tw('Store'), tx`Give them to Shami in ${Z('Port Jeuno')} (H-8), who keeps them for you.`],
     [tw('Buy an orb'), tx`Ask Shami for the orb, then take it to one of its battlefields. One person's orb is enough.`],
     [tw('Fight'), tx`Lower orbs cap your level for the fight. These fights are made for three or more players.`]])}
-  ${pointTable([tw('Orb'), tw('Seals'), tw('Seal type'), tw('Fight')], orbs.map(([orb, cost2, where, kind]) => [`<b>${orb}</b>`, n(cost2), kind, where]))}
+  ${pointTable([tw('Orb'), tw('Seals'), tw('Seal type'), tw('Fight')], orbs.map(([orb, cost2, where, kind]) => [`<b>${W(orb)}</b>`, n(cost2), kind, where]))}
   <div class="note"><p>${tx`Keep 4 × ${I(1127)} for ${Q('Riding on the Clouds')}, the level 65 cap quest. The wiki doesn't clearly say whether ${TRUSTS_W()} can be called in these fights, and a trial character can't invite players, only join them. Try a cheap orb before saving for a dear one.`}</p></div>
 
   <h3 class="sec" id="pt-tab">${ic('terms')}${tx`Tabs: buffs and warps from a Field Manual`}</h3>
@@ -698,7 +706,7 @@ function drawLogin() {
     <div><h3>${ic('tip')}${tx`Check first`}</h3><ul><li>${tx`See your points: Main menu, Status, Currencies`}</li><li>${tx`The wiki doesn't say whether trial accounts get points. Talk to the Greeter Moogle once to see`}</li></ul></div>
   </div>
   <h3 style="margin-top:16px">${ic('gift')}${tx`Worth exchanging`}</h3>
-  <div class="picks">${PICKS.map(([id, cost, tier, why, top, qty]) => `<div class="pk${top ? ' best' : ''}" data-item="${id}" tabindex="0">${icon(id, '')}<div><b>${I(id)}${qty ? ' ×' + qty : ''}</b><div><span class="tag${top ? ' h' : tier === 'Good' ? ' g' : ''}">${tw(tier)}</span></div></div><span class="cost">${n(cost)}<small>points</small></span><p>${why()}</p></div>`).join('')}</div>
+  <div class="picks">${PICKS.map(([id, cost, tier, why, top, qty]) => `<div class="pk${top ? ' best' : ''}" data-item="${id}" tabindex="0">${icon(id, '')}<div><b>${I(id)}${qty ? ' ×' + qty : ''}</b><div><span class="tag${top ? ' h' : tier === 'Good' ? ' g' : ''}">${tw(tier)}</span></div></div><span class="cost">${n(cost)}<small>${tw('points')}</small></span><p>${why()}</p></div>`).join('')}</div>
   <div class="note"><h3>${tx`A plan for about 2,100 points`}</h3><p>${tx`${I(10187)}, 4 × ${I(1127)}, the ${I(26164)}, ${I(10082)} and all 18 ten-point ciphers cost ${n(spend)} points. The Trust tab says what each cipher's ${TRUST()} does. Keep up to 700 of the rest for January's list, since anything above 700 is lost.`}</p></div>
   <h3 style="margin-top:6px">${tx`Skip these on the trial`}</h3>
   <div class="tips">
@@ -753,7 +761,7 @@ const CIPHERS = [
 const TIER = ['Take first', 'Useful', 'Rarely worth a slot'];
 
 // a Trust's jobs, such as 'Paladin / Warrior'
-const jobsText = j => page === 'zh' ? j.split(' / ').map(JBP).join(' / ') : esc(j);
+const jobsText = j => page !== 'en' ? j.split(' / ').map(JBP).join(' / ') : esc(j);
 // strongest first within each role: [role, [[name, why, 1 = a source says so]]]. Sources: BG Wiki's New Player Leveling
 // Guide and Trust pages, and the damage test below; the rest is this guide's own order from what each Trust does.
 const STRENGTH = [
@@ -818,7 +826,8 @@ const TEAMS = [
   [['Valaineral', 'Mihli Aliapoh', 'Tenzen'], ['Valaineral', 'Mihli Aliapoh', 'Shantotto II'], 'Stand back and shoot while Valaineral holds it']];
 
 // where and how to get each Trust, as numbered boxes (BG Wiki's quest pages, read 31 December 2026 and 1 January 2027)
-const payFor = (prev, objective = `Alter Ego: ${prev}`) => () => [[tx`Call ${SP(prev)}`, tw('Outside town'), tx`First take the objective "${esc(objective)}": the call pays the cipher`], STAR(tw('Trade the cipher: the Trust is yours'))];
+const alterEgo = nm => page === 'ja' ? `フェイス：${D.terms['spells:' + nm]}` : `Alter Ego: ${nm}`;
+const payFor = (prev, objective) => () => [[tx`Call ${SP(prev)}`, tw('Outside town'), tx`First take the objective "${objective ? word(objective) : esc(alterEgo(prev))}": the call pays the cipher`], STAR(tw('Trade the cipher: the Trust is yours'))];
 const GOTIT = () => tw('You get the Trust');
 const HOW = {
   Naji: () => [STAR(tx`You get the ${KI('Blue institute card')}`), [SP('Naji'), spot('Metalworks', 'J-8'), tw('He teaches you to call him')],
@@ -984,13 +993,13 @@ function ringAdvice() {
   if (!hasRing('echad')) next.push(tx`${I(27556)} from Gulldago's tenth tutorial quest, once you have a support job`);
   if (!['empress', 'chariot', 'emperor'].some(hasRing)) next.push(tx`a band from Rabid Wolf, I.M. (Bastok Markets E-11): ${I(15762)} is the tutorial's pick`);
   if (!hasRing('caliber')) next.push(tx`${I(26164)} for 500 login points, until 11 January 2027`);
-  return tx`You have ${have}.${next.length ? tx` Still to get: ${next.join(page === 'zh' ? '；' : '; ')}.` : tw(' That is every ring the trial can get.')}`;
+  return tx`You have ${have}.${next.length ? tx` Still to get: ${next.join(page === 'en' ? '; ' : '；')}.` : tw(' That is every ring the trial can get.')}`;
 }
 // the tips box for your own job
 function jobTricks() {
-  if (gJob === 5) return `<div><h3>${JB('Thief')} tricks</h3><ul><li>${tx`${AC('Sneak Attack')} from behind the monster, then a weapon skill: a sure critical hit`}</li><li>${tx`${AC('Trick Attack')} while standing behind ${SP('Valaineral')} puts the monster's anger on him`}</li><li>${tx`Dagger weapon skills as you level: ${AC('Wasp Sting')}, ${AC('Viper Bite')}, ${AC('Cyclone')}, ${AC('Dancing Edge')}, ${AC('Evisceration')}`}</li><li>${tx`${AC('Flee')} runs you away if a pull goes wrong`}</li></ul></div>`;
+  if (gJob === 5) return `<div><h3>${tx`${JB('Thief')} tricks`}</h3><ul><li>${tx`${AC('Sneak Attack')} from behind the monster, then a weapon skill: a sure critical hit`}</li><li>${tx`${AC('Trick Attack')} while standing behind ${SP('Valaineral')} puts the monster's anger on him`}</li><li>${tx`Dagger weapon skills as you level: ${AC('Wasp Sting')}, ${AC('Viper Bite')}, ${AC('Cyclone')}, ${AC('Dancing Edge')}, ${AC('Evisceration')}`}</li><li>${tx`${AC('Flee')} runs you away if a pull goes wrong`}</li></ul></div>`;
   const tips = gJob === 4 ? [tx`Keep ${SP('Dia')} and ${SP('Slow')} on the monster: it dies faster and hits less often`, tx`From 24 ${SP('Enfire')} adds damage to each of your hits`, tx`${SP('Haste')} yourself from 48`, tx`Cure between your own attacks, and let ${SP('Valaineral')} hold the monster`] : JOBINFO[gJob].notes();
-  return `<div><h3>${JB(JOBS[gJob])} tricks</h3><ul>${tips.map(x => `<li>${x}</li>`).join('')}</ul></div>`;
+  return `<div><h3>${tx`${JB(JOBS[gJob])} tricks`}</h3><ul>${tips.map(x => `<li>${x}</li>`).join('')}</ul></div>`;
 }
 function drawFast() {
   $('fastPane').innerHTML = `<h2>${tx`How to kill faster and level sooner`}</h2>
@@ -1008,11 +1017,11 @@ function drawFast() {
   <p class="sub" style="margin-top:10px">${tx`The ${I(27593)} is different: you don't use it. It adds +50% for as long as you wear it, and it stacks with the bonus from another ring.`}</p>
   <p class="sub" style="margin-top:10px"><b>${ringAdvice()}</b></p>
   <div class="tbl"><table class="stack"><thead><tr><th>${tx`Have`}</th><th>${tx`Ring`}</th><th>${tx`Bonus`}</th><th>${tx`Most per use`}</th><th>${tx`Uses`}</th><th>${tx`Wait between uses`}</th><th>${tx`How to get it on the trial`}</th></tr></thead><tbody>
-    ${RINGS.map(([k, nm, b, cap, uses, wait, get]) => `<tr><td data-l="${tx`Have`}">${ringBox(k, `<span class="sr">${tx`Have`}</span>`)}</td><td data-l="${tx`Ring`}"><b>${ringName(nm, true)}</b></td><td data-l="${tx`Bonus`}">${tw(b)}</td><td data-l="${tx`Most`}">${/\d/.test(cap) ? `${cap} EXP` : tw(cap)}</td><td data-l="${tx`Uses`}">${tw(uses)}</td><td data-l="${tx`Wait`}">${tw(wait)}</td><td data-l="${tx`How`}">${get()}</td></tr>`).join('')}</tbody></table></div>
+    ${RINGS.map(([k, nm, b, cap, uses, wait, get]) => `<tr><td data-l="${tx`Have`}">${ringBox(k, `<span class="sr">${tx`Have`}</span>`)}</td><td data-l="${tx`Ring`}"><b>${ringName(nm, true)}</b></td><td data-l="${tx`Bonus`}">${tw(b)}</td><td data-l="${tx`Most`}">${/\d/.test(cap) ? EXP(cap) : tw(cap)}</td><td data-l="${tx`Uses`}">${tw(uses)}</td><td data-l="${tx`Wait`}">${tw(wait)}</td><td data-l="${tx`How`}">${get()}</td></tr>`).join('')}</tbody></table></div>
   <p class="cnt">${tx`You can own only one of the three bands. The tutorial recommends ${I(15762)}: it pays the most bonus EXP in total. Not on the trial: the Allied Ring (a Wings of the Goddess campaign), the Anniversary Ring (old events), Kupofried's Ring (a seasonal event) and the Resolution Ring (level 73 Alchemy).`}</p>
   <div class="tips">
     <div><h3>${ic('list')}${tx`The order to use them`}</h3><ul><li>${tx`Wear the ${I(27593)} all the time: it stacks with every ring below`}</li><li>${tx`${I(27556)} first, every time it is ready: it is free and comes back every 2 hours`}</li><li>${tx`When its bonus has run out and it is still waiting, use the band`}</li><li>${tx`Save the ${I(26164)}'s three uses for 60–75, where 30,000 bonus EXP is a big part of a level`}</li><li>${tx`Before 18, when you have no ${I(27556)} yet, use the band`}</li></ul></div>
-    <div><h3>${ic('eye')}${tx`Know when one has run out`}</h3><ul><li>${tx`The bonus shows as a status icon. When the icon is gone, the next ring is safe to use`}</li><li>${tx`At +150% you reach the 30,000 cap after 20,000 normal EXP; at +50%, after 30,000 normal EXP`}</li><li>${tx`The bonus stays if you take the ring off, change job or die`}</li></ul></div>
+    <div><h3>${ic('eye')}${tx`Know when one has run out`}</h3><ul><li>${tx`The bonus shows as a status icon. When the icon is gone, the next ring is safe to use`}</li><li>${tx`At +150% you reach a 30,000 cap after 20,000 normal EXP. At +50% a 15,000 cap takes 30,000 normal EXP`}</li><li>${tx`The bonus stays if you take the ring off, change job or die`}</li></ul></div>
     <div><h3>${ic('tip')}${tx`How to use one`}</h3><ul><li>${tx`Put it on in a ring slot, wait a few seconds, then use it from Items, or type <code>/item "${IP(27556)}" &lt;me&gt;</code>`}</li><li>${tx`Then take it off again: the bonus stays. With the ${I(27593)} in one ring slot, swap only the other one`}</li></ul></div>
     <div><h3>${ic('chart')}${tx`What it adds to`}</h3><ul><li>${tx`EXP from kills, after the chain bonus`}</li><li>${tx`Not ${ROE()} or training regime rewards`}</li><li>${tx`With Signet on, Conquest Points are a tenth of your EXP, bonus included, so a ring also earns the points that recharge your band`}</li></ul></div>
   </div>`;
@@ -1068,7 +1077,7 @@ const NOMOUNTS = () => [
   ['Morbol', NM('Morbol', 'モルボル'), tx`A green plant monster with a wide mouth and long tentacles`, tx`Mog Garden quest ${Q('Sally Forth!')}`, 'No: its fertiliser is sold only at the auction house or in an expansion town'],
   ['Levitus', NM('Levitus', 'レビテト'), tx`A small floating platform you stand on`, Q('The Flying Machine of Eld'), 'No: needs expansion areas'],
   ['Omega', NM('Omega', 'オメガ'), tx`A four-legged machine`, tw('A past anniversary event'), 'No: the event is over']];
-const mountLine = (label, v) => `<p class="meta"><b>${label}${page === 'zh' ? '：' : ': '}</b>${v}</p>`;
+const mountLine = (label, v) => `<p class="meta"><b>${label}${COLON()}</b>${v}</p>`;
 const mountCard = (k, name, looks, note, ok, lines) => `<article class="mt${ok ? '' : ' no'}">${mountPic(k, 'mtpic')}<div><h3>${name}</h3><p class="looks">${looks}</p><p><span class="tag${ok ? ' g' : ''}">${tw(note)}</span></p>${lines}</div></article>`;
 function drawMounts() {
   const now = Date.now();
@@ -1132,7 +1141,7 @@ function drawRov() {
   <ol class="rov">${missions.map(([m, lv, title, , reward, how, note], k) => { const st = states[k];
     return `<li class="${st}"><input type="checkbox" class="ck" data-step="rov:${m}"${items[k].done ? ' checked' : ''} aria-label="${tx`Done: mission ${m}`}" data-tip="${tx`Tick when you have finished mission ${m}`}">
       <div class="num">${m}${lv ? `<small>${lv}</small>` : ''}</div>
-      <div><h3>${esc(title)}${st === 'done' ? ` <span class="tag g" data-tip="${tx`You have done this mission`}">${tx`Done`}</span>` : st === 'now' ? ` <span class="tag h" data-tip="${tx`Your next mission`}">${tx`Now`}</span>` : ''}</h3>${boxes(how)}${note ? `<p class="meta">${note}</p>` : ''}</div>
+      <div><h3>${W(title)}${st === 'done' ? ` <span class="tag g" data-tip="${tx`You have done this mission`}">${tx`Done`}</span>` : st === 'now' ? ` <span class="tag h" data-tip="${tx`Your next mission`}">${tx`Now`}</span>` : ''}</h3>${boxes(how)}${note ? `<p class="meta">${note}</p>` : ''}</div>
       <div class="rw${reward ? '' : ' none'}">${reward ? `<span class="tag g">${tx`Reward`}</span>${reward}` : tw('No reward')}</div></li>` }).join('')}
     <li class="stop"><span></span><div class="num">1-5</div><div><h3>${tx`The Beginning: the trial stops here`}</h3><p>${tx`Pacomart in ${Z('Selbina')} (H-10) would take you by boat to Norg. Trial accounts can't enter Norg, so this mission and everything after it is out of reach.`}</p></div><div class="rw none">${tx`Out of reach`}</div></li></ol>
   <div class="tips">
@@ -1205,7 +1214,7 @@ const sparkJob = () => sView ?? gJob;
 
 // one thing he sells: what it is for, who can wear it, and what comes back for the Sparks
 function shopRow([menu, id, cost]) {
-  const d = ITEM(id), [de, dj] = DESC[id] || ['', ''], sell = sellOf(id), text = (jp ? dj : de) || de;
+  const d = ITEM(id), [de, dj] = DESC[id] || ['', ''], sell = sellOf(id), text = (page === 'ja' ? dj : de) || de;
   const jobs = d.jobs === 4194303 ? tw('All jobs') : JOBAB.filter((_, k) => d.jobs & (1 << k)).join(' ');
   const use = menu === 2 ? tx`Raises ${bookSkill(id)} skill a little, less as it nears your limit.`
     : menu === 12 ? tx`A Trust. Sold only while the Alter Ego Extravaganza campaign runs.`
@@ -1240,8 +1249,8 @@ const TIMED_WHAT = () => ({'Gain Experience': tw('earn 5,000 EXP from kills'), '
   'Vanquish Plantoids': tw('20 kills: mandragoras, funguars, saplings'), 'Vanquish Undead': tw('20 kills: skeletons, ghosts'), 'Vanquish Vermin': tw('20 kills: bees, beetles, crawlers, scorpions')});
 function drawClock() {
   const what = TIMED_WHAT(), [now, ...next] = Logic.timedChallenges(Date.now(), 7);
-  $('spClock').innerHTML = `<p class="big">${tx`On now: <b>${esc(now.name)}</b> (${what[now.name]}), until ${when(now.end)}`}</p>
-  <ul>${next.map(c => `<li><b>${when(c.start)}</b> ${esc(c.name)} <span class="meta">${what[c.name]}</span></li>`).join('')}</ul>`;
+  $('spClock').innerHTML = `<p class="big">${tx`On now: <b>${W(now.name)}</b> (${what[now.name]}), until ${when(now.end)}`}</p>
+  <ul>${next.map(c => `<li><b>${when(c.start)}</b> ${W(c.name)} <span class="meta">${what[c.name]}</span></li>`).join('')}</ul>`;
 }
 
 function drawSparks() {
@@ -1350,7 +1359,7 @@ function drawSparksGear() {
   const rows = D.sparks.filter(([id]) => { const d = D.items[id]; return d && d.lv >= lo && d.lv <= hi && d.jobs & bit })
     .sort((a, b) => D.items[b[0]].lv - D.items[a[0]].lv || a[1] - b[1]);
   $('sparksGear').innerHTML = `<h3 style="margin-top:20px">${ic('roe')}${tx`Gear from ${ROE()}: earn ${SPK()}, buy at Isakoth, sell it on`}</h3>
-  <p class="sub">${tx`${ROE()} objectives pay ${SPK()}. Isakoth in Bastok Markets (E-11) trades them for ${n(D.sparks.length)} pieces of gear, from 50 ${SPK()} for level 1 pieces. When you outgrow a piece, a shop pays about 10 gil for each ${page === 'zh' || jp ? SPK() : 'Spark'} it cost (less for the cheapest pieces). The ${TL('roe')} tab lists every price.`}</p>
+  <p class="sub">${tx`${ROE()} objectives pay ${SPK()}. Isakoth in Bastok Markets (E-11) trades them for ${n(D.sparks.length)} pieces of gear, from 50 ${SPK()} for level 1 pieces. When you outgrow a piece, a shop pays about 10 gil for each ${page === 'en' ? NM('Spark', D.terms['term:Sparks']) : SPK()} it cost (less for the cheapest pieces). The ${TL('roe')} tab lists every price.`}</p>
   <ol class="steps">
     <li><h3>${tx`1. Start`}</h3>${tx`Talk to Isakoth, then take and finish the objective "First Step Forward" (Tutorial, Basics): 100 ${SPK()} and 300 EXP, and the rest of the list opens.`}</li>
     <li><h3>${tx`2. Earn`}</h3>${tx`Keep objectives active while you level (see the ${TL('roe')} tab). The timed challenges are the quickest: a new one every 4 hours, 300 ${SPK()} each time you complete it.`}</li>
@@ -1360,15 +1369,15 @@ function drawSparksGear() {
   </ol>
   <h3 style="margin-top:16px">${tx`${SPK()} gear for ${JB(JOBS[gearJob()])}, levels ${lo} to ${hi}`}</h3>
   <div class="tbl"><table class="stack"><thead><tr><th>${tx`Item`}</th><th>${tx`Lv`}</th><th>${tx`Type`}</th><th>${SPK()}</th><th>${tx`A shop pays`}</th></tr></thead><tbody>
-    ${rows.slice(0, 60).map(([id, c]) => { const d = D.items[id]; return `<tr><td data-l="${tx`Item`}">${itemChip(id)}${d.lv > level ? ` <span class="tag h">${tw('soon')}</span>` : ''}</td><td data-l="${tx`Lv`}">${d.lv}</td><td data-l="${tx`Type`}">${typeOf(d)}${d.dmg ? ` · DMG ${d.dmg}` : ''}</td><td data-l="${strip(SPK())}">${n(c)}</td><td data-l="${tx`Shop`}">${sellOf(id) ? `${n(sellOf(id))} gil` : tw("won't buy")}</td></tr>` }).join('') || `<tr><td colspan="5">${tx`Nothing for this job between these levels.`}</td></tr>`}</tbody></table></div>
+    ${rows.slice(0, 60).map(([id, c]) => { const d = D.items[id]; return `<tr><td data-l="${tx`Item`}">${itemChip(id)}${d.lv > level ? ` <span class="tag h">${tw('soon')}</span>` : ''}</td><td data-l="${tx`Lv`}">${d.lv}</td><td data-l="${tx`Type`}">${typeOf(d)}${d.dmg ? ` · ${page === 'ja' ? 'D' : 'DMG '}${d.dmg}` : ''}</td><td data-l="${strip(SPK())}">${n(c)}</td><td data-l="${tx`Shop`}">${sellOf(id) ? GIL(sellOf(id)) : tw("won't buy")}</td></tr>` }).join('') || `<tr><td colspan="5">${tx`Nothing for this job between these levels.`}</td></tr>`}</tbody></table></div>
   <p class="cnt">${tx`${rows.length} pieces${rows.length > 60 ? tw(', first 60 shown') : ''}, highest level first, from ten levels below yours to five above. Job comes from the box above, level from My character. Prices and shop values are from the game's data; hover over an item for its stats.`}</p>`;
 }
 function drawGear() {
   $('gJob').innerHTML = JOBS.map((j, i) => `<option value="${i}"${i === gearJob() ? ' selected' : ''}>${JBP(j)}</option>`).join('');
   $('gSlot').innerHTML = SLOTS.map(s => `<option value="${s[0]}"${s[0] === gSlot ? ' selected' : ''}>${L2P([s[1], s[2]])}</option>`).join('');
-  [...$('gSrc').options].forEach((o, i) => o.textContent = plain(['Any', 'NPC shop', 'Sparks', 'Crafting'][i], ['すべて', 'NPCショップ', 'エミネンス', '合成'][i]));
+  [...$('gSrc').options].forEach((o, i) => o.textContent = ui(['Any', 'NPC shop', 'Sparks', 'Crafting'][i], ['すべて', 'NPCショップ', 'エミネンス', '合成'][i]));
   $('gWtL').hidden = gSlot !== 'wpn';
-  $('gWt').innerHTML = `<option value="main">${plain('Main for this job', '得意武器')}</option><option value="all">${plain('All', 'すべて')}</option>` + Object.entries(SKILLS).map(([k, v]) => `<option value="${k}">${L2P(v)}</option>`).join('');
+  $('gWt').innerHTML = `<option value="main">${ui('Main for this job', '得意武器')}</option><option value="all">${ui('All', 'すべて')}</option>` + Object.entries(SKILLS).map(([k, v]) => `<option value="${k}">${L2P(v)}</option>`).join('');
   $('gWt').value = gWt;
   $('gLv').value = level; $('gLo').textContent = level;
   const mask = SLOTS.find(s => s[0] === gSlot)[3], bit = 1 << gearJob(), rows = [];
@@ -1376,9 +1385,9 @@ function drawGear() {
     if (!d.lv || !(d.jobs & bit) || !(d.slot & mask) || d.lv > level + 5 || d.lv < level - 12 || /^Pet F|broth/i.test(d.en)) continue;
     if (gSlot === 'wpn' && gWt !== 'all' && !(gWt === 'main' ? d.sk && MAINSK[gearJob()].includes(d.sk) : d.sk == gWt)) continue;
     const src = [];
-    if (d.buy && SHOPPED.has(+id)) src.push(['shop', tw('Shop'), `${esc(d.buy[1])}, ${ZN(d.buy[2])} · ${n(d.buy[0])} gil`]);
+    if (d.buy && SHOPPED.has(+id)) src.push(['shop', tw('Shop'), `${esc(d.buy[1])}${SEP()}${ZN(d.buy[2])} · ${GIL(d.buy[0])}`]);
     if (SPARKS.has(+id)) src.push(['sparks', SPK(), tx`Isakoth · ${n(SPARKS.get(+id))}${sellOf(id) ? tx` · sells for ${n(sellOf(id))} gil` : ''}`]);
-    if (CRAFT.has(+id)) { const r = CRAFT.get(+id); src.push(['craft', plain('Craft', '合成'), `${L2(CRAFTS[r.c])} ${r.lv}`]) }
+    if (CRAFT.has(+id)) { const r = CRAFT.get(+id); src.push(['craft', ui('Craft', '合成'), `${L2(CRAFTS[r.c])} ${r.lv}`]) }
     const use = gSrc === 'all' ? src : src.filter(s => s[0] === gSrc);
     if (use.length) rows.push([d, id, use]);
   }
@@ -1412,7 +1421,7 @@ function drawCraft() {
   const bit = 1 << gearJob(), list = D.recipes.filter(r => r.c === cCraft && r.lv <= cLv && D.items[r.r].jobs & bit).sort((a, b) => b.lv - a.lv);
   $('recList').innerHTML = list.slice(0, 60).map(r => { const d = D.items[r.r];
     return `<div class="rec"><div class="ch" data-item="${r.r}" tabindex="0">${icon(r.r, '')}<div><b>${I(r.r)}${r.q > 1 ? ' ×' + r.q : ''}</b><div class="meta">${tx`${L2(CRAFTS[r.c])} ${r.lv}${Object.entries(r.sub).map(([k, v]) => `, ${L2(CRAFTS[k])} ${v}`).join('')} · wear at Lv ${d.lv}`}</div></div></div>
-    <div class="ing"><span data-item="${r.x}" tabindex="0">${icon(r.x)}${I(r.x)}</span>${r.in.map(([i, c]) => { const b = D.items[i]?.buy; return `<span data-item="${i}" tabindex="0">${icon(i)}${I(i)}${c > 1 ? ' ×' + c : ''} <small>${b ? `${esc(b[1])}, ${n(b[0])} gil` : tw('not sold')}</small></span>` }).join('')}</div></div>` }).join('') || tx`<p class="sub">${tx`No recipes for this job at this skill. Raise the skill or pick another craft.`}</p>`;
+    <div class="ing"><span data-item="${r.x}" tabindex="0">${icon(r.x)}${I(r.x)}</span>${r.in.map(([i, c]) => { const b = D.items[i]?.buy; return `<span data-item="${i}" tabindex="0">${icon(i)}${I(i)}${c > 1 ? ' ×' + c : ''} <small>${b ? `${esc(b[1])}${SEP()}${GIL(b[0])}` : tw('not sold')}</small></span>` }).join('')}</div></div>` }).join('') || tx`<p class="sub">${tx`No recipes for this job at this skill. Raise the skill or pick another craft.`}</p>`;
   $('recCnt').textContent = tx`${list.length} recipes${list.length > 60 ? tw(', highest 60 shown') : ''}. "Not sold" means it comes from monsters, gathering or another recipe.`;
 }
 $('cCraft').addEventListener('change', e => { cCraft = e.target.value; drawCraft() });
@@ -1462,8 +1471,8 @@ const JOBAB = ['WAR', 'MNK', 'WHM', 'BLM', 'RDM', 'THF', 'PLD', 'DRK', 'BST', 'B
 function itemTip(id) {
   const d = ITEM(id); if (!d) return '';
   const [de, dj, fl] = DESC[id] || ['', '', 0];
-  const main = jp && d.ja ? d.ja : d.en, other = jp ? d.en : d.ja;
-  const [d1, d2] = jp ? [dj, de] : [de, dj];
+  const own = page === 'ja', main = own && d.ja ? d.ja : d.en, other = own ? d.en : d.ja;
+  const [d1, d2] = own ? [dj, de] : [de, dj];
   const jobs = d.jobs ? (d.jobs === 4194303 ? tw('All jobs') : JOBAB.filter((_, k) => d.jobs & (1 << k)).join(' ')) : '';
   const src = [];
   if (d.buy && SHOPPED.has(+id)) src.push(tx`Shop: ${esc(d.buy[1])}, ${ZN(d.buy[2])} · ${n(d.buy[0])} gil`);
@@ -1556,14 +1565,20 @@ const TERMS = [
 let termQ = '';
 function drawTerms() {
   const q = termQ.trim().toLowerCase();
-  const hit = t => !q || [t[0], t[1], t[2], t[4], t[5], tw(t[4]), ZH.names[t[0]] || ''].some(x => x.toLowerCase().includes(q));
+  const hit = t => !q || [t[0], t[1], t[2], t[4], t[5], tw(t[4]), word(t[0])].some(x => x.toLowerCase().includes(q));
+  // the Japanese page puts the Japanese word first and says the meaning once
+  const row = ([en, ab, ja, wiki, m, mj, k]) => {
+    const enCell = `<td data-l="${tx`English`}"><b>${esc(en)}</b>${ab ? ` <span class="ab">${esc(ab)}</span>` : ''}</td>`, jaCell = `<td data-l="日本語"><span class="jt">${esc(ja)}</span>${wiki ? '<small> *</small>' : ''}</td>`;
+    const meaning = `<td data-l="${tx`Meaning`}">${tw(m)}${k ? tx` See the ${TL(k)} tab.` : ''}</td>`;
+    return `<tr>${page === 'ja' ? jaCell + enCell + meaning : `${enCell}${jaCell}${meaning}<td data-l="意味" lang="ja">${esc(mj)}</td>`}</tr>`;
+  };
   const groups = TERMS.map(([g, rows]) => [g, rows.filter(hit)]).filter(([, rows]) => rows.length);
   $('termsPane').innerHTML = `<h2>${tx`Glossary: the words of the game in English and Japanese`}</h2>
   <p class="sub">${tx`Each term as the English game shows it, the Japanese game's word for it, and what it means in both languages. Use it to read the Japanese client or Japanese guides.`}</p>
   <input class="find" id="termFind" type="search" placeholder="${tx`Search in English or Japanese`}" aria-label="${tx`Search the glossary`}" value="${esc(termQ)}">
   ${groups.map(([g, rows]) => `<h3 style="margin-top:16px">${tw(g)}</h3>
-  <div class="tbl"><table class="stack gl"><thead><tr><th>${tx`English`}</th><th>日本語</th><th>${tx`Meaning`}</th><th>意味</th></tr></thead><tbody>
-    ${rows.map(([en, ab, ja, wiki, m, mj, k]) => `<tr><td data-l="${tx`English`}"><b>${esc(en)}</b>${ab ? ` <span class="ab">${esc(ab)}</span>` : ''}</td><td data-l="日本語"><span class="jt">${esc(ja)}</span>${wiki ? '<small> *</small>' : ''}</td><td data-l="${tx`Meaning`}">${tw(m)}${k ? tx` See the ${TL(k)} tab.` : ''}</td><td data-l="意味">${esc(mj)}</td></tr>`).join('')}</tbody></table></div>`).join('') || tx`<p class="sub" style="margin-top:12px">${tx`No term matches.`}</p>`}
+  <div class="tbl"><table class="stack gl"><thead><tr>${page === 'ja' ? '<th>日本語</th><th>英語</th><th>意味</th>' : `<th>${tx`English`}</th><th>日本語</th><th>${tx`Meaning`}</th><th>意味</th>`}</tr></thead><tbody>
+    ${rows.map(row).join('')}</tbody></table></div>`).join('') || tx`<p class="sub" style="margin-top:12px">${tx`No term matches.`}</p>`}
   <p class="cnt">${tx`Japanese terms come from the game client's own menus and item texts. Those marked * come from the Japanese fan wiki <a href="https://wiki.ffo.jp/">FF11用語辞典</a>, because the client's menus don't use them. Names of people stay in English, as in the rest of this guide.`}</p>`;
 }
 $('termsPane').addEventListener('input', e => { if (e.target.id !== 'termFind') return; termQ = e.target.value; const at = e.target.selectionStart; drawTerms(); const f = $('termFind'); f.focus(); f.setSelectionRange(at, at) });
@@ -1572,7 +1587,7 @@ $('termsPane').addEventListener('input', e => { if (e.target.id !== 'termFind') 
 // Gain Experience Points: Sunday 03:00, Monday 19:00 and Wednesday 11:00 Pacific (UTC-8), 4 hours each (BG Wiki)
 const GAINEXP = [[0, 11, 4], [2, 3, 4], [3, 19, 4]], SPARKS_RESET = [[0, 15, 0]];
 const LOGIN_EARN_END = Date.UTC(2027, 0, 4, 14, 0), LOGIN_SWAP_END = Date.UTC(2027, 0, 11, 14, 59);
-const when = ms => new Date(ms).toLocaleString(page === 'zh' ? 'zh-TW' : jp ? 'ja-JP' : 'en-GB', {weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'});
+const when = ms => new Date(ms).toLocaleString({en: 'en-GB', zh: 'zh-TW', ja: 'ja-JP'}[page], {weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'});
 // the best three you own for your job: the job's team if you have it, else the strongest you own per role
 function teamNow() {
   const rec = TEAMS[gJob];
@@ -1598,7 +1613,7 @@ function drawNow() {
   if (level >= 18 && !subOn) add(4, tw('Unlock your support job'), tx`Do ${Q('Elder Memories')} with Isacio in ${Z('Selbina')} (G-10), or use Gilgamesh's letter from Rhapsodies mission 1-4. Then set it in My character.`, 'plan', 'set:sub');
   if (subOn && !hasRing('echad')) add(4.2, tx`Collect ${I(27556)}`, tx`Your support job finishes Gulldago's tenth tutorial quest: talk to him in Bastok Markets (D-11).`, 'fast', 'tut:10');
   const rk = NOWDATA.rov.findIndex(([m]) => !isDone('rov:' + m));
-  if (rk >= 0 && level >= 3) { const [m, , title, what] = NOWDATA.rov[rk]; add(subOn ? 9 : 4.5, tx`Rhapsodies ${m}: ${esc(title)}`, what, 'rov', 'rov:' + m) }
+  if (rk >= 0 && level >= 3) { const [m, , title, what] = NOWDATA.rov[rk]; add(subOn ? 9 : 4.5, tx`Rhapsodies ${m}: ${W(title)}`, what, 'rov', 'rov:' + m) }
   const om = ORDERMETA();
   NOWDATA.order.forEach(([lv, how], k) => { const [id, ts, need] = om[k];
     if (!hasAll(ts) && need) add(5 + k / 100, `${TRUST()}: ${(how.match(/<b>(.*?)<\/b>/) || ['', lv])[1].replace(/[.。]$/, '')}`, how.replace(/<b>.*?<\/b>\s*/, ''), 'trust', id) });
@@ -1660,7 +1675,8 @@ function drawNow() {
 
 /* the story tab: one chapter for each game, its texts and names in story.js */
 let endings = store('ffxi-trial:endings:v1') === '1';
-const two = x => page === 'zh' ? x[1] : x[0];   // story texts are [English, Chinese]
+// story texts are [English, Chinese, Japanese]; a Japanese title written into one shows only with Japanese names on
+const two = x => { const t = x[PAGES.indexOf(page)]; return jp ? t : t.replace(/ ?<span class="en" lang="ja">.*?<\/span>/g, '') };
 function drawStory() {
   const S = STORY.chapters;
   // {Name}: with its Japanese the first time in a chapter, alone after that
@@ -1669,19 +1685,17 @@ function drawStory() {
     return x => two(x).replace(/ ?\{([^}]+)\} ?/g, (m, en) => {
       const [ja, zh] = STORY.names[en], first = !seen.has(en);
       seen.add(en);
-      if (page === 'zh' && zh) return first && jp && ja !== zh ? `${esc(zh)}<span class="en" lang="ja">${esc(ja)}</span>` : esc(zh);   // a Chinese word needs no spaces around it
-      const fit = h => m.replace(`{${en}}`, () => h);
-      if (!jp || !ja) return fit(esc(en));
-      if (page !== 'zh') return fit(first ? `<span lang="ja">${esc(ja)}</span><span class="en">${esc(en)}</span>` : `<span lang="ja">${esc(ja)}</span>`);
-      return fit(first ? `${esc(en)}<span class="en" lang="ja">${esc(ja)}</span>` : esc(en));
+      if (page === 'ja') return esc(ja || en);
+      const shown = page === 'zh' && zh || en, html = esc(shown) + (first && jp && ja && ja !== shown ? `<span class="en" lang="ja">${esc(ja)}</span>` : '');
+      return shown === zh ? html : m.replace(`{${en}}`, () => html);   // a Chinese word needs no spaces around it
     });
   };
   const img = (k, cls, at) => { const p = SPICS[k]; return `<img class="${cls}" src="${p[0]}" width="${p[1]}" height="${p[2]}" alt="" loading="lazy"${at ? ` style="object-position:${at}"` : ''}>` };
   const trial = {yes: () => `<span class="stag yes">${tw('Playable on the trial')}</span>`, part: () => `<span class="stag part">${tw('The first four missions are on the trial')}</span>`, no: () => `<span class="stag">${tw('Needs the full game')}</span>`, '': () => ''};
-  const jaTitle = c => c.ja && (page === 'zh' || jp) ? `<span lang="ja">${esc(c.ja)}</span>` : '';
+  const jaTitle = c => c.ja && page !== 'ja' && jp ? `<span lang="ja">${esc(c.ja)}</span>` : '';
   const person = ([who, role]) => {
-    const [ja, zh] = STORY.names[who], p = SPICS[who], shown = page === 'zh' && zh || who;
-    return `<li><div class="s-face${p[3] ? ' cut' : ''}">${img(who, '')}</div><b>${esc(shown)}</b>${ja && ja !== shown && (page === 'zh' || jp) ? `<small lang="ja">${esc(ja)}</small>` : ''}<p>${names()(role)}</p></li>`;
+    const [ja, zh] = STORY.names[who], p = SPICS[who], shown = page === 'zh' && zh || page === 'ja' && ja || who;
+    return `<li><div class="s-face${p[3] ? ' cut' : ''}">${img(who, '')}</div><b>${esc(shown)}</b>${ja && ja !== shown && jp ? `<small lang="ja">${esc(ja)}</small>` : ''}<p>${names()(role)}</p></li>`;
   };
   const chapter = (c, k) => {
     const say = names();
@@ -1735,10 +1749,13 @@ function drawTabs() {
   $('banner').className = `banner g-${groupOf(tab)}${tab === 'story' ? ' tall' : ''}`;
   $('banner').innerHTML = `<img src="img/banner/${tab}.webp" alt=""><div class="in"><span class="bi">${ic(tab)}</span><div><h1>${tabName(tab)}${jp && page === 'zh' && own[2] !== own[3] ? `<small lang="ja">${esc(own[2])}</small>` : ''}</h1><p>${LINES[tab]()}</p></div></div>`;
   for (const b of $('page').querySelectorAll('button')) b.setAttribute('aria-pressed', b.dataset.page === page);
-  $('lang').textContent = page === 'zh' ? '日文名' : '日本語';
-  $('lang').setAttribute('aria-pressed', jp);
-  $('lang').setAttribute('aria-label', page === 'zh' ? '遊戲名稱加上日文' : 'Show game names in Japanese');
-  document.documentElement.lang = page === 'zh' ? 'zh-Hant' : jp ? 'ja' : 'en';
+  for (const id of ['lang', 'lang2']) {   // in the top bar, or in the menu where the bar is too narrow
+    $(id).hidden = page === 'ja';
+    $(id).textContent = page === 'zh' ? '日文名' : 'JP names';
+    $(id).setAttribute('aria-pressed', jp);
+    $(id).title = page === 'zh' ? '在遊戲名稱旁加上日文' : 'Show the Japanese name beside each game name';
+  }
+  document.documentElement.lang = page === 'zh' ? 'zh-Hant' : page;
   document.documentElement.dataset.page = page;
 }
 // the text written in index.html: each element marked data-t, its links kept as they are
@@ -1747,7 +1764,7 @@ const TITLE = document.title;
 function drawStatic() {
   for (const [el, html] of STATIC) {
     const links = [], key = html.replace(/\s+/g, ' ').trim().replace(/<a [^>]*>.*?<\/a>/g, a => `{${links.push(a) - 1}}`);
-    el.innerHTML = page === 'zh' ? tw(key).replace(/\{(\d+)\}/g, (m, i) => links[i] ?? m) : html;
+    el.innerHTML = page !== 'en' ? tw(key).replace(/\{(\d+)\}/g, (m, i) => links[i] ?? m) : html;
   }
   document.title = tw(TITLE);
 }
@@ -1755,11 +1772,10 @@ function show(k) { tab = k; menuOpen = false; history.replaceState(null, '', '#'
 $('tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) show(b.id.slice(2)) });
 $('navBtn').addEventListener('click', () => { menuOpen = !menuOpen; drawTabs() });
 for (const id of ['main', 'brand']) $(id).addEventListener('click', e => { const a = e.target.closest('a[data-tab]'); if (a) { e.preventDefault(); show(a.dataset.tab) } });
-$('lang').addEventListener('click', () => { jp = !jp; store('ffxi-trial:lang:v1', jp ? 'ja' : 'en'); all() });
+for (const id of ['lang', 'lang2']) $(id).addEventListener('click', () => { jp = !jp; store('ffxi-trial:lang:v1', jp ? 'ja' : 'en'); all() });
 $('page').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b || b.dataset.page === page) return;
-  page = b.dataset.page; store('ffxi-trial:page:v1', page);
-  if (page === 'zh' && store('ffxi-trial:lang:v1') === null) { jp = true; store('ffxi-trial:lang:v1', 'ja') }   // Chinese starts with Japanese names beside
+  page = b.dataset.page; store('ffxi-trial:page:v1', page); jp = wantJp();
   drawStatic(); all();
 });
 function all() { const f = document.activeElement && document.activeElement.id; hideTip(); MARKS.clear(); drawTabs(); drawMe(); drawStory(); drawPlan(); drawMounts(); drawJob(); drawRoe(); drawSparks(); drawPoints(); drawLogin(); drawRoute(); drawTrust(); drawFast(); drawRov(); drawTerms(); drawGear(); drawCraft(); drawCamps(); drawLevel() ; drawNow(); if (f && $(f) && document.activeElement !== $(f)) $(f).focus() }

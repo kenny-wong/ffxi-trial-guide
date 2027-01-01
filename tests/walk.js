@@ -1,15 +1,15 @@
-// Take the Chinese page through many characters, dates and controls, so every piece of page text is asked for once.
+// Take the Chinese or Japanese page through many characters, dates and controls, so every piece of page text is asked for once.
 const { openPage, element } = require('./fake-page.js');
 
 const LEVELS = [1, 2, 9, 10, 11, 15, 17, 18, 19, 20, 21, 25, 29, 30, 40, 45, 49, 50, 51, 55, 60, 65, 70, 74, 75];
 const DATES = [[2026, 11, 14, 4], [2026, 11, 20, 20], [2026, 11, 26, 12], [2027, 0, 5, 12], [2027, 0, 15, 12], [2027, 1, 20, 12]].map(a => Date.UTC(...a));
 const values = (p, id) => [...p.$(id).innerHTML.matchAll(/<option value="([^"]*)"/g)].map(m => m[1]);
 
-function walk(seen = () => {}) {
+function walk(lang, seen = () => {}) {
   const missing = new Set(), ids = new Set();
   const open = opts => {
-    const p = openPage({ ...opts, storage: { 'ffxi-trial:page:v1': 'zh', ...opts.storage } });
-    const end = () => { for (const k of p.win.ZH_MISS) missing.add(k) };
+    const p = openPage({ ...opts, storage: { 'ffxi-trial:page:v1': lang, ...opts.storage } });
+    const end = () => { for (const k of p.win.TEXT_MISS) missing.add(k) };
     const note = () => {
       const h = p.html();
       seen(h);
@@ -29,7 +29,7 @@ function walk(seen = () => {}) {
   }
 
   // a character who has done everything there is to tick, and one with everything but the licence
-  const all = openPage({ storage: { 'ffxi-trial:page:v1': 'zh' } });
+  const all = openPage({ storage: { 'ffxi-trial:page:v1': lang } });
   const TRUSTS = [...all.html().matchAll(/data-trust="([^"]+)"/g)].map(m => m[1]);
   const every = [...ids];
   for (const level of [1, 20, 50, 75]) for (const now of DATES) for (const trusts of [[], ['Valaineral', 'Joachim'], TRUSTS]) {

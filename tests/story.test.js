@@ -10,18 +10,21 @@ const read = f => fs.readFileSync(path.join(pub, f), 'utf8');
 const win = {};
 vm.runInNewContext(read('story.js') + read('storypics.js') + read('icons.js'), { window: win });
 const { STORY, STORYPICS, ICONS } = win;
-// every [English, Chinese] pair of a chapter
+// every [English, Chinese, Japanese] text of a chapter
 const texts = c => [c.name, c.line, ...c.beats.map(b => b[1]), ...c.cast.map(p => p[1]), ...(c.end ? [c.end[1]] : [])];
 const names = s => (s.match(/\{[^}]+\}/g) || []).map(x => x.slice(1, -1));
 const pane = opts => openPage({ hash: '#story', ...opts }).$('storyPane').innerHTML;
 
-test('every story text is written in both languages and names the same people and places', () => {
+test('every story text is written in all three languages and names the same people and places', () => {
   for (const c of STORY.chapters) for (const t of texts(c)) {
-    assert.equal(t.length, 2, `${c.id}: ${t[0]}`);
+    assert.equal(t.length, 3, `${c.id}: ${t[0]}`);
     assert.ok(t[0] && /[一-鿿]/.test(t[1]), `Chinese for: ${t[0]}`);
-    const en = new Set(names(t[0])), zh = new Set(names(t[1]));
-    for (const x of [...en, ...zh]) assert.ok(STORY.names[x], `${c.id}: {${x}} is in names`);
-    for (const x of en) assert.ok(zh.has(x), `${c.id}: {${x}} is missing in the Chinese of: ${t[0]}`);
+    assert.match(t[2], /[ぁ-んァ-ヶ]/, `Japanese for: ${t[0]}`);
+    for (const other of [t[1], t[2]]) {
+      const en = new Set(names(t[0])), own = new Set(names(other));
+      for (const x of [...en, ...own]) assert.ok(STORY.names[x], `${c.id}: {${x}} is in names`);
+      for (const x of en) assert.ok(own.has(x), `${c.id}: {${x}} is missing in: ${other}`);
+    }
   }
 });
 
@@ -47,6 +50,8 @@ test('the Chinese story shows Japanese names beside, and the English one only wh
   assert.ok(zh.includes('<span lang="ja">ジラートの幻影</span>'));
   assert.ok(!/[぀-ヿ]/.test(pane().replace(/<span class="en" lang="ja">.*?<\/span>/g, '')));
   assert.ok(!/\{|undefined/.test(zh));
+  const ja = pane({ search: '?lang=ja' });
+  assert.ok(ja.includes('<h2>闇の王の復活</h2>') && ja.includes('ライオン') && !/\{|undefined|class="en" lang="ja"/.test(ja));
 });
 
 test('every story picture is on disk and used, and every tab has an icon, a banner and a place in the menu', () => {

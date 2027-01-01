@@ -127,6 +127,9 @@ window.ZH = {names: {
 "Sheep": "綿羊",
 "Fenrir": "芬里爾",
 }, text: {
+"{0} tricks": "{0}小技巧",
+"none": "沒有",
+"points": "點",
 "A mount to ride: a unicorn. It only makes you travel faster. Show this item to Mapitoto in {0} once you have the chocobo licence and the raptor: before that he does nothing with it. See the {1} tab.": "一隻可以騎的坐騎：獨角獸，只用來走得更快。拿到陸行鳥執照和猛龍後，把這物品給 {0} 的 Mapitoto 看；之前他不會有任何反應。見{1}分頁。",
 "Ixion mount (a unicorn to ride) for 10 login points": "10 登入點數換 Ixion 坐騎（可以騎的獨角獸）",
 "The item {0} at the Greeter Moogle in Port Bastok (J-13).": "在 Port Bastok (J-13) 的 Greeter Moogle 換物品 {0}。",
@@ -742,7 +745,7 @@ window.ZH = {names: {
 "Before 18, when you have no {0} yet, use the band": "18 級前還沒有 {0} 時，用指環",
 "Know when one has run out": "知道何時用完",
 "The bonus shows as a status icon. When the icon is gone, the next ring is safe to use": "加成會顯示為狀態圖示。圖示消失後，下一隻戒指就可以放心使用",
-"At +150% you reach the 30,000 cap after 20,000 normal EXP; at +50%, after 30,000 normal EXP": "+150% 在賺到 20,000 普通經驗值後達到 30,000 上限；+50% 則要 30,000 普通經驗值",
+"At +150% you reach a 30,000 cap after 20,000 normal EXP. At +50% a 15,000 cap takes 30,000 normal EXP": "+150% 在賺到 20,000 普通經驗值後達到 30,000 上限；+50% 的 15,000 上限則要賺 30,000 普通經驗值",
 "The bonus stays if you take the ring off, change job or die": "脫下戒指、轉職或死亡，加成仍然保留",
 "How to use one": "使用方法",
 "Put it on in a ring slot, wait a few seconds, then use it from Items, or type <code>/item \"{0}\" &lt;me&gt;</code>": "裝到戒指欄，等幾秒，再從 Items 使用，或輸入 <code>/item \"{0}\" &lt;me&gt;</code>",

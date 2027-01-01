@@ -28,9 +28,9 @@ npm run deploy   # wrangler pages deploy --branch main
 
 - Plain HTML/CSS/JS, no build, no runtime dependencies. Classic scripts (not modules) so `public/index.html` also
   works from `file://`, which the user used before it was a site.
-- `public/index.html` loads `data.js`, `desc.js`, `regimes.js`, `pics.js`, `sparks.js`, `points.js`, `icons.js`, `storypics.js`, `story.js`, `zh.js`, `logic.js`, `app.js` in that order (`tests/fake-page.js` and `tests/page.test.js` list them too). No inline script
+- `public/index.html` loads `data.js`, `desc.js`, `regimes.js`, `pics.js`, `sparks.js`, `points.js`, `icons.js`, `storypics.js`, `story.js`, `zh.js`, `ja.js`, `logic.js`, `app.js` in that order (`tests/fake-page.js` and `tests/page.test.js` list them too). No inline script
   (CSP `script-src 'self'` in `public/_headers`); inline `style=` attributes are allowed (`style-src 'unsafe-inline'`).
-  Google Fonts (Barlow; Marcellus and Noto Serif TC for titles) is the only outside resource.
+  Google Fonts (Barlow; Marcellus and Noto Serif TC / JP for titles) is the only outside resource.
 - `logic.js`: DOM-free progress logic (`stepStates`, `levelRow`, `parseMe`), exported as `window.Logic` or by
   `module.exports` for the tests.
 - `app.js`: everything else. Name helpers: `I`, `Z`, `ZN`, `Q`, `KI`, `AC`, `JB`, `SP`, `L2`, `TE` return a name as
@@ -62,7 +62,7 @@ with an icon per tab in five coloured groups (`GROUPS`), and a picture banner on
 The main story from the first game to The Voracious Resurgence, asked for by the user: brief, with character photos and
 scenes, in Chinese with Japanese names.
 
-- `story.js` (window.STORY): `names` and `chapters`; every text is `[English, Chinese]` side by side, not in `zh.js`.
+- `story.js` (window.STORY): `names` and `chapters`; every text is `[English, Chinese, Japanese]` side by side, not in `zh.js` / `ja.js`.
   `{Name}` is replaced by the name, with its Japanese the first time in a chapter. Japanese names are from the game or
   well known; a name not sure of has `''` and shows in English only (Gumbah, Raebrimm, Gloom Phantom).
 - Endings are folded (`<details>`), with one switch for all (`ffxi-trial:endings:v1`). Keep spoilers out of the rest.
@@ -84,18 +84,29 @@ that sends you somewhere is never a paragraph. Pieces in `app.js`, beside `stepL
 - Job paths ("Lv 1-4 ...") stay as short sentences: they are advice, not places to go.
 - In a box use `itemName(id)`, not `itemChip(id)`: the icon breaks the line.
 
-## Two languages (0.11.0, 2026-12-26)
+## Three languages (Chinese 0.11.0, Japanese 0.19.0, 2027-01-01)
 
-- `page` = 'en' | 'zh' (`ffxi-trial:page:v1`, or `?lang=zh|en`); `jp` = show Japanese names (`ffxi-trial:lang:v1`
-  'ja' | 'en'; on by default the first time Chinese is chosen). The user asked: Chinese like the English, with JP beside.
+- `page` = 'en' | 'zh' | 'ja' (`ffxi-trial:page:v1`, or `?lang=en|zh|ja`), three buttons in the top bar. The user asked
+  (2027-01-01): three languages, and English fully English, menu too, but with Japanese names for terms on request.
+- `jp` = the game's Japanese beside each game name on the English and Chinese pages (`ffxi-trial:lang:v1` 'ja' | 'en'; off
+  at first on English, on at first on Chinese). Its button is `#lang` in the top bar and `#lang2` at the end of the menu
+  on phones, hidden on the Japanese page. **Never let it change a label of the page itself**: tab names, banners and
+  buttons stay in one language (`ui(en, ja)`, not `plain` or `NM`).
+- The Japanese page shows the Japanese names alone. NPCs to talk to and monsters stay in Roman letters, as the Japanese
+  client shows them.
 - **All new page text must be translatable**: ``tx`...` `` for a template, `tw('...')` for a plain string (also for
   strings from data tables, at the place they are shown), `data-t` on a fixed element in `index.html`. Then add the
-  Chinese to `public/zh.js` `text`, keyed by the English with `{0}`, `{1}` for values. `npm test` fails on a missing one.
+  Chinese to `public/zh.js` and the Japanese to `public/ja.js` (`text`, keyed by the English with `{0}`, `{1}` for
+  values). `npm test` fails on a missing one (`tests/lang.test.js`, `walk-zh.test.js`, `walk-ja.test.js`).
 - `zh.js` `names`: only settled Chinese words (jobs, Trust, skills, slots, crafts, monster families). Items, spells,
   zones, quests, NPCs and Trusts stay English (+ Japanese). Never put ability names there.
+- `ja.js` `names`: Japanese for names that have none in `data.js` / `app.js` (traits, orbs, guild ranks, timed
+  challenges, Rhapsodies missions), shown with `W(en)`. Objective names come from FF11用語辞典. No Japanese was found for
+  the mission "Resonance" or the story's Seed Crystal, Raebrimm and Gloom Phantom: they stay English.
+- Prices and EXP amounts go through `GIL(v)` and `EXP(t)`.
 - Name helpers return HTML: wrap them in `strip()` inside an attribute (`data-l`, `aria-label`, `data-tip`).
 - Don't split a translated string on English punctuation or brackets.
-- Tutorial texts end `... Reward: x` in English and `...獎勵：x` in Chinese (the Plan tab splits on either).
+- Tutorial texts end `... Reward: x` in English `...獎勵：x` in Chinese and `...報酬：x` in Japanese (the Plan tab splits on any).
 
 ## Eminence and Points tabs (0.16.0, 2027-01-01)
 

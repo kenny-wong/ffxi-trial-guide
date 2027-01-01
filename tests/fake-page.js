@@ -6,7 +6,7 @@ const vm = require('node:vm');
 const pub = path.join(__dirname, '..', 'public');
 const read = f => fs.readFileSync(path.join(pub, f), 'utf8');
 const script = f => new vm.Script(read(f), { filename: f });
-const DATA = ['data.js', 'desc.js', 'regimes.js', 'pics.js', 'sparks.js', 'points.js', 'icons.js', 'storypics.js', 'story.js', 'zh.js', 'logic.js'].map(script);
+const DATA = ['data.js', 'desc.js', 'regimes.js', 'pics.js', 'sparks.js', 'points.js', 'icons.js', 'storypics.js', 'story.js', 'zh.js', 'ja.js', 'logic.js'].map(script);
 const APP = script('app.js');
 const indexHtml = read('index.html');
 
@@ -44,7 +44,7 @@ function openPage({ storage = {}, now = Date.UTC(2026, 11, 26, 12), search = '',
     document: doc, Date: Clock, URLSearchParams, location: { search, hash }, history: { replaceState() {} },
     localStorage: { getItem: k => kept.has(k) ? kept.get(k) : null, setItem: (k, v) => kept.set(k, String(v)) },
     addEventListener() {}, scrollTo() {}, setInterval() {}, innerWidth: 1200, innerHeight: 900,
-    ResizeObserver: class { observe() {} }, ZH_MISS: new Set()
+    ResizeObserver: class { observe() {} }, TEXT_MISS: new Set()
   };
   win.window = win;
   vm.createContext(win);
