@@ -1703,16 +1703,16 @@ function drawStory() {
       <header>${img(c.scene, 's-scene', c.at)}<div class="s-figs">${c.figs.map(f => img(f, '')).join('')}</div>
         <div class="s-ct"><p class="s-yr">${k ? `<b>${k}</b>` : ''}${c.year ? `<span>${c.year}</span>` : ''}${trial[c.trial]()}</p>
         <h2>${esc(two(c.name))}</h2>${c.en ? `<p class="s-jt">${jaTitle(c)}<span>${esc(c.en)}</span></p>` : ''}<p class="s-ln">${say(c.line)}</p></div></header>
-      <div class="s-cb"><ol class="s-beats n${c.beats.length}">${c.beats.map(([p, t]) => `<li>${img(p, '')}<p>${say(t)}</p></li>`).join('')}</ol>
+      <div class="s-cb"><ol class="s-beats">${c.beats.map(([p, h, t]) => `<li>${img(p, '')}<div><h3>${esc(two(h))}</h3><p>${say(t)}</p></div></li>`).join('')}</ol>
       <h3>${ic('people')}${tw('Who you meet')}</h3><ul class="s-cast">${c.cast.map(person).join('')}</ul>
-      ${c.end ? `<details class="s-end"${endings ? ' open' : ''}><summary>${ic('eye')}<span>${tw('How it ends')}</span><small>${tw('Spoiler')}</small></summary><div>${img(c.end[0], '')}<p>${say(c.end[1])}</p></div></details>` : ''}</div></article>`;
+      ${c.end ? `<details class="s-end"${endings ? ' open' : ''}><summary>${ic('eye')}<span>${tw('How it ends')}</span><small>${tw('Spoiler')}</small></summary><div>${img(c.end[0], '')}<div>${c.end.slice(1).map(t => `<p>${say(t)}</p>`).join('')}</div></div></details>` : ''}</div></article>`;
   };
-  $('storyPane').innerHTML = `<div class="sintro"><p>${tw('Every chapter tells how it starts and who you meet. The ending stays folded until you open it.')}</p>
+  $('storyPane').innerHTML = `<div class="sintro"><p>${tw('Every chapter is told step by step. Only its ending stays folded until you open it.')}</p>
       <label class="tg"><input type="checkbox" id="stEnd"${endings ? ' checked' : ''}>${tw('Show every ending')}</label></div>
     <nav class="s-line" aria-label="${tw('Chapters')}">${S.map((c, k) => `<button type="button" data-jump="st-${c.id}">${img(c.scene, '', c.at)}<span><small>${c.year || tw('Before')}</small><b>${esc(two(c.name))}</b></span></button>`).join('')}</nav>
     ${S.map(chapter).join('')}
     <div class="note"><h3>${tw('Is there more to come?')}</h3><p>${tw('The Voracious Resurgence ended in 2023 and is the last big story so far. In his post of 31 December 2026 the producer said new, smaller stories are planned.')} <a href="https://www.playonline.com/pcd2/topics/ff11us/detail/40509/detail.html">${tw('Read the post')}</a></p></div>
-    <p class="cnt">${tw('Retold in short from the Final Fantasy Wiki and BG Wiki, so small details are left out. Pictures: BG Wiki. © SQUARE ENIX CO., LTD.')}</p>`;
+    <p class="cnt">${tw('Retold in our own words from the Final Fantasy Wiki and BG Wiki, so small details are left out. Pictures: BG Wiki. © SQUARE ENIX CO., LTD.')}</p>`;
 }
 $('storyPane').addEventListener('click', e => { const b = e.target.closest('button'); if (b && b.dataset.jump) $(b.dataset.jump).scrollIntoView({behavior: 'smooth'}) });
 $('storyPane').addEventListener('change', e => { if (e.target.id === 'stEnd') { endings = e.target.checked; store('ffxi-trial:endings:v1', endings ? '1' : '0'); drawStory(); $('stEnd').focus() } });

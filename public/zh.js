@@ -1648,9 +1648,9 @@ window.ZH = {names: {
 "Show every ending": "顯示所有結局",
 "Chapters": "章節",
 "Before": "序章",
-"Every chapter tells how it starts and who you meet. The ending stays folded until you open it.": "每一章介紹故事的開端和登場人物。結局會先收起，你想看才打開。",
+"Every chapter is told step by step. Only its ending stays folded until you open it.": "每一章都逐步講述故事。只有結局會先收起，你想看才打開。",
 "Is there more to come?": "還有後續嗎？",
 "Read the post": "閱讀原文",
 "The Voracious Resurgence ended in 2023 and is the last big story so far. In his post of 31 December 2026 the producer said new, smaller stories are planned.": "《蝕世之卵》在 2023 年完結，是目前最後一個大型故事。製作人在 2026 年 12 月 31 日的文章中表示，正計劃推出規模較小的新故事。",
-"Retold in short from the Final Fantasy Wiki and BG Wiki, so small details are left out. Pictures: BG Wiki. © SQUARE ENIX CO., LTD.": "根據 Final Fantasy Wiki 和 BG Wiki 濃縮改寫，省略了細節。圖片：BG Wiki。© SQUARE ENIX CO., LTD."
+"Retold in our own words from the Final Fantasy Wiki and BG Wiki, so small details are left out. Pictures: BG Wiki. © SQUARE ENIX CO., LTD.": "根據 Final Fantasy Wiki 和 BG Wiki 改寫，省略了部分細節。圖片：BG Wiki。© SQUARE ENIX CO., LTD."
 }};

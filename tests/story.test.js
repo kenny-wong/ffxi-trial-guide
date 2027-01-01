@@ -11,7 +11,7 @@ const win = {};
 vm.runInNewContext(read('story.js') + read('storypics.js') + read('icons.js'), { window: win });
 const { STORY, STORYPICS, ICONS } = win;
 // every [English, Chinese, Japanese] text of a chapter
-const texts = c => [c.name, c.line, ...c.beats.map(b => b[1]), ...c.cast.map(p => p[1]), ...(c.end ? [c.end[1]] : [])];
+const texts = c => [c.name, c.line, ...c.beats.flatMap(b => [b[1], b[2]]), ...c.cast.map(p => p[1]), ...(c.end || []).slice(1)];
 const names = s => (s.match(/\{[^}]+\}/g) || []).map(x => x.slice(1, -1));
 const pane = opts => openPage({ hash: '#story', ...opts }).$('storyPane').innerHTML;
 
@@ -30,6 +30,7 @@ test('every story text is written in all three languages and names the same peop
 
 test('the chapters run from the first game to the last story, each with pictures, people and a folded ending', () => {
   const years = Array.from(STORY.chapters.filter(c => c.year), c => +c.year.slice(0, 4));
+  for (const c of STORY.chapters) assert.ok(c.beats.length >= 5 && c.beats.every(b => b.length === 3) && (!c.end || c.end.length >= 3), `${c.id} is told step by step`);
   assert.equal(years[0], 2002);
   assert.equal(years.at(-1), 2020);
   assert.deepEqual(years, [...years].sort((a, b) => a - b));

@@ -7,7 +7,7 @@ Live: https://ffxi-trial.pages.dev
 What it covers:
 
 - **Plan**: the EXP curve to 75, set-up steps in Bastok, and Gulldago's ten tutorial quests
-- **Story**: the main story of Final Fantasy XI from the first game to the last chapter, told briefly with scenes and portraits; the endings stay folded until you open them
+- **Story**: the main story of Final Fantasy XI from the first game to the last chapter, told step by step with a picture for every step and portraits; the endings stay folded until you open them
 - **Job**: every trial job rated for solo play with Trusts, with a level-by-level path, abilities, spells and the Maat fight
 - **Trust**: the order to get every Trust the trial can reach, this month's login ciphers, and which three to call for your job
 - **Eminence**: Records of Eminence, how to earn Sparks of Eminence (with a clock for the 4-hour timed challenges), and everything Isakoth trades for them with its shop price and gil per Spark, what to buy by job and which pieces to sell to fill the trial's 100,000 gil wallet

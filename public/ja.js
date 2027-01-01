@@ -1588,11 +1588,11 @@ window.JA = {names: {
 "Show every ending": "結末をすべて表示",
 "Chapters": "章",
 "Before": "前日譚",
-"Every chapter tells how it starts and who you meet. The ending stays folded until you open it.": "各章で、物語の始まりと登場人物を紹介します。結末は、開くまで隠れています。",
+"Every chapter is told step by step. Only its ending stays folded until you open it.": "各章の物語を順を追って紹介します。結末だけは、開くまで隠れています。",
 "Is there more to come?": "続きはあるの？",
 "Read the post": "投稿を読む",
 "The Voracious Resurgence ended in 2023 and is the last big story so far. In his post of 31 December 2026 the producer said new, smaller stories are planned.": "「蝕世のエンブリオ」は2023年に完結し、今のところ最後の大きな物語です。プロデューサーは2026年12月31日の投稿で、新しい小さな物語を予定していると述べました。",
-"Retold in short from the Final Fantasy Wiki and BG Wiki, so small details are left out. Pictures: BG Wiki. © SQUARE ENIX CO., LTD.": "Final Fantasy WikiとBG Wikiをもとに短くまとめたもので、細かい部分は省いています。画像：BG Wiki。© SQUARE ENIX CO., LTD.",
+"Retold in our own words from the Final Fantasy Wiki and BG Wiki, so small details are left out. Pictures: BG Wiki. © SQUARE ENIX CO., LTD.": "Final Fantasy WikiとBG Wikiをもとに書き直したもので、細かい部分は省いています。画像：BG Wiki。© SQUARE ENIX CO., LTD.",
 "{0} tricks": "{0}のコツ",
 "none": "なし",
 "points": "ポイント"

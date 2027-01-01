@@ -57,14 +57,15 @@ with an icon per tab in five coloured groups (`GROUPS`), and a picture banner on
 - Styles of the menu and the story use names of their own (`.sidenav`, `.s-...`): `.side` and `.jt` already belong to the
   step lists and the glossary, and a clash once emptied the Trust steps.
 
-## Story tab (0.18.0)
+## Story tab (0.18.0, step by step since 0.20.0)
 
-The main story from the first game to The Voracious Resurgence, asked for by the user: brief, with character photos and
-scenes, in Chinese with Japanese names.
+The main story from the first game to The Voracious Resurgence, asked for by the user with character photos and
+scenes, and then "more detail" (2027-01-01): each chapter is told in 5 to 11 numbered steps.
 
 - `story.js` (window.STORY): `names` and `chapters`; every text is `[English, Chinese, Japanese]` side by side, not in `zh.js` / `ja.js`.
   `{Name}` is replaced by the name, with its Japanese the first time in a chapter. Japanese names are from the game or
   well known; a name not sure of has `''` and shows in English only (Gumbah, Raebrimm, Gloom Phantom).
+- A step is `[picture, title, text]` in `beats`; `end` is `[picture, paragraph, paragraph, ...]`.
 - Endings are folded (`<details>`), with one switch for all (`ffxi-trial:endings:v1`). Keep spoilers out of the rest.
 - Pictures: `python tools/fetch_story.py` takes them from BG Wiki (one polite queue, kept in `.cache/story/`), cuts out
   figures on a white backdrop, and writes `storypics.js`, `img/story/` and `img/banner/`. Every picture must be used.
