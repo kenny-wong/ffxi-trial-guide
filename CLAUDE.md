@@ -43,6 +43,19 @@ npm run deploy   # wrangler pages deploy --branch main
   `ffxi-trial:level:v1`, `ffxi-trial:job:v1`, `ffxi-trial:lang:v1`. All localStorage access goes through `store()`.
 - Any change redraws everything with `all()` (cheap enough, keeps focus by element id).
 
+## How a step is drawn (0.17.0, 2027-01-01)
+
+The user liked the cards made for the San d'Oria / Windurst Trust step and asked for every step to look like them. A step
+that sends you somewhere is never a paragraph. Pieces in `app.js`, beside `stepList()`:
+
+- `boxes([[who or what, where, what it gives], ...])`: numbered boxes with arrows; `spot(zone, pos)` writes the place, and
+  `MAAT()`, `GULLDAGO()`, `STAR()` (Clarion Star), `ISACIO()`, `MAPITOTO()` are people used often.
+- `gets([[picture, name, where], ...])`: things to collect, with the monster or item picture. `tipRow()`: short tips under it.
+- `trustCard(name, road)`: the one card for a Trust, on the steps and in the full list. How to get each is `HOW` (boxes), the
+  walks are `ROADS`. A step gives `pv`, its one-line text when folded (the Now tab shows the same sentence).
+- Job paths ("Lv 1-4 ...") stay as short sentences: they are advice, not places to go.
+- In a box use `itemName(id)`, not `itemChip(id)`: the icon breaks the line.
+
 ## Two languages (0.11.0, 2026-12-26)
 
 - `page` = 'en' | 'zh' (`ffxi-trial:page:v1`, or `?lang=zh|en`); `jp` = show Japanese names (`ffxi-trial:lang:v1`
@@ -117,8 +130,8 @@ game name is (user didn't know what Ixion was). Pictures: `MOUNTS` in `tools/fet
   Crafting only looks at it (`jView` / `gView`); only My character changes your job (2026-12-26).
 - Jubilee Ring: Adventurer Gratitude Campaign, ends 31 January 2027 (`JUBILEE_END`); it stacks with the other rings.
 - The San d'Oria and Windurst Trust quests are talk-only once Trust: Bastok is done; only a character's first Trust quest
-  needs the Trust called outside town (BG Wiki, 2026-12-31). Drawn by `nationCards()`; a step's extra html goes in the
-  third part of its `order` entry, so the Now tab keeps the short sentence.
+  needs the Trust called outside town (BG Wiki, 2026-12-31). Drawn by `nationCards()`; a step's cards go in the third
+  part of its `order` entry, so the Now tab keeps the short sentence.
 - What each quest Trust needs is `TRUST_NEEDS` in `logic.js` (a test keeps it covering every Trust). The cards mark it
   against My character. Add a condition there, from the wiki's own words, rather than in a card's sentence. The page
   has twice missed a condition (Halver, ranks): check all of a Trust's conditions before writing how to get it.

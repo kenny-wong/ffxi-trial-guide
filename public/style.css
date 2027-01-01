@@ -184,12 +184,20 @@ tr.no td{color:var(--soft)}
 .nats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:10px;margin-top:10px}
 .nat{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px;display:flex;flex-direction:column;gap:8px}
 .nat .who h3{margin:0}.nat .tchip{margin-top:4px}.nat h4{margin:2px 0 -3px;font-size:13.5px}
-.talk{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;counter-reset:talk}
+.nat.got{border-color:var(--bar)}.nat.locked{border-style:dashed}.nat>p{font-size:14px}
+.sl .b h4{margin:10px 0 0;font-size:13.5px}.sl .b .nat h4{margin:2px 0 -3px}
+/* numbered boxes: as many across as fit; the arrow before the first box of a row is cut off */
+.talk{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,118px),1fr));gap:8px 18px;counter-reset:talk;overflow:clip}
+.sl .b>.talk,.rov .talk{margin-top:8px;grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr))}
 .talk li{position:relative;background:var(--plane);border-radius:8px;padding:6px 9px;counter-increment:talk;line-height:1.35}
 .talk li+li::before{content:'→';position:absolute;left:-15px;top:50%;translate:0 -50%;color:var(--soft);font-weight:700}
 .talk b{display:block;font-size:15px}.talk b::before{content:counter(talk) '. ';color:var(--hot)}
-.talk span,.talk small{display:block}.talk small{font-size:12.5px;color:var(--soft);margin-top:3px}
-.road{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:5px 16px}
+.nw{white-space:nowrap}.talk li>span,.talk li>small{display:block}.talk li:only-child{max-width:380px}.plane .sl .b>.talk>li{background:var(--card)}
+.talk small{font-size:12.5px;color:var(--soft);margin-top:3px}
+.gets{list-style:none;margin:8px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:7px}
+.gets li{display:grid;grid-template-columns:44px minmax(0,1fr);gap:0 10px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 9px}
+.gets .pic{width:44px;height:44px;grid-row:span 2}.gets b{align-self:end;font-size:14.5px;line-height:1.3}.gets .meta{align-self:start;line-height:1.35}
+.road{list-style:none;margin:0;padding:0;overflow:clip;display:flex;flex-wrap:wrap;gap:5px 16px}
 .road li{position:relative;border:1px solid var(--line);border-radius:6px;padding:1px 7px;font-size:12.5px;line-height:1.35}
 .road li+li::before{content:'›';position:absolute;left:-11px;top:50%;translate:0 -50%;color:var(--soft);font-weight:700}
 .road small{display:block;font-size:11.5px;color:var(--soft)}

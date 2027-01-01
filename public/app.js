@@ -76,9 +76,21 @@ const NINE = ['Naji', 'Ayame', 'Volker', 'Excenmille', 'Curilla', 'Trion', 'Kupi
 const SPH = t => ME.trusts.length && !hasT(t) ? `<span class="miss" title="${tx`Not yet`}">${SP(t)}</span>` : SP(t);
 
 /* step lists: done and later steps fold to one line, the current ones stay open.
-   item: {id, label (html), body (html), done, need (can do it now), check (tick box), mark(on) (what ticking sets), skip (text)} */
+   item: {id, label (html), body (html), done, need (can do it now), pv (the folded line, else the body), check (tick box), mark(on) (what ticking sets), skip (text)} */
 const OPEN = new Map(), MARKS = new Map();   // steps opened or closed by hand; what each tick box sets
 const strip = h => String(h).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+// the pieces a step is drawn with: numbered boxes (who or what, where, what it gives), things to get with a picture,
+// cards side by side, and short tips under them. Every text is html.
+const spot = (zone, pos) => `${Z(zone)}${pos ? ` <span class="nw">(${pos})</span>` : ''}`;
+const boxes = list => `<ol class="talk">${list.map(([who, where, gives]) => `<li><b>${who}</b>${where ? `<span>${where}</span>` : ''}${gives ? `<small>${gives}</small>` : ''}</li>`).join('')}</ol>`;
+const gets = list => `<ul class="gets">${list.map(([img, what, where]) => `<li><span class="pic">${img}</span><b>${what}</b><span class="meta">${where}</span></li>`).join('')}</ul>`;
+const cards = list => `<div class="nats">${list.join('')}</div>`;
+const wayCard = (title, body) => `<article class="nat"><h3>${title}</h3>${body}</article>`;
+const tipRow = list => `<div class="tips">${list.map(([h, p]) => `<div><h3>${h}</h3><p>${p}</p></div>`).join('')}</div>`;
+const itemName = id => `<span data-item="${id}" tabindex="0">${I(id)}</span>`;
+const MAAT = gives => ['Maat', spot("Ru'Lude Gardens", 'H-5'), gives];
+const GULLDAGO = gives => ['Gulldago', spot('Bastok Markets', 'D-11'), gives];
+const STAR = gives => ['Clarion Star', spot('Port Bastok', 'K-7'), gives];
 function stepList(items, sequential = false) {
   const states = Logic.stepStates(items, sequential);
   const rows = items.map((it, k) => {
@@ -87,7 +99,7 @@ function stepList(items, sequential = false) {
     const def = ME.all || st === 'now' || st === 'info', open = OPEN.has(it.id) ? OPEN.get(it.id) : def;
     const tag = st === 'done' ? tx`<span class="tag g" data-tip="${tx`You have done this step`}">${tx`Done`}</span>` : st === 'now' ? tx`<span class="tag h" data-tip="${tx`You can do this step now`}">${tx`Now`}</span>` : st === 'skip' ? `<span class="tag" data-tip="${tx`This chance has passed`}">${esc(it.skip)}</span>` : '';
     const ck = it.check ? `<input type="checkbox" class="ck" data-step="${esc(it.id)}"${it.done ? ' checked' : ''} aria-label="${tx`Done: ${strip(it.label)}`}" data-tip="${tx`Tick when you have done this step: it folds away and the next one opens`}">` : '<span></span>';
-    return `<li class="${st}">${ck}<details data-id="${esc(it.id)}" data-def="${def ? 1 : 0}"${open ? ' open' : ''}><summary><span class="lv">${it.label}</span><span class="pv">${strip(it.body)}</span>${it.side !== undefined ? `<span class="sd">${it.side}</span>` : ''}${tag}</summary><div class="b">${it.body}</div></details></li>`;
+    return `<li class="${st}">${ck}<details data-id="${esc(it.id)}" data-def="${def ? 1 : 0}"${open ? ' open' : ''}><summary><span class="lv">${it.label}</span><span class="pv">${strip(it.pv ?? it.body)}</span>${it.side !== undefined ? `<span class="sd">${it.side}</span>` : ''}${tag}</summary><div class="b">${it.body}</div></details></li>`;
   });
   return `<ol class="sl${items.some(it => it.side !== undefined) ? ' side' : ''}">${rows.join('')}</ol>`;
 }
@@ -247,50 +259,83 @@ function drawCamps() {
 $('bandChips').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { band = +b.dataset.b; drawCamps() } });
 
 /* plan + cap quests */
+// [cap, new cap, from level, quest, the folded line, body]
 const quests = () => [
-  [50, 55, 50, 'In Defiant Challenge', tx`Bring ${itemChip(1090)} (Garlaige Citadel), ${itemChip(1089)} (Crawlers' Nest) and ${itemChip(1088)} (Eldieme Necropolis) to Maat. Each drops from the monster shown, or comes as three pieces from ??? spots in that area. Bring ${SP('Sneak')} and ${SP('Invisible')}, or ${itemChip(4165)} and ${itemChip(4164)}.`,
-    [['bomb','Explosure'],['funguar','Exoray'],['skeleton','Lich']]],
-  [55, 60, 51, 'Atop the Highest Mountains', tx`Click the ??? at the back of three caves in ${Z('Xarcabard')} for ${KI('round frigicite')}, ${KI('square frigicite')} and ${KI('triangular frigicite')}. Each cave has a guard monster: your Trusts can hold it while you click.`,
-    [['tiger','Boreal Tiger'],['coeurl','Boreal Coeurl'],['hound','Boreal Hound']]],
-  [60, 65, 56, 'Whence Blows the Wind', tx`Get three crests: ${KI('Orcish crest')} in ${Z('Monastic Cavern')}, ${KI('Quadav crest')} in ${Z('Qulun Dome')} and ${KI('Yagudo crest')} in ${Z('Castle Oztroja')}. Needs Rank 4 and Mission 4-1 started, which give the key items that open the doors. A 2016 route then got the Qulun Dome key items from Paya-Sabya and Muckvix with a Quadav Augury Shell and a Quadav Charm (drops in ${Z('Beadeaux')}), and the Yagudo Torch from the Tenshodo in ${Z('Lower Jeuno')}.`,
-    [['orc','Orcs'],['quadav','Quadav'],['yagudo','Yagudo']]],
-  [65, 70, 61, 'Riding on the Clouds', tx`Trade one ${itemChip(1127)} to each of four townspeople Maat hints at: one in San d'Oria, Bastok and Windurst, and one in Selbina or Mhaura. Seals drop from level 50–69 monsters that check as Easy Prey or higher. Short of Kindred's Seals? Shemo and Shami in ${Z('Port Jeuno')} trade other seal types for them. The townspeople change each time, so unlock every Home Point and Survival Guide early.`, []],
-  [70, 75, 66, 'Shattering Stars', gJob === 5
-    ? tx`Fight Maat one on one, with no Trusts and no support job. As ${JB('Thief')}, use ${AC('Steal')} on Platinum Quadav in ${Z('Beadeaux')} for ${itemChip(1431)}, go to ${Z('Waughroon Shrine')}, then steal his ${itemChip(4181)} to win. Don't carry one in. A testimony lasts three tries.`
-    : tx`Fight Maat one on one, with no Trusts and no support job. As ${JB(JOBS[gJob])}, bring ${itemChip(TESTIMONY[gJob])} to ${Z(maatArena(gJob))}. Get it from: ${maatSrc(gJob)}. ${maatSpecial(gJob)} A testimony lasts three tries.`,
-    gJob === 5 ? [['quadav','Platinum Quadav']] : gJob === 4 ? [['magic_pot','Magic Pot'], ['quadav','Ruby Quadav']] : []]];
+  [50, 55, 50, 'In Defiant Challenge', tw('Bring Maat three items from three dungeons.'),
+    gets([[famPic('bomb', 'Explosure'), itemName(1090), `Explosure · ${Z('Garlaige Citadel')}`], [famPic('funguar', 'Exoray'), itemName(1089), `Exoray · ${Z("Crawlers' Nest")}`],
+      [famPic('skeleton', 'Lich'), itemName(1088), `Lich · ${Z('The Eldieme Necropolis')}`]])
+    + boxes([MAAT(tw('Starts the quest')), [tw('Collect the three items'), '', tw('Each drops from the monster shown')], MAAT(tx`Trade all three: your cap is ${55}`)])
+    + tipRow([[tw('No luck with the drops?'), tw('Each item also comes as three pieces from ??? spots in the same area.')],
+      [tw('Get through unseen'), tx`Bring ${SP('Sneak')} and ${SP('Invisible')}, or ${itemChip(4165)} and ${itemChip(4164)}.`]])],
+  [55, 60, 51, 'Atop the Highest Mountains', tx`Click the ??? in three caves in ${Z('Xarcabard')}.`,
+    gets([[famPic('tiger', 'Boreal Tiger'), KI('round frigicite'), tx`Guard: ${'Boreal Tiger'}`], [famPic('coeurl', 'Boreal Coeurl'), KI('square frigicite'), tx`Guard: ${'Boreal Coeurl'}`],
+      [famPic('hound', 'Boreal Hound'), KI('triangular frigicite'), tx`Guard: ${'Boreal Hound'}`]])
+    + boxes([MAAT(tw('Starts the quest')), [tw('Three caves'), Z('Xarcabard'), tw('Click the ??? at the back of each cave')], MAAT(tx`Talk to him with all three: your cap is ${60}`)])
+    + tipRow([[tw('The guards'), tw('Each cave has a guard monster: your Trusts can hold it while you click.')]])],
+  [60, 65, 56, 'Whence Blows the Wind', tw('Get a crest from each of the three beastman strongholds. Needs Rank 4.'),
+    `<ul class="needs"><li class="${ME.rank >= 4 ? 'yes' : 'no'}">${tx`Rank ${4}`}</li><li class="todo">${tx`Bastok Mission 4-1 (${TE('mission0:Magicite', 'Magicite')}) started`}</li></ul>`
+    + gets([[famPic('orc', 'Orcs'), KI('Orcish crest'), Z('Monastic Cavern')], [famPic('quadav', 'Quadav'), KI('Quadav crest'), Z('Qulun Dome')], [famPic('yagudo', 'Yagudo'), KI('Yagudo crest'), Z('Castle Oztroja')]])
+    + boxes([MAAT(tw('Starts the quest')), [tw('Get the three crests'), '', tw('One in each stronghold above')], MAAT(tx`Talk to him with all three: your cap is ${65}`)])
+    + tipRow([[tw('Why Mission 4-1'), tw('It gives the key items that open the doors.')],
+      [tx`The way into ${Z('Qulun Dome')}`, tx`A 2016 route got its key items from Paya-Sabya and Muckvix, for a Quadav Augury Shell and a Quadav Charm (drops in ${Z('Beadeaux')}).`],
+      [tx`The way into ${Z('Castle Oztroja')}`, tx`The same route got the Yagudo Torch from the Tenshodo in ${Z('Lower Jeuno')}.`]])],
+  [65, 70, 61, 'Riding on the Clouds', tx`Trade one ${I(1127)} to each of four townspeople.`,
+    boxes([MAAT(tw('Gives four clues, one for each person')), ["San d'Oria", '', tx`Trade 1 ${itemName(1127)}`], ['Bastok', '', tx`Trade 1 ${itemName(1127)}`], ['Windurst', '', tx`Trade 1 ${itemName(1127)}`],
+      [tx`${Z('Selbina')} or ${Z('Mhaura')}`, '', tx`Trade 1 ${itemName(1127)}`], MAAT(tx`Talk to him with the four stones: your cap is ${70}`)])
+    + tipRow([[tw('Where the seals come from'), tw('Level 50–69 monsters that check as Easy Prey or higher.')],
+      [tw('Short of seals?'), tx`Shemo and Shami in ${Z('Port Jeuno')} trade other seal types for them.`],
+      [tw('Travel first'), tw('The townspeople change each time, in any order, so unlock every Home Point and Survival Guide early.')]])],
+  [70, 75, 66, 'Shattering Stars', tw('Fight Maat one on one, with no Trusts and no support job.'),
+    (gJob === 5 ? gets([[famPic('quadav', 'Platinum Quadav'), itemName(TESTIMONY[5]), `Platinum Quadav · ${Z('Beadeaux')}`]])
+      : gJob === 4 ? gets([[famPic('magic_pot', 'Magic Pot'), itemName(TESTIMONY[4]), `Magic Pot · ${Z("Upper Delkfutt's Tower")}`], [famPic('quadav', 'Ruby Quadav'), itemName(TESTIMONY[4]), `Ruby Quadav · ${Z('Qulun Dome')}`]]) : '')
+    + boxes([MAAT(tx`Talk to him as a level 66–70 ${JB(JOBS[gJob])}`), [itemName(TESTIMONY[gJob]), '', tx`Get it from: ${maatSrc(gJob)}`], MAAT(tw('Trade him the testimony: he takes you to the fight')),
+      [tw('Fight Maat'), Z(maatArena(gJob)), tw('One on one: no Trusts, no support job')], MAAT(tx`Talk to him after you win: your cap is ${75}`)])
+    + tipRow([[tw('How to win'), maatSpecial(gJob)], [tw('Three tries'), tx`A testimony lasts three tries. If he doesn't take you there again, go to ${Z(maatArena(gJob))} through ${Z(maatVia(gJob))} and trade it to the Burning Circle.`]])]];
+// the two ways to a support job (BG Wiki, Elder Memories and Rhapsodies 1-4, read 1 January 2027)
+const ISACIO = gives => ['Isacio', spot('Selbina', 'G-10'), gives];
+const subWays = () => cards([
+  wayCard(tx`Way 1: ${Q('Elder Memories')}`, boxes([ISACIO(tw('Starts the quest at level 18')), [tw('Three drops'), '', tw('Damselfly Worm, Magicked Skull and Crab Apron')], ISACIO(tw('Trade them one at a time, in that order. Support jobs are unlocked'))])),
+  wayCard(tw("Way 2: Gilgamesh's letter, with nothing to trade him"), boxes([[tw('Rhapsodies 1-1 to 1-4'), '', tx`Finish them before you have a support job: see the ${TL('rov')} tab`], ISACIO(tw('Talk to him twice at level 18. Support jobs are unlocked'))]))]);
 function drawPlan() {
   $('jobPick').innerHTML = gJob !== 5 ? tx`You play ${JB(JOBS[gJob])}. The ${TL('job')} tab gives its path level by level and compares every job.` : tx`${JB('Thief')} is the job I'd pick: simple to play, better drops from ${AC('Treasure Hunter')}, and a shortcut against Maat. The ${TL('job')} tab compares every job and gives the full path.`;
-  const roeBody = tx`Talk to Isakoth in Bastok Markets (E-11). Objectives give EXP and ${SPK()}. He also sells gear for ${SPK()}. See the ${TL('roe')} tab.`;
+  const roePv = tx`Talk to Isakoth in Bastok Markets (E-11). Objectives give EXP and ${SPK()}. He also sells gear for ${SPK()}. See the ${TL('roe')} tab.`;
+  const roeBody = boxes([['Isakoth', spot('Bastok Markets', 'E-11'), tx`Starts ${ROE()}`], [tw('Do objectives'), '', tx`They give EXP and ${SPK()}`], ['Isakoth', spot('Bastok Markets', 'E-11'), tx`Buy gear with your ${SPK()}: see the ${TL('roe')} tab`]]);
   $('setup').innerHTML = stepList([
-    {id: 'set:roe', label: ROE(), body: roeBody, done: isDone('set:roe') || isDone('tut:4'), check: true},
-    {id: 'set:tut', label: tw('Signet and tutorial'), body: tx`Talk to Gulldago in Bastok Markets (D-11) and do his ten tutorial quests as you go (below). The fifth gives a free ${itemChip(15762)}, the seventh ${itemChip(28540)}, and the tenth, once you have a support job, ${itemChip(27556)}. See EXP rings in the ${TL('fast')} tab.`,
+    {id: 'set:roe', label: ROE(), body: roeBody, pv: roePv, done: isDone('set:roe') || isDone('tut:4'), check: true},
+    {id: 'set:tut', label: tw('Signet and tutorial'), pv: tw('Talk to Gulldago in Bastok Markets (D-11) and do his ten tutorial quests as you go (below).'),
+      body: boxes([GULLDAGO(tw('Gives ten small quests, listed below')), [tw('Do them as you level'), '', tw('Go back to him after each one')]])
+        + `<h4>${tw('The three rewards worth having')}</h4>` + gets([[icon(15762, ''), itemName(15762), tw('Fifth quest, free')], [icon(28540, ''), itemName(28540), tw('Seventh quest')], [icon(27556, ''), itemName(27556), tx`Tenth quest, once you have a support job. See EXP rings in the ${TL('fast')} tab`]]),
       done: isDone('tut:10'), check: true, mark: on => { setList(ME.done, ['tut:10'], on); if (on) ME.rings = Logic.setRing(ME.rings, 'echad', true) }},
-    {id: 'set:trust', label: tx`${TRUST()} at level 5`, body: tx`Talk to Clarion Star in Port Bastok (K-7), then ${SP('Naji')} in Metalworks (J-8). Call ${SP('Naji')} once in Gustaberg and go back to him. See the ${TL('trust')} tab.`,
+    {id: 'set:trust', label: tx`${TRUST()} at level 5`, pv: tx`Talk to Clarion Star in Port Bastok (K-7), then ${SP('Naji')} in Metalworks (J-8). Call ${SP('Naji')} once in Gustaberg and go back to him. See the ${TL('trust')} tab.`, body: boxes(HOW.Naji()),
       done: hasT('Naji'), need: level >= 5, check: true, mark: on => setList(ME.trusts, ['Naji'], on)},
-    {id: 'set:three', label: tw('Build your three'), body: tx`${ROE()} tutorials give ciphers for ${ROE5.map(SP).join(SEP())}. Trade them to Clarion Star.`,
+    {id: 'set:three', label: tw('Build your three'), pv: tx`${ROE()} tutorials give ciphers for ${ROE5.map(SP).join(SEP())}. Trade them to Clarion Star.`,
+      body: gets(ROE5.map(nm => [pic('trust', nm, ''), SPH(nm), `${tw(RANK.get(nm)[0])} · ${jobsText(trustInfo(nm).job)}`]))
+        + boxes([[tw('Call the one before'), tw('Outside town'), tx`Each call pays the next cipher: the ${TL('trust')} tab has the objectives`], STAR(tw('Trade each cipher: the Trust is yours'))]),
       done: hasAll(ROE5), need: hasT('Naji'), check: true, mark: on => setList(ME.trusts, ROE5, on)},
-    {id: 'set:sub', label: tw('Support job at 18'), body: tx`Do ${Q('Elder Memories')}: talk to Isacio in ${Z('Selbina')} (G-10), next to ${Z('Valkurm Dunes')}. Or get Gilgamesh's letter from Rhapsodies mission 1-4 first (see the ${TL('rov')} tab). Then collect ${itemChip(27556)} from Gulldago. Touch every Home Point and Survival Guide on the way.`,
+    {id: 'set:sub', label: tw('Support job at 18'), pv: tx`Talk to Isacio in ${Z('Selbina')} (G-10), next to ${Z('Valkurm Dunes')}.`,
+      body: subWays() + tipRow([[tw('Then get your ring'), tx`Talk to Gulldago in Bastok Markets (D-11) for the ${itemChip(27556)}.`], [tw('On the way'), tx`${Z('Selbina')} is next to ${Z('Valkurm Dunes')}. Touch every Home Point and Survival Guide you pass.`]]),
       done: ME.sub >= 0 || isDone('set:sub'), need: level >= 18, check: true, mark: on => { setList(ME.done, ['set:sub'], on); if (!on) { ME.sub = -1; ME.subLv = 0 } }}]);
   const subOn = ME.sub >= 0 || isDone('set:sub');
   const tut = [
-    [tw('Signet'), tx`Get Signet from Rabid Wolf, I.M. in Bastok Markets (E-11). Reward: six Meat Jerky.`],
+    [tw('Signet'), tx`Get Signet from Rabid Wolf, I.M. in Bastok Markets (E-11). Reward: six Meat Jerky.`, undefined, boxes([['Rabid Wolf, I.M.', spot('Bastok Markets', 'E-11'), tw('Ask him for Signet')]])],
     [tw('Food'), tx`Eat a Meat Jerky.`],
-    [tw('A weapon skill'), tx`Raise your weapon skill to 5, learn a weapon skill and use it on a monster. Reward: 100 gil.`],
-    [ROE(), tx`Take the objective "First Step Forward", then talk to Isakoth in Bastok Markets (E-11). Reward: a Fire Crystal, Honey and a Lizard Tail, to make Sweet Lizard.`],
-    [tw('The auction house'), tx`Click an auction house counter (no need to buy or sell); the trial may not allow it. Reward: a Conquest promotion voucher: take it to Rabid Wolf, I.M. and choose ${itemChip(15762)}, the tutorial's pick, or ${I(15761)} or ${I(15763)}.`],
+    [tw('A weapon skill'), tx`Raise your weapon skill to 5, learn a weapon skill and use it on a monster. Reward: 100 gil.`, undefined, boxes([[tw('Weapon skill to 5'), '', tw('Hit monsters with your weapon')], [tw('Learn a weapon skill'), '', ''], [tw('Use it on a monster'), '', '']])],
+    [ROE(), tx`Take the objective "First Step Forward", then talk to Isakoth in Bastok Markets (E-11). Reward: a Fire Crystal, Honey and a Lizard Tail, to make Sweet Lizard.`, undefined, boxes([[tw('Take "First Step Forward"'), '', tx`An objective of ${ROE()}, under Tutorial, Basics`], ['Isakoth', spot('Bastok Markets', 'E-11'), tw('Talk to him')]])],
+    [tw('The auction house'), tx`Click an auction house counter (no need to buy or sell); the trial may not allow it. Reward: a Conquest promotion voucher: take it to Rabid Wolf, I.M. and choose ${itemChip(15762)}, the tutorial's pick, or ${I(15761)} or ${I(15763)}.`, undefined,
+      boxes([[tw('An auction house counter'), '', tw('Click it: no need to buy or sell. The trial may not allow it')], GULLDAGO(tw('Gives the Conquest promotion voucher')), ['Rabid Wolf, I.M.', spot('Bastok Markets', 'E-11'), tx`Trade it and choose ${itemName(15762)}`]])],
     [tw('Level 5'), tx`Reach level 5, outside the gates or in Zeruhn Mines. Reward: Raising Earring.`, level >= 5],
-    [Q('Trust: Bastok'), tx`Finish the quest (see the ${TL('trust')} tab). Reward: ${itemChip(28540)}.`, level >= 5],
-    [tw('Survival Guides'), tx`Examine the guides in Bastok Mines (I-9) and North Gustaberg (D-10), then take the free Outpost teleport home.`],
+    [Q('Trust: Bastok'), tx`Finish the quest (see the ${TL('trust')} tab). Reward: ${itemChip(28540)}.`, level >= 5, boxes(HOW.Naji())],
+    [tw('Survival Guides'), tx`Examine the guides in Bastok Mines (I-9) and North Gustaberg (D-10), then take the free Outpost teleport home.`, undefined,
+      boxes([['Survival Guide', spot('Bastok Mines', 'I-9'), tw('Examine it')], ['Survival Guide', spot('North Gustaberg', 'D-10'), tw('Examine it')], [tw('Outpost teleport'), '', tw('A free trip home')]])],
     [tw('Level 18'), tx`Reach level 18. Reward: a Copper A.M.A.N. Voucher, which the trial can't use.`, level >= 18],
-    [tw('A support job'), tx`Unlock one with ${Q('Elder Memories')} or Rhapsodies mission 1-4. Reward: 12 Chocopasses and ${itemChip(27556)}.`, subOn]];
+    [tw('A support job'), tx`Unlock one with ${Q('Elder Memories')} or Rhapsodies mission 1-4. Reward: 12 Chocopasses and ${itemChip(27556)}.`, subOn, subWays()]];
   NOWDATA.tut = tut;
-  $('tutorial').innerHTML = stepList(tut.map(([h, text, need], k) => { const [what, reward] = text.split(/ Reward: |獎勵：/); return {id: `tut:${k + 1}`, label: `${k + 1}<small>${h}</small>`, body: what,
+  $('tutorial').innerHTML = stepList(tut.map(([h, text, need, how], k) => { const [what, reward] = text.split(/ Reward: |獎勵：/); return {id: `tut:${k + 1}`, label: `${k + 1}<small>${h}</small>`, body: how || what, pv: what,
     side: reward ? `<span class="tag g">${tx`Reward`}</span>${reward.replace(/[.。]$/, '')}` : '', done: isDone(`tut:${k + 1}`), need, check: true,
     mark: k === 9 ? on => { setList(ME.done, ['tut:10'], on); if (on) ME.rings = Logic.setRing(ME.rings, 'echad', true) } : undefined} }), true);
   $('missionNote').innerHTML = tx`The 60 → 65 quest needs Rank 4 and Bastok Mission 4-1 (${TE('mission0:Magicite', 'Magicite')}) started. This is the easiest place to get stuck, so do missions as you level. Rank 3 also unlocks the ${TRUST()} ${SP('Ayame')}.${level >= 45 && ME.rank < 4 ? tx` <b>You are Rank ${ME.rank}: reach Rank 4 and start Mission 4-1 before level 56.</b>` : ''}`;
-  $('quests').innerHTML = stepList(quests().map(([a, b, s, title, d, mons]) => ({id: `cap:${a}`, label: tx`${a} → ${b}<small>from level ${s}</small>`,
-    body: `<h3>${Q(title)}</h3>${mons.length ? `<div class="mons">${mons.map(([f, nm]) => `<span class="mon"><span class="pic">${famPic(f, nm)}</span>${esc(nm)}</span>`).join('')}</div>` : ''}<p>${d}</p>`,
+  $('quests').innerHTML = stepList(quests().map(([a, b, s, title, pv, body]) => ({id: `cap:${a}`, label: tx`${a} → ${b}<small>from level ${s}</small>`,
+    pv: `${Q(title)}${page === 'zh' ? '：' : ': '}${pv}`, body: `<h3>${Q(title)}</h3>${body}`,
     done: level > a, need: level >= s})));
 }
 
@@ -398,11 +443,11 @@ function abilityTimeline(i, withSpells, at) {
   <p class="cnt">${tx`Scrolls sold in Bastok, Jeuno, San d'Oria, Windurst, Selbina and Mhaura cost about ${n(cost)} gil in total, against the 100,000 gil cap: buy them as you reach each level. Levels, shops and prices come from the game's own data.`}</p>` : ''}`;
 }
 const maatArena = i => JOBINFO[i] ? JOBINFO[i].arena : 'Waughroon Shrine';
+const maatVia = i => JOBINFO[i] ? JOBINFO[i].via : 'Palborough Mines';
 const maatSrc = i => JOBINFO[i] ? JOBINFO[i].src() : i === 4 ? tx`Magic Pots on the top floors of ${Z("Upper Delkfutt's Tower")}, the Ruby Quadav in ${Z('Qulun Dome')} (every 20 minutes)` : tx`use ${AC('Steal')} on Platinum Quadav in ${Z('Beadeaux')} (underground K-6) or ${Z('Qulun Dome')}`;
 const maatSpecial = i => JOBINFO[i] && JOBINFO[i].special ? JOBINFO[i].special() : i === 5 ? tx`${JB('Thief')} wins by stealing Maat's ${I(4181)}: don't carry one in.` : tw('Beat him by damage within 10 minutes: no support job, no Trusts, and he uses your own job\'s abilities.');
 function maatCard(i) {
-  const via = JOBINFO[i] ? JOBINFO[i].via : 'Palborough Mines';
-  return `<div class="note"><h3>${tx`Maat at level 66–70: ${itemChip(TESTIMONY[i])}`}</h3><p>${tx`Get it from: ${maatSrc(i)}. Fight in ${Z(maatArena(i))} (through ${Z(via)}). ${maatSpecial(i)} A testimony lasts three tries.`}</p></div>`;
+  return `<div class="note"><h3>${tx`Maat at level 66–70: ${itemChip(TESTIMONY[i])}`}</h3><p>${tx`Get it from: ${maatSrc(i)}. Fight in ${Z(maatArena(i))} (through ${Z(maatVia(i))}). ${maatSpecial(i)} A testimony lasts three tries.`}</p></div>`;
 }
 function genericPath(i) {
   const info = JOBINFO[i], j = JOBS[i], adv = ADV[i];
@@ -663,24 +708,24 @@ function drawLogin() {
 }
 
 /* trusts (checked against BG Wiki on 13 December 2026) */
-// the normal way, no event: [name, job, role, what it does, stage, how to get]
+// the normal way, no event: [name, job, role, what it does, stage]. How to get each one: HOW
 const TRUSTS = [
-  ['Naji', 'Warrior / Warrior', 'Attacker', 'Uses Provoke whenever he can. Uses weapon skills at 1,000 TP but does not try to skillchain.', 'Lv 5', () => `${Q('Trust: Bastok')}`],
-  ['Valaineral', 'Paladin / Warrior', 'Tank', "Holds the monster's attention and cures himself. Your first tank.", 'Lv 5', () => tx`Call ${SP('Naji')}: the ${ROE()} objective "Call Forth an Alter Ego" pays the cipher. Trade it to Clarion Star`],
-  ['Mihli Aliapoh', 'White Mage', 'Healer', 'Cures anyone under half HP, the tank first, and removes status ailments.', 'Lv 5', roeFrom('Valaineral')],
-  ['Tenzen', 'Samurai', 'Attacker', 'Holds TP until 1,500 to close a skillchain after your weapon skill.', 'Lv 5', roeFrom('Mihli Aliapoh')],
-  ['Adelheid', 'Scholar / Black Mage', 'Magic damage', 'Casts the storm the monster is weak to, nukes, and magic-bursts your skillchains.', 'Lv 5', roeFrom('Tenzen')],
-  ['Joachim', 'Bard / White Mage', 'Support', 'Sings March (faster attacks) and Madrigal (accuracy), and cures.', 'Lv 5', roeFrom('Adelheid')],
-  ['Excenmille', 'Paladin', 'Tank', 'Uses Sentinel and Flash to hold attention, and cures if there is no White Mage.', 'Lv 5', () => tx`${Q("Trust: San d'Oria")} (Gondebaud, Southern San d'Oria L-6)`],
-  ['Kupipi', 'White Mage', 'Healer', 'Cures, removes ailments first, and keeps Protect and Shell on you.', 'Lv 5', () => tx`${Q('Trust: Windurst')} (Wetata, Windurst Woods G-10)`],
-  ['Ayame', 'Samurai', 'Attacker', 'Holds TP until 3,000 to open a skillchain for you to close.', 'Rank 3', () => tw('Talk to Ayame in Metalworks (K-7)')],
-  ['Curilla', 'Paladin', 'Tank', 'A Paladin tank.', 'Rank 3', () => tx`${Q("Trust: San d'Oria")} done, then talk to Curilla in Chateau d'Oraguille (I-9)`],
-  ['Nanaa Mihgo', 'Thief', 'Attacker', 'A Thief attacker.', 'Rank 3', () => tx`${Q('Trust: Windurst')} and the quest Mihgo's Amigo done, then talk to her in Windurst Woods (J-3)`],
-  ['Volker', 'Warrior', 'Attacker or tank', 'Tanks with Defender if no one else is tanking, otherwise attacks.', 'Rank 6', () => tw('Talk to Lucius in Metalworks (I-9)')],
-  ['Trion', 'Paladin / Warrior', 'Tank', 'A Paladin tank.', 'Rank 6', () => tx`${Q("Trust: San d'Oria")} done, then examine the Door: Prince Royal's Room in Chateau d'Oraguille (H-7)`],
-  ['Ajido-Marujido', 'Black Mage / Red Mage', 'Magic damage', 'Nukes.', 'Rank 6', () => tx`${Q('Trust: Windurst')} done, then talk to Apururu in Windurst Woods (H-9)`],
-  ['Iron Eater', 'Warrior', 'Attacker', 'A Warrior attacker.', 'Rank 6', () => tx`Once you have ${SP('Naji')}, ${SP('Ayame')} and ${SP('Volker')}, talk to Iron Eater in Metalworks (J-8)`],
-  ['Shantotto', 'Black Mage', 'Magic damage', 'The original Shantotto, not Shantotto II.', 'Nine Trusts', () => tw('Speak to Shantotto in Windurst Walls (K-7), with everything above done')]];
+  ['Naji', 'Warrior / Warrior', 'Attacker', 'Uses Provoke whenever he can. Uses weapon skills at 1,000 TP but does not try to skillchain.', 'Lv 5'],
+  ['Valaineral', 'Paladin / Warrior', 'Tank', "Holds the monster's attention and cures himself. Your first tank.", 'Lv 5'],
+  ['Mihli Aliapoh', 'White Mage', 'Healer', 'Cures anyone under half HP, the tank first, and removes status ailments.', 'Lv 5'],
+  ['Tenzen', 'Samurai', 'Attacker', 'Holds TP until 1,500 to close a skillchain after your weapon skill.', 'Lv 5'],
+  ['Adelheid', 'Scholar / Black Mage', 'Magic damage', 'Casts the storm the monster is weak to, nukes, and magic-bursts your skillchains.', 'Lv 5'],
+  ['Joachim', 'Bard / White Mage', 'Support', 'Sings March (faster attacks) and Madrigal (accuracy), and cures.', 'Lv 5'],
+  ['Excenmille', 'Paladin', 'Tank', 'Uses Sentinel and Flash to hold attention, and cures if there is no White Mage.', 'Lv 5'],
+  ['Kupipi', 'White Mage', 'Healer', 'Cures, removes ailments first, and keeps Protect and Shell on you.', 'Lv 5'],
+  ['Ayame', 'Samurai', 'Attacker', 'Holds TP until 3,000 to open a skillchain for you to close.', 'Rank 3'],
+  ['Curilla', 'Paladin', 'Tank', 'A Paladin tank.', 'Rank 3'],
+  ['Nanaa Mihgo', 'Thief', 'Attacker', 'A Thief attacker.', 'Rank 3'],
+  ['Volker', 'Warrior', 'Attacker or tank', 'Tanks with Defender if no one else is tanking, otherwise attacks.', 'Rank 6'],
+  ['Trion', 'Paladin / Warrior', 'Tank', 'A Paladin tank.', 'Rank 6'],
+  ['Ajido-Marujido', 'Black Mage / Red Mage', 'Magic damage', 'Nukes.', 'Rank 6'],
+  ['Iron Eater', 'Warrior', 'Attacker', 'A Warrior attacker.', 'Rank 6'],
+  ['Shantotto', 'Black Mage', 'Magic damage', 'The original Shantotto, not Shantotto II.', 'Nine Trusts']];
 
 // this month's login ciphers: [name, job, role, tier 0 take first / 1 useful / 2 rarely worth a slot, what it does]
 const CIPHERS = [
@@ -770,38 +815,54 @@ const TEAMS = [
   [['Valaineral', 'Mihli Aliapoh', 'Tenzen'], ['Valaineral', 'Mihli Aliapoh', 'Shantotto II'], 'Your songs make all three stronger'],
   [['Valaineral', 'Mihli Aliapoh', 'Tenzen'], ['Valaineral', 'Mihli Aliapoh', 'Shantotto II'], 'Stand back and shoot while Valaineral holds it']];
 
-// the two quests in the other nations (BG Wiki's quest pages and Bastok Mission 2-3, read 31 December 2026)
-const NATIONS = () => [
-  {who: 'Excenmille', quest: "Trust: San d'Oria", talks: [
-    ['Gondebaud', "Southern San d'Oria", 'L-6', tx`You get the ${KI('Red institute card')}`],
-    ['Excenmille', "Northern San d'Oria", 'D-9', tx`You get the permit and the Trust. Done`]],
-    road: ['South Gustaberg', 'North Gustaberg', 'Konschtat Highlands', 'Valkurm Dunes', 'La Theine Plateau', 'West Ronfaure', "Southern San d'Oria"]},
-  {who: 'Kupipi', quest: 'Trust: Windurst', talks: [
-    ['Wetata', 'Windurst Woods', 'G-10', tx`You get the ${KI('Green institute card')}`],
-    ['Kupipi', 'Heavens Tower', '', tx`Go in from ${Z('Windurst Walls')}. You get the permit and the Trust. Done`]],
-    road: ['South Gustaberg', 'North Gustaberg', 'Konschtat Highlands', 'Valkurm Dunes', 'Selbina', 'Mhaura', 'Buburimu Peninsula', 'Tahrongi Canyon', 'East Sarutabaruta', 'Windurst Woods']}];
+// where and how to get each Trust, as numbered boxes (BG Wiki's quest pages, read 31 December 2026 and 1 January 2027)
+const payFor = (prev, objective = `Alter Ego: ${prev}`) => () => [[tx`Call ${SP(prev)}`, tw('Outside town'), tx`First take the objective "${esc(objective)}": the call pays the cipher`], STAR(tw('Trade the cipher: the Trust is yours'))];
+const GOTIT = () => tw('You get the Trust');
+const HOW = {
+  Naji: () => [STAR(tx`You get the ${KI('Blue institute card')}`), [SP('Naji'), spot('Metalworks', 'J-8'), tw('He teaches you to call him')],
+    [tx`Call ${SP('Naji')}`, tx`${Z('South Gustaberg')} or ${Z('North Gustaberg')}`, tw('Only your first Trust quest needs this')], [SP('Naji'), spot('Metalworks', 'J-8'), tw('You get the permit. Done')]],
+  Valaineral: payFor('Naji', 'Call Forth an Alter Ego'), 'Mihli Aliapoh': payFor('Valaineral'), Tenzen: payFor('Mihli Aliapoh'), Adelheid: payFor('Tenzen'), Joachim: payFor('Adelheid'),
+  'Shantotto II': () => [['Greeter Moogle', spot('Port Bastok', 'J-13'), tx`Exchange ${150} login points for the cipher`], STAR(tw('Trade the cipher: the Trust is yours'))],
+  Excenmille: () => [['Gondebaud', spot("Southern San d'Oria", 'L-6'), tx`You get the ${KI('Red institute card')}`], [SP('Excenmille'), spot("Northern San d'Oria", 'D-9'), tx`You get the permit and the Trust. Done`]],
+  Kupipi: () => [['Wetata', spot('Windurst Woods', 'G-10'), tx`You get the ${KI('Green institute card')}`], [SP('Kupipi'), spot('Heavens Tower'), tx`Go in from ${Z('Windurst Walls')}. You get the permit and the Trust. Done`]],
+  Ayame: () => [[SP('Ayame'), spot('Metalworks', 'K-7'), GOTIT()]],
+  Curilla: () => [[SP('Curilla'), spot("Chateau d'Oraguille", 'I-9'), GOTIT()]],
+  'Nanaa Mihgo': () => [[SP('Nanaa Mihgo'), spot('Windurst Woods', 'J-3'), tx`Talk until ${Q("Mihgo's Amigo")} starts`], [tw('4 Yagudo Necklaces'), tx`${Z('Giddeus')} or ${Z('Tahrongi Canyon')}`, tw('Drops from Yagudo')],
+    [SP('Nanaa Mihgo'), spot('Windurst Woods', 'J-3'), tw('Trade the 4 necklaces. Then talk again: you get the Trust')]],
+  Volker: () => [['Lucius', spot('Metalworks', 'I-9'), GOTIT()]],
+  Trion: () => [["Door: Prince Royal's Room", spot("Chateau d'Oraguille", 'H-7'), tw('Examine the door: you get the Trust')]],
+  'Ajido-Marujido': () => [['Apururu', spot('Windurst Woods', 'H-9'), GOTIT()]],
+  'Iron Eater': () => [[SP('Iron Eater'), spot('Metalworks', 'J-8'), GOTIT()]],
+  Shantotto: () => [[SP('Shantotto'), spot('Windurst Walls', 'K-7'), tx`Starts ${Q('Curses, Foiled A-Golem!?')}`], ['Torino-Samarino', spot('Beaucedine Glacier', 'I-7'), tw("In the tower. Talk twice: you get Shantotto's new spell")],
+    [tw('The north-west Cermet Door'), spot("Fei'Yin", 'F-6'), tw('In the basement. On the way kill as little as you can: too many kills break the spell')], [SP('Shantotto'), spot('Windurst Walls', 'K-7'), tw('Finishes the quest. Then talk again: you get the Trust')]]
+};
+// the walk from Bastok to the two other nations
+const ROADS = {
+  Excenmille: ['South Gustaberg', 'North Gustaberg', 'Konschtat Highlands', 'Valkurm Dunes', 'La Theine Plateau', 'West Ronfaure', "Southern San d'Oria"],
+  Kupipi: ['South Gustaberg', 'North Gustaberg', 'Konschtat Highlands', 'Valkurm Dunes', 'Selbina', 'Mhaura', 'Buburimu Peninsula', 'Tahrongi Canyon', 'East Sarutabaruta', 'Windurst Woods']};
+const trustInfo = nm => { const t = TRUSTS.find(x => x[0] === nm); if (t) return {job: t[1], does: t[3], when: t[4]}; const c = CIPHERS.find(x => x[0] === nm); return {job: c[1], does: c[4], when: ''} };
+// one Trust as a card: portrait, place in the strength list, what it does, what it needs, and how to get it
+function trustCard(nm, road) {
+  const {job, does, when: stage} = trustInfo(nm), {state} = Logic.trustState(nm, ME, bestLevel());
+  return `<article class="nat${state === 'have' ? ' got' : state === 'locked' ? ' locked' : ''}">
+      <div class="who">${pic('trust', nm, 'av l')}<div><h3>${SP(nm)} ${rankTag(nm)}</h3><p class="meta">${stage ? `<span class="tag" data-tip="${tx`When you can get it`}">${tw(stage)}</span>` : ''}${jobsText(job)}</p>${haveBtn(nm)}</div></div>
+      <p>${tw(does)}</p>
+      <div>${needBlock(nm)}</div>
+      ${boxes(HOW[nm]())}
+      ${road ? `<h4>${tx`Walk from Bastok`}</h4><ol class="road">${road.map(roadStop).join('')}</ol>` : ''}
+    </article>`;
+}
+const trustCards = names => cards(names.map(nm => trustCard(nm)));
 // a zone on a walking route, with the monster levels of its Field Manual pages (towns have none)
 function roadStop(z) {
   const r = REG.filter(x => x.z === z), lo = Math.min(...r.map(x => x.lo)), hi = Math.max(...r.map(x => x.hi));
   return `<li${r.length && lo >= 7 ? ' class="hard"' : ''}>${Z(z)}${r.length ? `<small>${tx`Lv ${lo}–${hi}`}</small>` : ''}${z === 'Mhaura' ? `<small>${tx`boat, 100 gil`}</small>` : ''}</li>`;
 }
 function nationCards() {
-  const cards = NATIONS().map(n => {
-    const [, job, , does] = TRUSTS.find(t => t[0] === n.who);
-    return `<article class="nat">
-      <div class="who">${pic('trust', n.who, 'av l')}<div><h3>${SP(n.who)} ${rankTag(n.who)}</h3><p class="meta">${jobsText(job)} · ${Q(n.quest)}</p>${haveBtn(n.who)}</div></div>
-      <p>${tw(does)}</p>
-      <ol class="talk">${n.talks.map(([who, zone, at, gives]) => `<li><b>${SP(who)}</b><span>${Z(zone)}${at ? ` (${at})` : ''}</span><small>${gives}</small></li>`).join('')}</ol>
-      <h4>${tx`Walk from Bastok`}</h4>
-      <ol class="road">${n.road.map(roadStop).join('')}</ol>
-    </article>`;
-  }).join('');
-  return `<div class="nats">${cards}</div>
-    <div class="tips">
-      <div><h3>${tx`Best time: Mission 2-3`}</h3><p>${tx`The red zones have monsters far stronger than level 5. Mission 2-3 takes you to both nations anyway, so get both ${TRUSTS_W()} on that trip.`}</p></div>
-      <div><h3>${tx`Save the walk back`}</h3><p>${tx`Touch the Home Point and Survival Guide in each city, so you can teleport there next time.`}</p></div>
-      <div><h3>${tx`Skipped ${Q('Trust: Bastok')}?`}</h3><p>${tx`Then your first of these two quests has one more part: call the new ${TRUST()} in ${Z('West Ronfaure')} or ${Z('East Ronfaure')} (${SP('Excenmille')}), or in ${Z('West Sarutabaruta')} or ${Z('East Sarutabaruta')} (${SP('Kupipi')}), then talk to the same person again.`}</p></div>
-    </div>`;
+  return cards(Object.entries(ROADS).map(([nm, road]) => trustCard(nm, road))) + tipRow([
+    [tx`Best time: Mission 2-3`, tx`The red zones have monsters far stronger than level 5. Mission 2-3 takes you to both nations anyway, so get both ${TRUSTS_W()} on that trip.`],
+    [tx`Save the walk back`, tx`Touch the Home Point and Survival Guide in each city, so you can teleport there next time.`],
+    [tx`Skipped ${Q('Trust: Bastok')}?`, tx`Then your first of these two quests has one more part: call the new ${TRUST()} in ${Z('West Ronfaure')} or ${Z('East Ronfaure')} (${SP('Excenmille')}), or in ${Z('West Sarutabaruta')} or ${Z('East Sarutabaruta')} (${SP('Kupipi')}), then talk to the same person again.`]]);
 }
 
 // per step of the order: [id, the Trusts it gives, can you do it now]
@@ -816,9 +877,9 @@ const NEED_TEXT = {
   rank: v => tx`Rank ${v} in any nation (finish Mission ${v === 3 ? '2-3' : '5-2'})`,
   trust: v => ({Naji: tx`${Q('Trust: Bastok')} done`, Excenmille: tx`${Q("Trust: San d'Oria")} done`, Kupipi: tx`${Q('Trust: Windurst')} done`})[v] || tx`${SP(v)} learned`,
   nine: v => tx`The nine nation Trusts (you have ${v.filter(hasT).length} of 9)`,
-  do: v => v === 'amigo' ? tx`The quest ${Q("Mihgo's Amigo")}: trade 4 Yagudo Necklaces to ${SP('Nanaa Mihgo')} (hunt Yagudo in ${Z('Giddeus')} or ${Z('Tahrongi Canyon')})`
+  do: v => v === 'amigo' ? tx`The quest ${Q("Mihgo's Amigo")}`
     : v === 'fame' ? tx`Windurst fame 4`
-    : tx`The quest ${Q('Curses, Foiled A-Golem!?')} (level 10+), from ${SP('Shantotto')} in ${Z('Windurst Walls')} (K-7): it takes you to ${Z('Beaucedine Glacier')} and ${Z("Fei'Yin")}`
+    : tx`The quest ${Q('Curses, Foiled A-Golem!?')} (level 10 or higher)`
 };
 const needList = needs => `<ul class="needs">${needs.map(n => `<li class="${n.ok === null ? 'todo' : n.ok ? 'yes' : 'no'}">${NEED_TEXT[n.kind](n.value)}</li>`).join('')}</ul>`;
 const bestLevel = () => Math.max(level, ...ME.jobs);
@@ -832,17 +893,19 @@ function rankMark(nm) {
   const r = Logic.TRUST_NEEDS[nm]?.find(n => n[0] === 'rank')?.[1];
   return r ? ` <span class="tag${ME.rank < r ? ' h' : ''}">${tx`Rank ${r}`}</span>` : '';
 }
-// a tutorial cipher is paid for calling the Trust before it in the chain
-function roeFrom(prev) { return () => tx`Call ${SP(prev)}: the ${ROE()} objective "Alter Ego: ${esc(prev)}" pays the cipher. Trade it to Clarion Star`; }
 function drawTrust() {
+  // [when, what to do (the Now tab shows it too), cards]
   const order = [
-    [tw('Lv 5'), tx`<b>${Q('Trust: Bastok')}.</b> Talk to Clarion Star in Port Bastok (K-7), then ${SP('Naji')} in Metalworks (J-8). Call ${SP('Naji')} in North or South Gustaberg and go back to him. You get the Trust permit and ${SP('Naji')}. Do this first: every cipher is traded to Clarion Star, and she takes them only once the quest is done.`],
-    [tw('Lv 5'), tx`<b>The ${ROE()} chain.</b> In Tutorial, Basics, take "Call Forth an Alter Ego" and call ${SP('Naji')}: it pays the cipher for ${SP('Valaineral')}. Trade it to Clarion Star, take "Alter Ego: Valaineral", go out and call him: that pays the next cipher. Repeat down the line: ${SP('Mihli Aliapoh')}, ${SP('Tenzen')}, ${SP('Adelheid')}, ${SP('Joachim')}. Each step is one call outside town.`],
-    [tw('Lv 5'), tx`<b>December's login ciphers.</b> Exchange them at the Greeter Moogle in Port Bastok (J-13) and trade them to Clarion Star. Points come at any level, so you can collect ciphers before 5 and trade them once you have the permit. Take ${SP('Shantotto II')} first. The table below covers all 19.`],
+    [tw('Lv 5'), tx`<b>${Q('Trust: Bastok')}.</b> Do this first: Clarion Star in Port Bastok (K-7) starts it. Every cipher is traded to Clarion Star too, and is taken only once this quest is done.`, trustCards(['Naji'])],
+    [tw('Lv 5'), tx`<b>The ${ROE()} chain.</b> Five ${TRUSTS_W()} in a row: calling each one pays the cipher for the next. Begin with the objective "Call Forth an Alter Ego" in Tutorial, Basics, then call ${SP('Naji')} outside town.`, trustCards(ROE5)],
+    [tw('Lv 5'), tx`<b>December's login ciphers.</b> Exchange them at the Greeter Moogle in Port Bastok (J-13) and trade them to Clarion Star. Take ${SP('Shantotto II')} first.`,
+      trustCards(['Shantotto II']) + tipRow([[tw('Below level 5?'), tw('Points come at any level, so you can collect ciphers now and trade them once you have the permit.')], [tw('The other 18'), tw('They cost 10 points each. The table below covers all 19.')]])],
     [tw('Lv 5'), tx`<b>The other two nations.</b> ${SP('Excenmille')} (a tank) and ${SP('Kupipi')} (a healer). With ${Q('Trust: Bastok')} done, each is just two conversations: nothing to fight and no ${TRUST()} to call.`, nationCards()],
-    [tw('Rank 3'), tx`<b>After Mission 2-3.</b> ${SP('Ayame')}: talk to her in Metalworks (K-7). ${SP('Curilla')}: after ${Q("Trust: San d'Oria")}, talk to her in Chateau d'Oraguille (I-9). ${SP('Nanaa Mihgo')}: after ${Q('Trust: Windurst')} and the quest Mihgo's Amigo, talk to her in Windurst Woods (J-3). Each needs Rank 3 in any nation: below it you get nothing, with no message.`],
-    [tw('Rank 6'), tx`<b>After Mission 5-2 (The Shadow Lord).</b> ${SP('Volker')}: talk to Lucius in Metalworks (I-9). ${SP('Trion')}: examine the Door: Prince Royal's Room in Chateau d'Oraguille (H-7). ${SP('Ajido-Marujido')}: talk to Apururu in Windurst Woods (H-9). Then ${SP('Iron Eater')} in Metalworks (J-8), who needs ${SP('Naji')}, ${SP('Ayame')} and ${SP('Volker')}. The first three need Rank 6 in any nation: below it you get nothing, with no message.`],
-    [tw('Nine Trusts'), tx`<b>The original ${SP('Shantotto')}.</b> Once you have the nine nation Trusts (${['Naji', 'Ayame', 'Volker', 'Excenmille', 'Curilla', 'Trion', 'Kupipi', 'Nanaa Mihgo', 'Ajido-Marujido'].map(SP).join(SEP())}), do the quest Curses, Foiled A-Golem!? in Windurst Walls (K-7). The quest needs level 10 or higher and Windurst fame 4, and takes you to Beaucedine Glacier and Fei'Yin.`]];
+    [tw('Rank 3'), tx`<b>After Mission 2-3.</b> ${SP('Ayame')}, ${SP('Curilla')} and ${SP('Nanaa Mihgo')}. Each needs Rank 3 in any nation: below it you get nothing, with no message.`, trustCards(['Ayame', 'Curilla', 'Nanaa Mihgo'])
+      + tipRow([[tx`${Q("Mihgo's Amigo")} won't start?`, tw('Finish any other quest you have open with her first: from Thief level 40 she may start The Tenshodo Showdown instead.')]])],
+    [tw('Rank 6'), tx`<b>After Mission 5-2 (The Shadow Lord).</b> ${SP('Volker')}, ${SP('Trion')} and ${SP('Ajido-Marujido')} need Rank 6 in any nation: below it you get nothing, with no message. ${SP('Iron Eater')} comes last.`, trustCards(['Volker', 'Trion', 'Ajido-Marujido', 'Iron Eater'])],
+    [tw('Nine Trusts'), tx`<b>The original ${SP('Shantotto')}.</b> Get the nine nation ${TRUSTS_W()}, then do her quest in Windurst Walls (K-7). It needs level 10 or higher and Windurst fame 4.`,
+      `<h4>${tx`The nine: you have ${NINE.filter(hasT).length}`}</h4><div class="tchips">${NINE.map(nm => `<button type="button" class="tchip" data-trust="${esc(nm)}" aria-pressed="${hasT(nm)}">${pic('trust', nm, 'av s')}${SP(nm)}</button>`).join('')}</div>` + trustCards(['Shantotto'])]];
   NOWDATA.order = order;
   const job = JOBS[gJob], mine = TEAMS[gJob];
   const row = (i, team) => `<tr><td data-l="${tx`Job`}"><b>${JB(JOBS[i])}</b>${i === gJob ? ` <span class="tag h">${tw('Your job')}</span>` : ''}</td><td data-l="${tx`No event`}">${team[0].map(SPH).join(SEP())}</td><td data-l="${tx`With ciphers`}">${team[1].map(SPH).join(SEP())}</td><td data-l="${tx`Why`}">${tw(team[2])}</td></tr>`;
@@ -850,7 +913,7 @@ function drawTrust() {
   <p class="sub">${tx`${TRUST()} magic calls NPC party members, and the trial lets you call three at once. Everything starts at level 5 with ${Q('Trust: Bastok')}. Five more come from ${ROE()} straight away. After that, Bastok missions unlock more at Rank 3 and Rank 6, and the monthly login campaign adds ciphers.`}</p>
   <h3 style="margin-top:16px">${tx`The order to get them`}</h3>
   ${stepList(order.map(([lv, how, more = ''], k) => { const [id, ts, need] = ORDERMETA()[k], done = hasAll(ts);
-    return {id, label: esc(lv), body: `<p>${how}</p>${more}`, side: `<span class="tag g">${tx`Gives`}</span>${ts.map(SPH).join(SEP())}`, done, need, check: true, mark: on => setList(ME.trusts, ts, on)} }))}
+    return {id, label: esc(lv), body: `<p>${how}</p>${more}`, pv: how, side: `<span class="tag g">${tx`Gives`}</span>${ts.map(SPH).join(SEP())}`, done, need, check: true, mark: on => setList(ME.trusts, ts, on)} }))}
   <div class="note"><h3>${tx`Without the login event`}</h3><p>${tx`Every step above except the login ciphers is the normal way, and needs no event. The ciphers in the table below have no quest. Their Trusts come only from the monthly login campaign, or from Mog Pell items, which I haven't checked for the trial. The list changes every month. Ciphers such as ${SP('Shantotto II')} come back from time to time, but not on a fixed date.`}</p></div>
   <div class="tips">
     <div><h3>${tx`Not on the trial`}</h3><ul><li>${tx`${SP('Halver')} and ${SP('Semih Lafihna')}: in Bastok Mission 2-3 their ciphers are given only from Rhapsodies mission 1-6, and the trial stops at 1-4, so talking to ${SP('Halver')} or ${SP('Kupipi')} gives nothing. With the full game, get both after Rhapsodies 1-7`}</li><li>${tx`Prishe, Ulmia, Cherukiki and Shikaree Z: Chains of Promathia missions`}</li><li>${tx`Zazarg, Gadalar and the other Aht Urhgan Trusts, and the Ark Angels`}</li><li>${tx`Klara, Rainemard, Romaa Mihgo and Excenmille (S): Wings of the Goddess quests`}</li><li>${tx`Unity, Domain Invasion and Mog Garden Trusts`}</li></ul></div>
@@ -892,7 +955,7 @@ function drawTrust() {
     ${CIPHERS.slice().sort((a, b) => byRank(a[0], b[0])).map(([nm, j, role, tier, does]) => `<tr><td data-l="${strip(TRUST())}"><b>${pic('trust', nm)}${SP(nm)}</b></td><td data-l="${tx`Job`}">${jobsText(j)}</td><td data-l="${tx`Role`}">${rankTag(nm)}</td><td data-l="${tx`Worth it`}"><span class="tag${tier === 0 ? ' h' : tier === 1 ? ' g' : ''}">${tw(TIER[tier])}</span></td><td data-l="${tx`Does`}">${tw(does)}</td><td data-l="${tx`Have`}">${haveBtn(nm)}</td></tr>`).join('')}</tbody></table></div>
   <h3 style="margin-top:18px">${tx`Every ${TRUST()} you can get on the trial without the event, strongest first`}</h3>
   <p class="sub">${tx`✓ and ✗ are checked against My character: set your rank at the top and press "I have it" on each Trust you have. When something is missing, the NPC or door gives nothing, with no message. Conditions from BG Wiki, read 31 December 2026.`}</p>
-  <div class="grid">${TRUSTS.slice().sort((a, b) => byRank(a[0], b[0])).map(([nm, j, role, does, when, get]) => `<article class="card${hasT(nm) ? ' got' : Logic.trustState(nm, ME, bestLevel()).state === 'locked' ? ' locked' : ''}"><div style="display:flex;justify-content:space-between;gap:10px;align-items:start"><div class="who">${pic('trust', nm, 'av l')}<h3>${SP(nm)}</h3></div>${haveBtn(nm)}</div><div><p class="meta">${rankTag(nm)}<span class="tag h" data-tip="${tx`When you can get it`}">${tw(when)}</span>${jobsText(j)}</p></div><p style="font-size:14px">${tw(does)}</p>${needBlock(nm)}<p class="meta">${tx`How to get: ${get()}`}</p></article>`).join('')}</div>
+  <div class="grid">${TRUSTS.map(t => t[0]).sort(byRank).map(nm => trustCard(nm)).join('')}</div>
   <p class="cnt">${tx`Sources, read 13 December 2026: BG Wiki <a href="https://www.bg-wiki.com/ffxi/BGWiki:Trusts">Trust list</a>, <a href="https://www.bg-wiki.com/ffxi/Trust:_Bastok">Trust: Bastok</a>, <a href="https://www.bg-wiki.com/ffxi/Trust:_San_d%27Oria">Trust: San d'Oria</a>, <a href="https://www.bg-wiki.com/ffxi/Trust:_Windurst">Trust: Windurst</a>, <a href="https://www.bg-wiki.com/ffxi/Records_of_Eminence">Records of Eminence</a>, <a href="https://www.bg-wiki.com/ffxi/Repeat_Login_Campaign">Repeat Login Campaign</a> and each cipher's page. The wiki doesn't say whether trial accounts earn login points; its <a href="https://www.bg-wiki.com/ffxi/Free_Trial">Free Trial</a> page says trial players can take part in events and quests.`}</p>`;
 }
 
@@ -957,16 +1020,29 @@ function drawFast() {
 // the Starlight Celebration (cowbells for the buffalo) ends 31 December 2026, 6:59 am PST
 const STARLIGHT_END = Date.UTC(2026, 11, 31, 14, 59);
 const mountDone = k => isDone('mt:' + k);
-// the steps in the order to do them: [key, label, small label, can do it now, ends (ms), body]
+// the steps in the order to do them: [key, label, small label, can do it now, ends (ms), what it is, boxes and tips]
+const MAPITOTO = gives => ['Mapitoto', spot('Upper Jeuno', 'G-7'), gives];
 const MOUNTSTEPS = () => [
-  ['ixion', 'Any level', 'by 11 Jan', true, LOGIN_SWAP_END, mountPic('Ixion', 'mtfloat') + tx`<b>The Ixion mount, a unicorn to ride, for 10 login points.</b> The Greeter Moogle in Port Bastok (J-13) has it in December's list, as the item ${I(10082)}. It is the cheapest mount there is: one day's login already gives 50 points. Buy it now and keep it. Mapitoto does nothing with it until you have the licence and the raptor (the two level 20 steps below).`],
-  ['buffalo', 'Any level', 'by 31 Dec', true, STARLIGHT_END, mountPic('Buffalo', 'mtfloat') + tx`<b>The buffalo mount, from the Starlight Celebration.</b> Buy ${itemChip(4091)}, ${itemChip(4092)} and ${itemChip(4093)} at 1,000 gil each from the event moogle in Bastok Mines (H-9), then trade all three to Macchi Gazlitah in ${Z("Ru'Lude Gardens")} (H-9), Jeuno. The event ends on 31 December at 14:59 UK time. Go only if your character can get to Jeuno safely.`],
-  ['pell', 'Week 2', 'by 31 Jan', true, JUBILEE_END, tx`<b>A free Silver Mog Pell for logging in.</b> In the Adventurer Gratitude Campaign (21 December to 31 January), your first week's login gives the ${I(27593)} and your second week's gives ${itemChip(9166)}, straight into your items. Once your character is 14 days old, trade it to the Festive Moogle in Port Bastok (J-13) and you can choose one of five mounts: ${I(10050)}, ${I(10051)}, ${I(10052)}, ${I(10053)} or ${I(10056)}. It can buy other things instead. The wiki doesn't say whether trial accounts get it.`],
-  ['grass', 'Lv 11–19', 'before the licence', level >= 11, 0, tx`<b>Collect 4 ${itemChip(534)}.</b> With no auction house you have to farm them: Wadi Hares in ${Z('Dangruf Wadi')} (Lv 11–14), just off South Gustaberg, or Crane Flies in ${Z('Meriphataud Mountains')} (Lv 18–21), where the levelling route is at 16–20 anyway.`],
-  ['pass', 'Lv 18', 'free rides', level >= 18, 0, tx`<b>12 ${itemChip(1789)} from the tenth tutorial quest.</b> Trade one to a stable attendant for a 15-minute chocobo ride, with no licence. You lose the bird if you change area.`],
-  ['licence', 'Lv 20', 'in Jeuno', level >= 20, 0, tx`<b>The chocobo licence: the quest ${Q("Chocobo's Wounds")}.</b> Talk to Brutus at the stables in ${Z('Upper Jeuno')} (G-7). The first talk starts ${Q('Chocobo on the Loose!')}; talk twice more and choose "Nope, never!" to start this one. Then trade one ${I(534)} to the chocobo beside Osker, once in each real minute. It takes 6 tries (the first 2 fail and use no grass), so about 6 minutes. You get the ${KI('Chocobo license')} and can rent chocobos at the stables.`],
-  ['raptor', 'Lv 20', 'same visit', level >= 20 && mountDone('licence'), 0, mountPic('Raptor', 'mtfloat') + tx`<b>The raptor, your first mount: the quest ${Q('Full Speed Ahead!')}</b> Buy the ${KI('Map of the Jeuno area')} from Rusese in M&amp;P Market (H-6, about 600 gil), then talk to Mapitoto beside the stables (G-7). Ride his raptor to ${Z('Batallia Downs')} and pick up 5 pieces of food at the pillars of light before its motivation bar empties. Type <code>/cheer</code> when the bar is over half, and don't climb hills. A good route: J-8, I-7, H-6, G-6, F-7, E-6. Stay mounted, talk to Syrillia at E-6, then return to Mapitoto. If you run out of time you can retry on an easier setting.`],
-  ['register', 'Lv 20', 'then', level >= 20 && mountDone('raptor'), 0, tx`<b>Add your other mounts.</b> Show Mapitoto each mount item you collected (the ones with ♪ in the name), and that mount is yours for good.`]];
+  ['ixion', 'Any level', 'by 11 Jan', true, LOGIN_SWAP_END, tx`<b>The Ixion mount, a unicorn to ride, for 10 login points.</b> The cheapest mount there is: one day's login already gives 50 points.`,
+    mountPic('Ixion', 'mtfloat') + boxes([['Greeter Moogle', spot('Port Bastok', 'J-13'), tx`Exchange 10 points for the item ${I(10082)}`], [tw('Keep the item'), '', tw('Until you have the licence and the raptor (the two level 20 steps below)')], MAPITOTO(tw('Show it: the mount is yours for good'))])],
+  ['buffalo', 'Any level', 'by 31 Dec', true, STARLIGHT_END, tx`<b>The buffalo mount, from the Starlight Celebration.</b> The event ends on 31 December at 14:59 UK time.`,
+    mountPic('Buffalo', 'mtfloat') + boxes([[tw('The event moogle'), spot('Bastok Mines', 'H-9'), tx`Buy ${itemName(4091)}, ${itemName(4092)} and ${itemName(4093)}, 1,000 gil each`], ['Macchi Gazlitah', spot("Ru'Lude Gardens", 'H-9'), tw('Trade all three. Go only if your character can get to Jeuno safely')]])],
+  ['pell', 'Week 2', 'by 31 Jan', true, JUBILEE_END, tx`<b>A free Silver Mog Pell for logging in.</b> It is part of the Adventurer Gratitude Campaign, 21 December to 31 January. The wiki doesn't say whether trial accounts get it.`,
+    boxes([[tw('Log in, first week'), '', tx`${itemName(27593)} arrives in your items`], [tw('Log in, second week'), '', tx`${itemName(9166)} arrives in your items`], ['Festive Moogle', spot('Port Bastok', 'J-13'), tw('Trade it once your character is 14 days old, and choose one mount')]])
+    + `<h4>${tw('One of these five mounts')}</h4>` + gets([['Tiger', 10050], ['Crab', 10051], ['Red Crab', 10052], ['Bomb', 10053], ['Crawler', 10056]].map(([k, id]) => [mountPic(k, ''), NM(k, mja(id)), tx`The item ${I(id)}`]))],
+  ['grass', 'Lv 11–19', 'before the licence', level >= 11, 0, tx`<b>Collect 4 ${itemChip(534)}.</b> With no auction house you have to farm them, in one of two places:`,
+    gets([[famPic('rabbit', 'Wadi Hare'), 'Wadi Hare', `${Z('Dangruf Wadi')} · ${tx`Lv ${11}–${14}`}<br>${tx`Just off ${Z('South Gustaberg')}`}`], [famPic('fly', 'Crane Fly'), 'Crane Fly', `${Z('Meriphataud Mountains')} · ${tx`Lv ${18}–${21}`}<br>${tw('On the levelling route at 16–20')}`]])],
+  ['pass', 'Lv 18', 'free rides', level >= 18, 0, tx`<b>12 ${itemChip(1789)} from the tenth tutorial quest.</b> Each is a 15-minute chocobo ride, with no licence.`,
+    boxes([GULLDAGO(tw('Finish his tenth quest')), [tw('A stable attendant'), '', tw('Trade one and ride. You lose the bird if you change area')]])],
+  ['licence', 'Lv 20', 'in Jeuno', level >= 20, 0, tx`<b>The chocobo licence: the quest ${Q("Chocobo's Wounds")}.</b> All of it is at the stables in ${Z('Upper Jeuno')}. Bring 4 ${I(534)}.`,
+    boxes([['Brutus', spot('Upper Jeuno', 'G-7'), tx`The first talk starts ${Q('Chocobo on the Loose!')}`], [tw('Brutus, twice more'), '', tw('Choose "Nope, never!" to start this quest')], [tw('The chocobo beside Osker'), '', tw('Trade one grass, once in each real minute')], [KI('Chocobo license'), '', tw('Now you can rent chocobos at the stables')]])
+    + tipRow([[tw('6 tries, about 6 minutes'), tw('The first 2 always fail and use no grass.')]])],
+  ['raptor', 'Lv 20', 'same visit', level >= 20 && mountDone('licence'), 0, tx`<b>The raptor, your first mount: the quest ${Q('Full Speed Ahead!')}</b> A short ride against the clock.`,
+    mountPic('Raptor', 'mtfloat') + boxes([['Rusese', tx`M&amp;P Market (H-6)`, tx`Buy the ${KI('Map of the Jeuno area')}, about 600 gil`], MAPITOTO(tw('Beside the stables. He lends you his raptor')), [tw('5 pieces of food'), Z('Batallia Downs'), tw('At the pillars of light, before the motivation bar empties')],
+      ['Syrillia', spot('Batallia Downs', 'E-6'), tw('Talk to her without getting off')], MAPITOTO(tw('The raptor is yours'))])
+    + `<h4>${tx`A good route in ${Z('Batallia Downs')}`}</h4><ol class="road">${['J-8', 'I-7', 'H-6', 'G-6', 'F-7', 'E-6'].map(x => `<li>${x}</li>`).join('')}</ol>`
+    + tipRow([[tw('Keep it going'), tx`Type <code>/cheer</code> when the bar is over half, and don't climb hills.`], [tw('Out of time?'), tw('You can retry on an easier setting.')]])],
+  ['register', 'Lv 20', 'then', level >= 20 && mountDone('raptor'), 0, tx`<b>Add your other mounts.</b> Their items have ♪ in the name.`, boxes([MAPITOTO(tw('Show him each item: that mount is yours for good'))])]];
 // the picture of a mount (pics.js); cut-outs are drawn on white
 const mountPic = (k, cls) => { const p = window.PICS?.mount?.[k]; return p ? `<img class="${cls}${p[2] ? ' cut' : ''}" src="${p[0]}" alt="" loading="lazy">` : '' };
 // the Japanese name of a mount: its item's name without the ♪
@@ -994,8 +1070,8 @@ const mountLine = (label, v) => `<p class="meta"><b>${label}${page === 'zh' ? '�
 const mountCard = (k, name, looks, note, ok, lines) => `<article class="mt${ok ? '' : ' no'}">${mountPic(k, 'mtpic')}<div><h3>${name}</h3><p class="looks">${looks}</p><p><span class="tag${ok ? ' g' : ''}">${tw(note)}</span></p>${lines}</div></article>`;
 function drawMounts() {
   const now = Date.now();
-  const items = MOUNTSTEPS().map(([k, lv, small, need, ends, body]) => ({
-    id: 'mt:' + k, label: `${tw(lv)}<small>${tw(small)}</small>`, body: `<p>${body}</p>`,
+  const items = MOUNTSTEPS().map(([k, lv, small, need, ends, what, how]) => ({
+    id: 'mt:' + k, label: `${tw(lv)}<small>${tw(small)}</small>`, body: `<p>${what}</p>${how}`, pv: what,
     done: mountDone(k) || (k === 'pass' && isDone('tut:10')), need, check: true,
     skip: ends && now >= ends && !mountDone(k) ? tw('Ended') : '',
     mark: k === 'raptor' ? on => setList(ME.done, on ? ['mt:licence', 'mt:raptor'] : ['mt:raptor'], on)
@@ -1022,13 +1098,17 @@ function drawMounts() {
 /* Rhapsodies of Vana'diel (BG Wiki, 13 December 2026) */
 function drawRov() {
   const TR = TRUSTS_W();
-  // the missions the trial can do: [mission, level, title, what to do, reward (html) or '']
+  // the missions the trial can do: [mission, level, title, what to do (for the Now tab), reward (html) or '', boxes, a note under them]
   const missions = [
-    ['1-1', 'Lv 3', "Rhapsodies of Vana'diel", tx`Enter Bastok at level 3 or higher and a cutscene starts it. Missed it? Talk to a Tales' Beginning NPC: Bastok Mines (I-9), Bastok Markets (I-8) or Port Bastok (D-7).`, ''],
-    ['1-2', '', 'Resonance', tx`Enter ${Z('Selbina')} (through ${Z('Valkurm Dunes')}) or Mhaura. From Bastok, take ${Z('Selbina')}: the next steps follow that choice.`, ''],
-    ['1-3', '', 'Emissary from the Seas', tx`Talk to Naillina in the Mayor's Residence in ${Z('Selbina')} (F-9).`, ''],
+    ['1-1', 'Lv 3', "Rhapsodies of Vana'diel", tx`Enter Bastok at level 3 or higher and a cutscene starts it. Missed it? Talk to a Tales' Beginning NPC: Bastok Mines (I-9), Bastok Markets (I-8) or Port Bastok (D-7).`, '',
+      [[tw('Enter Bastok'), tw('At level 3 or higher'), tw('A cutscene starts it')]], tw("Missed it? Talk to a Tales' Beginning NPC: Bastok Mines (I-9), Bastok Markets (I-8) or Port Bastok (D-7).")],
+    ['1-2', '', 'Resonance', tx`Enter ${Z('Selbina')} (through ${Z('Valkurm Dunes')}) or Mhaura. From Bastok, take ${Z('Selbina')}: the next steps follow that choice.`, '',
+      [[tx`Enter ${Z('Selbina')}`, tx`Through ${Z('Valkurm Dunes')}`, tw('A cutscene plays')]], tx`${Z('Mhaura')} works too, but from Bastok ${Z('Selbina')} is the one to take: the next steps follow that choice.`],
+    ['1-3', '', 'Emissary from the Seas', tx`Talk to Naillina in the Mayor's Residence in ${Z('Selbina')} (F-9).`, '',
+      [['Naillina', spot('Selbina', 'F-9'), tw("In the Mayor's Residence. Talk to her")]]],
     ['1-4', '', 'Set Free', tx`Get 3 Bee Pollen from Huge Wasps in ${Z('Konschtat Highlands')} or ${Z('La Theine Plateau')}, then trade them to Abelard in ${Z('Selbina')} (G-9). Choose Gilgamesh's introductory letter. At level 18, talk to Isacio in ${Z('Selbina')} (G-10) twice and support jobs are unlocked.`,
-      tx`<b>Gilgamesh's introductory letter</b>Support jobs at level 18, with no ${Q('Elder Memories')}. If you already have a support job, you get a Copper A.M.A.N. Voucher instead, which the trial can't use.`]];
+      tx`<b>Gilgamesh's introductory letter</b>Support jobs at level 18, with no ${Q('Elder Memories')}. If you already have a support job, you get a Copper A.M.A.N. Voucher instead, which the trial can't use.`,
+      [[tw('3 Bee Pollen'), tx`${Z('Konschtat Highlands')} or ${Z('La Theine Plateau')}`, tw('Drops from Huge Wasps')], ['Abelard', spot('Selbina', 'G-9'), tw("Trade him the pollen and choose Gilgamesh's introductory letter")], ISACIO(tw('Talk to him twice at level 18. Support jobs are unlocked'))]]];
   NOWDATA.rov = missions;
   const items = missions.map(([m, lv]) => ({done: isDone('rov:' + m), need: lv ? level >= +lv.match(/\d+/)[0] : true}));
   const states = Logic.stepStates(items, true);
@@ -1047,10 +1127,10 @@ function drawRov() {
     ${rewards.map(([m, r, what, ok, note]) => `<tr${ok ? ' class="ok"' : ''}><td data-l="${tx`Mission`}"><b>${m}</b></td><td data-l="${tx`Reward`}">${r}</td><td data-l="${tx`What it does`}">${what}</td><td data-l="${tx`Trial`}"><span class="tag${ok ? ' g' : ''}">${esc(note)}</span></td></tr>`).join('')}</tbody></table></div>
   <p class="cnt">${tx`Missions 1-2, 1-3, 1-8, 1-9 and 1-10 give no reward of their own.`}</p>
   <h3 style="margin-top:16px">${tx`The four missions the trial can do`}</h3>
-  <ol class="rov">${missions.map(([m, lv, title, what, reward], k) => { const st = states[k];
+  <ol class="rov">${missions.map(([m, lv, title, , reward, how, note], k) => { const st = states[k];
     return `<li class="${st}"><input type="checkbox" class="ck" data-step="rov:${m}"${items[k].done ? ' checked' : ''} aria-label="${tx`Done: mission ${m}`}" data-tip="${tx`Tick when you have finished mission ${m}`}">
       <div class="num">${m}${lv ? `<small>${lv}</small>` : ''}</div>
-      <div><h3>${esc(title)}${st === 'done' ? ` <span class="tag g" data-tip="${tx`You have done this mission`}">${tx`Done`}</span>` : st === 'now' ? ` <span class="tag h" data-tip="${tx`Your next mission`}">${tx`Now`}</span>` : ''}</h3><p>${what}</p></div>
+      <div><h3>${esc(title)}${st === 'done' ? ` <span class="tag g" data-tip="${tx`You have done this mission`}">${tx`Done`}</span>` : st === 'now' ? ` <span class="tag h" data-tip="${tx`Your next mission`}">${tx`Now`}</span>` : ''}</h3>${boxes(how)}${note ? `<p class="meta">${note}</p>` : ''}</div>
       <div class="rw${reward ? '' : ' none'}">${reward ? `<span class="tag g">${tx`Reward`}</span>${reward}` : tw('No reward')}</div></li>` }).join('')}
     <li class="stop"><span></span><div class="num">1-5</div><div><h3>${tx`The Beginning: the trial stops here`}</h3><p>${tx`Pacomart in ${Z('Selbina')} (H-10) would take you by boat to Norg. Trial accounts can't enter Norg, so this mission and everything after it is out of reach.`}</p></div><div class="rw none">${tx`Out of reach`}</div></li></ol>
   <div class="tips">

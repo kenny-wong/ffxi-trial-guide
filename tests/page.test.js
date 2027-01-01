@@ -150,3 +150,18 @@ test('the Points tab lists Bastok gear by rank, and only what your job can wear 
   pane.fire('change', { target: { id: 'cpMine', checked: false } });
   assert.equal([...p.$('cpGear').innerHTML.matchAll(/data-item="(\d+)"/g)].length, cp.filter(r => r[0]).length);
 });
+
+test('steps that send you somewhere are drawn as numbered boxes, and every Trust on a card says how to get it', () => {
+  const { openPage } = require('./fake-page.js');
+  const p = openPage({ hash: '#trust', storage: { 'ffxi-trial:me:v1': JSON.stringify({ all: true }) } });
+  const step = (pane, id) => p.$(pane).innerHTML.split(`data-step="${id}"`)[1].split('data-step="')[0];
+  for (const id of ['tr:bastok', 'tr:roe', 'tr:login', 'tr:nations', 'tr:r3', 'tr:r6', 'tr:nine']) assert.ok(step('trustPane', id).includes('<article class="nat'), id);
+  const cards = p.$('trustPane').innerHTML.match(/<article class="nat[\s\S]*?<\/article>/g);
+  assert.equal(cards.length, 17 + 16, 'every step Trust, then the list of all sixteen');
+  for (const c of cards) assert.match(c, /<ol class="talk"><li><b>/);
+  for (const id of ['set:roe', 'set:trust', 'set:three', 'set:sub']) assert.ok(step('setup', id).includes('class="talk"'), id);
+  for (const k of [1, 4, 5, 7, 8, 10]) assert.ok(step('tutorial', `tut:${k}`).includes('class="talk"'), `tutorial ${k}`);
+  for (const id of ['ixion', 'buffalo', 'pell', 'pass', 'licence', 'raptor', 'register']) assert.ok(step('mountPane', `mt:${id}`).includes('class="talk"'), id);
+  for (const m of ['1-1', '1-2', '1-3', '1-4']) assert.ok(step('rovPane', `rov:${m}`).includes('class="talk"'), m);
+  assert.equal(p.$('quests').innerHTML.match(/class="talk"/g).length, 5);
+});

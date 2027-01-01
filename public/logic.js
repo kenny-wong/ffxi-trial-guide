@@ -123,10 +123,13 @@
     Shantotto: [['nine', NINE], ['do', 'fame'], ['do', 'golem']]
   };
 
+  // any other Trust is a login cipher, which Clarion Star takes only after Trust: Bastok
+  const CIPHER_NEEDS = [['trust', 'Naji']];
+
   // 'have', 'now' (nothing the page can check is missing) or 'locked', and each need with ok true, false or null.
   function trustState(name, me, level) {
     const has = t => me.trusts.includes(t);
-    const needs = (TRUST_NEEDS[name] || []).map(([kind, value]) => ({kind, value,
+    const needs = (TRUST_NEEDS[name] || CIPHER_NEEDS).map(([kind, value]) => ({kind, value,
       ok: kind === 'level' ? level >= value : kind === 'rank' ? me.rank >= value : kind === 'trust' ? has(value) : kind === 'nine' ? value.every(has) : null}));
     return {state: has(name) ? 'have' : needs.some(n => n.ok === false) ? 'locked' : 'now', needs};
   }

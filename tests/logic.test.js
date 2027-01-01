@@ -135,3 +135,8 @@ test('the wallet plan takes the dearest piece that fits until under 1,000 gil is
   assert.deepEqual(plan.map(p => [p.id, p.qty]), [[2, 3], [3, 1], [1, 1]]);
   assert.deepEqual(sellPlan(900, [{id: 1, sell: 100}]), []);
 });
+
+test('a login cipher needs Trust: Bastok first', () => {
+  assert.equal(trustState('Shantotto II', { rank: 1, trusts: [] }, 30).state, 'locked');
+  assert.equal(trustState('Shantotto II', { rank: 1, trusts: ['Naji'] }, 30).state, 'now');
+});
