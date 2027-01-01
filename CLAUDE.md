@@ -28,7 +28,7 @@ npm run deploy   # wrangler pages deploy --branch main
 
 - Plain HTML/CSS/JS, no build, no runtime dependencies. Classic scripts (not modules) so `public/index.html` also
   works from `file://`, which the user used before it was a site.
-- `public/index.html` loads `data.js`, `desc.js`, `regimes.js`, `pics.js`, `sparks.js`, `zh.js`, `logic.js`, `app.js` in that order. No inline script
+- `public/index.html` loads `data.js`, `desc.js`, `regimes.js`, `pics.js`, `sparks.js`, `points.js`, `zh.js`, `logic.js`, `app.js` in that order. No inline script
   (CSP `script-src 'self'` in `public/_headers`); inline `style=` attributes are allowed (`style-src 'unsafe-inline'`).
   Google Fonts (Barlow) is the only outside resource.
 - `logic.js`: DOM-free progress logic (`stepStates`, `levelRow`, `parseMe`), exported as `window.Logic` or by
@@ -56,7 +56,18 @@ npm run deploy   # wrangler pages deploy --branch main
 - Don't split a translated string on English punctuation or brackets.
 - Tutorial texts end `... Reward: x` in English and `...獎勵：x` in Chinese (the Plan tab splits on either).
 
-## Isakoth tab (0.15.0, 2027-01-01)
+## Eminence and Points tabs (0.16.0, 2027-01-01)
+
+- The user wants each currency's earning and exchanging in one place: Isakoth's exchange is the lower half of the
+  Eminence tab (`#sparks` still opens it), not a tab of its own.
+- **Points** tab: every other currency, written like the Eminence tab (heading, how-it-works cards, what it buys).
+  Login points keep their own tab; Points only links to it. Tabs buy effects, not items, and say so.
+- `points.js` (window.POINTS: Bastok conquest rows `[rank, points, placement, id]`, guild gear by craft, extra items
+  and texts) is made by `python tools/make_points.py` from `xifo-server`'s `scripts/globals/conquest.lua` and the retail
+  client. BG Wiki confirmed the costs; guild gear and costs are typed from BG Wiki's craft pages.
+- Not confirmed: guild points on a trial account, and Trusts inside seal battlefields. The page says so.
+
+### Isakoth (the lower half of the Eminence tab)
 
 - `sparks.js` (window.SHOP: menu rows `[menu, id, Sparks]`, plus the items and texts `data.js` / `desc.js` lack) is
   made by `python tools/make_sparks.py` from `xifo-server` (`scripts/globals/sparkshop.lua`, item tables) and the

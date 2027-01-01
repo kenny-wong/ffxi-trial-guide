@@ -29,7 +29,7 @@ test('every tab has its pane, and every link to a tab names a real tab', () => {
 
 test('the page loads only its own scripts, in order, and logic.js before app.js', () => {
   const scripts = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map(m => m[1]);
-  assert.deepEqual(scripts, ['data.js', 'desc.js', 'regimes.js', 'pics.js', 'sparks.js', 'zh.js', 'logic.js', 'app.js']);
+  assert.deepEqual(scripts, ['data.js', 'desc.js', 'regimes.js', 'pics.js', 'sparks.js', 'points.js', 'zh.js', 'logic.js', 'app.js']);
   assert.ok(!/<script>/.test(html), 'no inline script (the Content-Security-Policy forbids it)');
   for (const s of scripts) assert.ok(fs.existsSync(path.join(pub, s)), s);
 });
@@ -100,14 +100,14 @@ test('everything Isakoth trades has a name, a text and its picture', () => {
   for (const [id, c] of D.sparks) assert.equal(cost.get(id), c, `the Gear tab and the Isakoth tab agree on ${id}`);
 });
 
-test('the Isakoth tab offers each job only what it can wear on the trial', () => {
+test('the Isakoth half of the Eminence tab offers each job only what it can wear on the trial', () => {
   const { openPage } = require('./fake-page.js');
   const p = openPage({ hash: '#sparks' });
   const pane = p.$('sparksPane'), pick = data => pane.fire('click', { target: { closest: () => ({ dataset: data }) } });
   const AB = ['WAR', 'MNK', 'WHM', 'BLM', 'RDM', 'THF', 'PLD', 'DRK', 'BST', 'BRD', 'RNG'];
   for (const [job, short] of AB.entries()) {
     pick({ j: String(job) });
-    const table = pane.innerHTML.match(/<tbody>([\s\S]*?)<\/tbody>/)[1];
+    const table = pane.innerHTML.split('id="sp-buy"')[1].match(/<tbody>([\s\S]*?)<\/tbody>/)[1];
     const ids = [...table.matchAll(/data-item="(\d+)"/g)].map(m => +m[1]);
     assert.ok(ids.length > 20, `${short} has picks`);
     for (const id of ids) {
@@ -115,4 +115,38 @@ test('the Isakoth tab offers each job only what it can wear on the trial', () =>
       assert.ok(d && d.lv <= 75 && d.jobs & (1 << job), `${short} can wear ${d && d.en}`);
     }
   }
+});
+
+test('Isakoth is part of the Eminence tab, and its old address still opens it', () => {
+  const { openPage } = require('./fake-page.js');
+  const p = openPage({ hash: '#sparks' });
+  assert.equal(p.$('p-roe').hidden, false);
+  assert.ok(!p.$('tabs').innerHTML.includes('t-sparks'), 'no tab of its own');
+  for (const id of ['roe-best', 'sp-earn', 'sp-buy', 'sp-gil', 'sp-all']) {
+    assert.ok(p.$('roePane').innerHTML.includes(`data-jump="${id}"`), `a button to ${id}`);
+    assert.ok((p.$('roePane').innerHTML + p.$('sparksPane').innerHTML).includes(`id="${id}"`), id);
+  }
+});
+
+test('the Points tab lists Bastok gear by rank, and only what your job can wear unless asked', () => {
+  const { openPage } = require('./fake-page.js');
+  const w = {};
+  vm.runInNewContext(read('sparks.js') + read('points.js'), { window: w });
+  const { cp, guilds } = w.POINTS;
+  const items = { ...w.SHOP.items, ...w.POINTS.items }, desc = { ...w.SHOP.desc, ...w.POINTS.desc };
+  for (const id of [...cp.map(r => r[3]), ...Object.values(guilds).flat()]) {
+    const d = D.items[id] || items[id];
+    assert.ok(d && d.en, `item ${id}`);
+    assert.ok(DESC[id] || desc[id], `description for ${id}`);
+    if (d.ic) assert.ok(fs.existsSync(path.join(pub, 'img', 'items', `${id}.png`)), `icon ${id}`);
+  }
+  const p = openPage({ hash: '#points', storage: { 'ffxi-trial:job:v1': '2', 'ffxi-trial:me:v1': JSON.stringify({ rank: 3 }) } });
+  const pane = p.$('pointsPane');
+  for (const id of ['pt-cp', 'pt-gp', 'pt-seal', 'pt-tab', 'pt-no']) assert.ok(pane.innerHTML.includes(`id="${id}"`), id);
+  const gear = html => [...html.split('id="cpGear">')[1].split('id="pt-gp"')[0].matchAll(/data-item="(\d+)"/g)].map(m => +m[1]);
+  const mine = gear(pane.innerHTML);
+  assert.ok(mine.length > 5);
+  for (const id of mine) assert.ok((D.items[id] || items[id]).jobs & (1 << 2), `a White Mage can wear ${(D.items[id] || items[id]).en}`);
+  pane.fire('change', { target: { id: 'cpMine', checked: false } });
+  assert.equal([...p.$('cpGear').innerHTML.matchAll(/data-item="(\d+)"/g)].length, cp.filter(r => r[0]).length);
 });

@@ -281,3 +281,7 @@ html[lang=zh-Hant] body{line-height:1.55}
 .spgil{margin-top:10px}.spgil input{width:8em;padding:3px 8px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}
 .spctl{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;margin-top:8px}.spctl .find{margin:0;flex:1 1 220px;max-width:360px}
 .spctl select{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:3px 6px}.spctl .tg{display:flex;gap:6px;align-items:center}
+.chiprow{display:flex;flex-wrap:wrap;gap:4px 16px;min-width:0}
+@media(min-width:601px){.chiprow>span{white-space:nowrap}}
+.chiprow .m{white-space:nowrap}
+#p-roe .band+.band{padding-top:0;border-top:0}#p-roe .band+.band .sec:first-child{margin-top:0}

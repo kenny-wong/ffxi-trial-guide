@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Bastok trial to 75: a Final Fantasy XI free trial guide</title>
-<meta name="description" content="A solo plan for a Bastok character on the Final Fantasy XI free trial: levelling to 75 with Trusts, EXP rings, Records of Eminence, login points and a glossary in English and Japanese.">
+<meta name="description" content="A solo plan for a Bastok character on the Final Fantasy XI free trial: levelling to 75 with Trusts, EXP rings, Records of Eminence, Conquest Points, login points and a glossary in English and Japanese.">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/icon-192.png" type="image/png" sizes="192x192">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
@@ -25,7 +25,7 @@
     <div class="seg" id="page" role="group" aria-label="Language / 語言"><button type="button" data-page="en" aria-pressed="true" lang="en">EN</button><button type="button" data-page="zh" aria-pressed="false" lang="zh-Hant">繁中</button></div>
   <button class="lang" id="lang" type="button" aria-pressed="false" aria-label="Show game names in Japanese">日本語</button>
   </div>
-  <span class="ver" id="ver">v0.15.0</span></div></div>
+  <span class="ver" id="ver">v0.16.0</span></div></div>
 <div class="me" id="me" hidden></div></nav>
 
 <main id="main">
@@ -68,9 +68,12 @@
 
 <section class="pane" id="p-job" role="tabpanel" hidden><div class="band"><div class="in" id="jobPane"></div></div></section>
 
-<section class="pane" id="p-roe" role="tabpanel" hidden><div class="band"><div class="in" id="roePane"></div></div></section>
+<section class="pane" id="p-roe" role="tabpanel" hidden>
+  <div class="band"><div class="in" id="roePane"></div></div>
+  <div class="band"><div class="in" id="sparksPane"></div></div>
+</section>
 
-<section class="pane" id="p-sparks" role="tabpanel" hidden><div class="band"><div class="in" id="sparksPane"></div></div></section>
+<section class="pane" id="p-points" role="tabpanel" hidden><div class="band"><div class="in" id="pointsPane"></div></div></section>
 
 <section class="pane" id="p-login" role="tabpanel" hidden><div class="band"><div class="in" id="loginPane"></div></div></section>
 
@@ -167,6 +170,7 @@
 <script src="regimes.js"></script>
 <script src="pics.js"></script>
 <script src="sparks.js"></script>
+<script src="points.js"></script>
 <script src="zh.js"></script>
 <script src="logic.js"></script>
 <script src="app.js"></script>

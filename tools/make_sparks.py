@@ -58,15 +58,13 @@ def held(file):
     return {int(k) for k in data.get("items", data)}
 
 
-def main():
-    menu = shop_menu()
-    ids = sorted({iid for _, iid, _ in menu})
+def describe(ids, have, described):
+    """(items, desc) for the ids: a row for each item not in `have`, a text for each not in `described`."""
     basic = item_details.read_item_basic(SERVER)
     equip = table("item_equipment",
                   r"^INSERT INTO `item_equipment` VALUES \((\d+),'(?:[^'\\]|\\.)*',(\d+),\d+,(\d+),\d+,\d+,\d+,(\d+),")
     weapon = table("item_weapon",
                    r"^INSERT INTO `item_weapon` VALUES \((\d+),'(?:[^'\\]|\\.)*',(\d+),\d+,\d+,\d+,\d+,\d+,\d+,(\d+),(\d+),")
-    have, described = held("data.js"), held("desc.js")
     icons = PUB / "img" / "items"
     cache = Path(tempfile.gettempdir()) / "ffxi-trial-sparks"
     en = wi.Items(CLIENT, cache_dir=str(cache / "en"))
@@ -103,6 +101,13 @@ def main():
 
     if missing:
         sys.exit(f"the client has no name for {missing}")
+    return items, desc
+
+
+def main():
+    menu = shop_menu()
+    ids = sorted({iid for _, iid, _ in menu})
+    items, desc = describe(ids, held("data.js"), held("desc.js"))
     out = {"menu": menu, "items": items, "desc": desc}
     (PUB / "sparks.js").write_text(
         "// What Isakoth trades for Sparks of Eminence: [menu, item id, Sparks], and the items data.js and desc.js lack.\n"

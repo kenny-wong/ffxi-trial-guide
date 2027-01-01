@@ -9,7 +9,8 @@ What it covers:
 - **Plan**: the EXP curve to 75, set-up steps in Bastok, and Gulldago's ten tutorial quests
 - **Job**: every trial job rated for solo play with Trusts, with a level-by-level path, abilities, spells and the Maat fight
 - **Trust**: the order to get every Trust the trial can reach, this month's login ciphers, and which three to call for your job
-- **Isakoth**: everything Isakoth trades for Sparks of Eminence with its shop price and gil per Spark, what to buy by job, which pieces to sell to fill the trial's 100,000 gil wallet, how to earn Sparks, and a clock for the 4-hour timed challenges
+- **Eminence**: Records of Eminence, how to earn Sparks of Eminence (with a clock for the 4-hour timed challenges), and everything Isakoth trades for them with its shop price and gil per Spark, what to buy by job and which pieces to sell to fill the trial's 100,000 gil wallet
+- **Points**: the other currencies and what each buys: Conquest Points (with Bastok's gear by rank), Guild Points, Beastmen's and Kindred's Seals, and training-book tabs
 - **Eminence, Login points, Faster fights**: Records of Eminence, the monthly login campaign, and EXP rings (one ring bonus at a time, with the Jubilee Ring on top)
 - **Where to level, Gear, Crafting**: training-regime camps, gear from shops, Sparks and crafting, by job and level
 - **Mounts**: the chocobo licence and the raptor mount at level 20, a picture of every mount, which ones a trial character can get, and when
@@ -40,6 +41,7 @@ npm run deploy     # Cloudflare Pages project "ffxi-trial"
 - `public/logic.js`: the progress logic with no DOM, shared with the tests
 - `public/data.js`, `desc.js`, `regimes.js`: items, shops, recipes, zones, item descriptions and training regimes, from the game's data
 - `public/sparks.js`, `tools/make_sparks.py`: Isakoth's menu with Spark costs, shop prices and item texts, and the script that makes it (from a XIFO server tree and the retail game client)
+- `public/points.js`, `tools/make_points.py`: Bastok's Conquest Point rewards and the guild point gear, and the script that makes it
 - `public/img/`: item icons, monster family pictures, Trust portraits, job artwork and mount pictures
 - `public/pics.js`, `tools/fetch_pics.py`: the list of Trust, job and mount pictures, and the script that fetched them from BG Wiki
 - `public/icon.svg`, `icons/`, `manifest.webmanifest`: the site icon (tab, home screen) and the app manifest for installing it

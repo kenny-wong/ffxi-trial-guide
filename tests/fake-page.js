@@ -6,7 +6,7 @@ const vm = require('node:vm');
 const pub = path.join(__dirname, '..', 'public');
 const read = f => fs.readFileSync(path.join(pub, f), 'utf8');
 const script = f => new vm.Script(read(f), { filename: f });
-const DATA = ['data.js', 'desc.js', 'regimes.js', 'pics.js', 'sparks.js', 'zh.js', 'logic.js'].map(script);
+const DATA = ['data.js', 'desc.js', 'regimes.js', 'pics.js', 'sparks.js', 'points.js', 'zh.js', 'logic.js'].map(script);
 const APP = script('app.js');
 const indexHtml = read('index.html');
 

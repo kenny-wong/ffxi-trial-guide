@@ -58,6 +58,7 @@ function walk(seen = () => {}) {
     for (const menu of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 0]) pane({ menu: String(menu) });
     for (const sort of ['ratio', 'gil', 'cost', 'menu']) box('spSort', sort);
     box('spMine', 1); box('spFind', 'shield', 'input'); box('spFind', 'zzzz', 'input');
+    for (const mine of [false, true]) { p.$('pointsPane').fire('change', { target: { id: 'cpMine', checked: mine } }); p.note() }
     for (const gil of [0, 55000, 100000]) box('spGil', gil, 'input');
     p.$('me').hidden = true;
     p.$('meBtn').fire('click', {}); p.note();

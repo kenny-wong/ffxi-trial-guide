@@ -3,8 +3,10 @@
 const D = window.D, $ = id => document.getElementById(id), n = x => x.toLocaleString('en-GB');
 // what Isakoth trades (sparks.js), with the items and texts data.js and desc.js lack
 const SHOP = window.SHOP || {menu: [], items: {}, desc: {}};
-Object.assign(window.DESC || {}, SHOP.desc);
-const ITEM = id => D.items[id] || SHOP.items[id];
+// what conquest overseers and guilds trade (points.js)
+const POINTS = window.POINTS || {cp: [], guilds: {}, items: {}, desc: {}};
+Object.assign(window.DESC || {}, SHOP.desc, POINTS.desc);
+const ITEM = id => D.items[id] || SHOP.items[id] || POINTS.items[id];
 const COST = new Map(SHOP.menu.map(([, id, c]) => [id, c]));
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const store = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v) } catch {} return null };
@@ -485,19 +487,148 @@ function drawRoe() {
     [tw('Undertake a FoV / GoV Training Regime (Tutorial)'), tw('Each pays 500 EXP the first time you take a Field Manual or Grounds of Valor regime.')],
     [tw('Combat (Region) and Conflict objectives'), tx`Kill monsters in the area you are levelling in: for example "Conflict: South Gustaberg" or the Original Areas objectives. They also count your kills, which helps quests such as ${Q('Blade of Darkness')}.`],
     [tw('Take area objectives early'), tw('Take every "defeat 10…" objective for the area before you go out, so every kill counts from the start.')],
-    [tw('Spoils objectives'), tw('Pay for drops you collect anyway while fighting: crystals, Bat Wing, Flint Stone, Rabbit Hide, Honey, Lizard Skin, Beetle Shell, Sleepshroom, Zinc Ore, Woozyshroom, Beehive Chip.')],
     [tw('Area objectives with gear'), tw('Some areas give gear when you finish their objectives. In 2016: Fei\'Yin gave a Tortoise Earring, The Eldieme Necropolis a Swordbelt, and Bostaunieux Oubliette an Accura Cape.')],
-    [tw('Limited-time objectives'), tx`A new one every 4 hours, given to you by itself. Each pays 300 ${SPK()} every time you complete it until the 4 hours end. The ${TL('sparks')} tab shows which is on.`],
     [tw('Assist Channel'), tw('Unlocks the help chat for new players (/aj Japanese, /ae English): talk to the A.M.A.N. Liaison in Bastok Mines (K-9), Bastok Markets (H-7) or Port Bastok (J-12).')]];
   $('roePane').innerHTML = `<h2>${tx`${ROE()}: tasks that pay EXP and ${SPK()}`}</h2>
   <p class="sub">${tx`${ROE()} is the game's list of objectives: kill monsters here, gain this much EXP, finish this tutorial. Each pays EXP and ${SPK()}, a currency you spend at Isakoth in Bastok Markets (E-11). With no auction house on the trial, ${SPK()} are your main source of gear.`}</p>
   <ol class="steps">${steps.map(([h, t]) => `<li><h3>${h}</h3>${t}</li>`).join('')}</ol>
-  <h3 style="margin-top:18px">${tx`Objectives worth keeping active`}</h3>
+  ${jumps([['roe-best', tw('Objectives')], ['sp-earn', tw('Earn Sparks')], ['sp-buy', tw('What to buy')], ['sp-gil', tw('Sell for gil')], ['sp-all', tw('Everything he sells')]])}
+  <h3 class="sec" id="roe-best">${tx`Objectives worth keeping active`}</h3>
   <div class="tbl"><table class="stack"><thead><tr><th>${tx`Objective`}</th><th>${tx`What it gives`}</th></tr></thead><tbody>${best.map(([o, g]) => `<tr><td data-l="${tx`Objective`}"><b>${esc(o)}</b></td><td data-l="${tx`Gives`}">${g}</td></tr>`).join('')}</tbody></table></div>
-  <p class="cnt">${tx`The spoils, gear and limited-time rows come from ${REDDIT()}. EXP rings do not raise ${ROE()} rewards. Some objectives also pay Unity Accolades, which the trial can't use.`}</p>
-  <h3 style="margin-top:18px">${tx`Spending them`}</h3>
-  <p class="sub">${tx`What Isakoth sells, what to buy for your job, which pieces sell for the most gil and the fastest ways to earn ${SPK()} are on the ${TL('sparks')} tab.`}</p>`;
+  <p class="cnt">${tx`The gear row comes from ${REDDIT()}. EXP rings do not raise ${ROE()} rewards. Some objectives also pay Unity Accolades, which the trial can't use.`}</p>`;
 }
+const jumps = list => `<div class="chips">${list.map(([id, t]) => `<button type="button" data-jump="${id}">${t}</button>`).join('')}</div>`;
+for (const pane of ['roePane', 'pointsPane']) $(pane).addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (b && b.dataset.jump) $(b.dataset.jump).scrollIntoView({behavior: 'smooth'});
+});
+
+/* other points: what else a trial character can earn and trade, each written like the Eminence tab */
+// guild point gear by craft (points.js): [craft, Union Representative, where]
+const GUILD_REPS = [['Smith', 'Lorena', 'Metalworks', 'E-7'], ['Gold', 'Ellard', 'Bastok Markets', 'H-8'], ['Alchemy', 'Hemewmew', 'Bastok Mines', 'K-7'],
+  ['Wood', 'Andreas', "Northern San d'Oria", 'E-3'], ['Cloth', 'Hauh Colphioh', 'Windurst Woods', 'G-12'], ['Leather', 'Alivatand', "Southern San d'Oria", 'E-8'],
+  ['Bone', 'Samigo-Pormigo', 'Windurst Woods', 'H-13'], ['Cooking', 'Qhum Knaidjn', 'Windurst Waters', 'E-9']];
+const CRAFT_NAMES = () => ({Smith: tw('Smithing'), Gold: tw('Goldsmithing'), Alchemy: tw('Alchemy'), Wood: tw('Woodworking'), Cloth: tw('Clothcraft'),
+  Leather: tw('Leathercraft'), Bone: tw('Bonecraft'), Cooking: tw('Cooking')});
+let cpMine = true;   // Bastok gear: only what your job can wear
+
+const steps = list => `<ol class="steps">${list.map(([h, t]) => `<li><h3>${h}</h3>${t}</li>`).join('')}</ol>`;
+// a table whose rows become cards on a phone: head cells, and rows of cells
+const pointTable = (head, rows, cls = []) => `<div class="tbl"><table class="stack spark"><thead><tr>${head.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.map((r, k) => `<tr class="${cls[k] || ''}">${r.map((c, j) => `<td data-l="${strip(head[j])}">${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+const wiki = (page2, name) => `<a href="https://www.bg-wiki.com/ffxi/${page2}">${name}</a>`;
+
+function cpGear() {
+  const bit = 1 << gJob, byRank = new Map();
+  for (const [rank, cp, place, id] of POINTS.cp) {
+    if (!rank || (cpMine && !(ITEM(id).jobs & bit))) continue;
+    if (!byRank.has(rank)) byRank.set(rank, {cp: new Set(), items: []});
+    const row = byRank.get(rank);
+    row.cp.add(cp);
+    row.items.push(`${itemChip(id)} <span class="m">Lv ${ITEM(id).lv}${place === 1 ? ` · ${tw('1st')}` : place === 2 ? ` · ${tw('1st or 2nd')}` : ''}</span>`);
+  }
+  const ranks = [...byRank.keys()].sort((a, b) => a - b);
+  return pointTable([tw('Bastok rank'), tw('Points each'), tw('Gear')],
+    ranks.map(r => [`${r}${r === ME.rank ? ` <span class="tag h">${tw('Yours')}</span>` : ''}`, [...byRank.get(r).cp].sort((a, b) => b - a).map(n).join(' / '), `<span class="chiprow">${byRank.get(r).items.map(x => `<span>${x}</span>`).join('')}</span>`]),
+    ranks.map(r => r > ME.rank ? 'later' : ''));
+}
+
+function drawPoints() {
+  const cost = id => n(POINTS.cp.find(r => r[3] === id)[1]);
+  const common = [
+    [4182, tw('Get up where you fell when you are knocked out.')],
+    [4181, tw('Go back to your Home Point.')],
+    [15761, tx`+75% EXP, up to 10,000 bonus. Recharge: 100 points.`],
+    [15762, tx`+50% EXP, up to 15,000 bonus. Recharge: 100 points. Free once from the fifth tutorial quest.`],
+    [15763, tx`+50% EXP, up to 30,000 bonus. Recharge: 200 points.`],
+    [15542, tw('A ring that warps you to an outpost.')],
+    [28540, tw('A ring that warps you to your Home Point, again and again.')],
+    [15541, tw('A second, dearer ring that warps you to an outpost.')]];
+
+  const all = [
+    [SPK(), tw('Records of Eminence objectives'), tx`Gear, skill books, items: ${TL('roe')} tab`],
+    [tw('Login points'), tw('Logging in each day of the monthly campaign'), tx`That month's list: ${TL('login')} tab`],
+    [tw('Conquest Points'), tw('Fighting with Signet on'), tw('EXP bands, warp rings, Bastok gear')],
+    [tw('Guild Points'), tw('Handing a crafting guild what it asks for each day'), tw('Crafting gear and recipes')],
+    [tw('Seals'), tw('Monster drops'), tw('Orbs that open fights with treasure')],
+    [tw('Tabs'), tw('Training regimes'), tw('Buffs and warps, not items')]];
+
+  const guildWhat = [
+    ['200', 'Novice', tw('HQ crystals')],
+    ['8,000–40,000', 'Novice', tw('Key items that open new recipes')],
+    ['10,000', 'Novice', tw("The guild's belt: synthesis support for a while")],
+    ['70,000', 'Journeyman', tw('A piece with +1 craft skill')],
+    ['80,000', 'Craftsman', tw("The guild's ring: +1% success, but no high quality results while worn")],
+    ['100,000', 'Artisan', tw("The guild's apron: +1 craft skill")],
+    ['50,000–200,000', 'Artisan / Veteran', tw('Mog House furniture and signs that bring a Moghancement')]];
+  const crafts = CRAFT_NAMES();
+
+  const orbs = [
+    ['Cloudy Orb', 20, tx`Level 20: ${Z("Balga's Dais")}, ${Z('Waughroon Shrine')}, ${Z('Horlais Peak')}, ${Z('Ghelsba Outpost')}`, tw("Beastmen's Seals")],
+    ['Sky Orb', 30, tx`Level ${30}`, tw("Beastmen's Seals")],
+    ['Star Orb', 40, tx`Level ${40}`, tw("Beastmen's Seals")],
+    ['Comet Orb', 50, tx`Level ${50}`, tw("Beastmen's Seals")],
+    ['Moon Orb', 60, tx`Level ${60}`, tw("Beastmen's Seals")],
+    ['Atropos / Clotho / Lachesis Orb', 30, tw('No level limit'), tw("Kindred's Seals")],
+    ['Themis Orb', 99, tw('No level limit'), tw("Kindred's Seals")]];
+
+  const tabs = [
+    [tw('Sneak and Invisible'), 5], [tx`Reraise I, II, III`, '10 / 20 / 30'], [tx`Protect or Shell, 30 minutes`, 15],
+    [tx`Regen or Refresh, 1 hour`, 20], [tx`Haste, 30 minutes`, 20], [tw('Warp to your Home Point or your nation'), 50],
+    [tx`Field food for 30 minutes: Dried Meat (attack), Salted Fish (defence), Hard Cookie (MP), Instant Noodles (HP)`, 50]];
+
+  $('pointsPane').innerHTML = `<h2>${tx`Other points: what else you can trade`}</h2>
+  <p class="sub">${tx`${SPK()} are not the only thing a trial character can save up. These are the rest, with what each one buys.`}</p>
+  ${pointTable([tw('Points'), tw('How you get them'), tw('What they buy')], all.map(([a, b, c]) => [`<b>${a}</b>`, b, c]))}
+  ${jumps([['pt-cp', tw('Conquest Points')], ['pt-gp', tw('Guild Points')], ['pt-seal', tw('Seals')], ['pt-tab', tw('Tabs')], ['pt-no', tw('Not on the trial')]])}
+
+  <h3 class="sec" id="pt-cp">${tx`Conquest Points: EXP bands, warp rings and Bastok gear`}</h3>
+  <p class="sub">${tx`Fighting with Signet on earns Conquest Points for your nation. Its overseers trade them for items, and for a set of Bastok gear at each rank.`}</p>
+  ${steps([
+    [tw('Get Signet'), tx`Before leaving town, ask a gate guard or an overseer: Rabid Wolf, I.M. (Bastok Markets E-11), Flying Axe, I.M. (Port Bastok L-7) or Crying Wind, I.M. (Bastok Mines H-10).`],
+    [tw('Fight'), tx`A tenth of your EXP becomes points, ring bonus included: 200 EXP is 20 points. In a region your nation does not hold, half as much again.`],
+    [tw('Spend them'), tx`Trade at the same overseers. See what you have: Main menu, Status, Currencies.`],
+    [tw('Supply runs'), tx`Carrying supplies to an outpost pays points and opens a teleport to it, which then costs 10–150 points or 100–1,500 gil.`]])}
+  ${pointTable([tw('Item'), tw('Points'), tw('What for')], common.map(([id, use]) => [itemChip(id), cost(id), use]))}
+  <p class="cnt">${tx`This guide's own order: keep an EXP band charged, then the ${I(28540)}. Buy rank gear only where it beats what you wear.`}</p>
+  <h3 style="margin-top:16px">${tx`Bastok gear by rank`}</h3>
+  <p class="sub">${tx`Rows above Rank ${ME.rank}, your rank in My character, are faded. 1st: sold only while Bastok leads the Conquest. 1st or 2nd: while it is not last. It is counted again every week.`}</p>
+  <div class="spctl"><label class="tg"><input type="checkbox" id="cpMine"${cpMine ? ' checked' : ''}>${tx`Only what ${JB(JOBS[gJob])} can wear`}</label></div>
+  <div id="cpGear">${cpGear()}</div>
+
+  <h3 class="sec" id="pt-gp">${tx`Guild Points: crafting gear and recipes`}</h3>
+  <p class="sub">${tx`A crafting guild gives points for the item it asks for each day. They buy HQ crystals, crafting gear and key items that open more recipes. How to craft is on the ${TL('craft')} tab.`}</p>
+  ${steps([
+    [tw('Reach skill 28'), tx`A contract needs the rank of Novice in that craft. You can hold one guild's contract at a time.`],
+    [tw('Join'), tx`Talk to the guild's Union Representative, in the table below.`],
+    [tw("Hand in the day's item"), tx`A new item every day at midnight in Japan (3 pm UK time in winter), chosen by your rank, with a limit on the points.`],
+    [tw('Changing guilds'), tx`Your points with the old guild stay. You can earn with the new one after the next midnight in Japan.`]])}
+  ${pointTable([tw('Points'), tw('Rank needed'), tw('What they buy')], guildWhat)}
+  ${pointTable([tw('Craft'), tw('Union Representative'), '10,000', '70,000', '80,000', '100,000'],
+    GUILD_REPS.map(([key, who, zone, at]) => [`<b>${crafts[key]}</b>`, `${esc(who)}, ${Z(zone)} (${at})`, ...POINTS.guilds[key].map(itemChip)]))}
+  <p class="cnt">${tx`The big rewards take many days. The wiki's list of trial limits doesn't mention guild points, but this is not checked on a trial account.`}</p>
+
+  <h3 class="sec" id="pt-seal">${tx`Seals: trade them for battle orbs`}</h3>
+  <p class="sub">${tx`Beastmen's Seals and Kindred's Seals drop from monsters. Shami swaps a pile of them for an orb, which opens a special fight (BCNM) with a treasure chest at the end.`}</p>
+  ${steps([
+    [tw('Collect'), tx`Beat monsters that check as Easy Prey or higher. ${itemChip(1127)}: only from monsters of level 50 and up.`],
+    [tw('Store'), tx`Give them to Shami in ${Z('Port Jeuno')} (H-8), who keeps them for you.`],
+    [tw('Buy an orb'), tx`Ask Shami for the orb, then take it to one of its battlefields. One person's orb is enough.`],
+    [tw('Fight'), tx`Lower orbs cap your level for the fight. These fights are made for three or more players.`]])}
+  ${pointTable([tw('Orb'), tw('Seals'), tw('Seal type'), tw('Fight')], orbs.map(([orb, cost2, where, kind]) => [`<b>${orb}</b>`, n(cost2), kind, where]))}
+  <div class="note"><p>${tx`Keep 4 × ${I(1127)} for ${Q('Riding on the Clouds')}, the level 65 cap quest. The wiki doesn't clearly say whether ${TRUSTS_W()} can be called in these fights, and a trial character can't invite players, only join them. Try a cheap orb before saving for a dear one.`}</p></div>
+
+  <h3 class="sec" id="pt-tab">${tx`Tabs: buffs and warps from a Field Manual`}</h3>
+  <p class="sub">${tx`Training regimes pay tabs beside the EXP and gil, once per game day. A Field Manual trades them for effects, not items. The regimes are on the ${TL('camps')} tab.`}</p>
+  ${pointTable([tw('What you get'), tw('Tabs')], tabs.map(([what, c]) => [what, String(c)]))}
+
+  <h3 class="sec" id="pt-no">${tx`Not on the trial`}</h3>
+  <div class="tips">
+    <div><h3>${tx`Closed to trial accounts`}</h3><ul><li>${tx`Unity Accolades: trial accounts can't join Unity Concord`}</li><li>${tx`The Gobbie Mystery Box and the A.M.A.N. Trove: their keepers say they can't be used during the trial`}</li></ul></div>
+    <div><h3>${tx`Earned in expansion areas`}</h3><ul><li>${tx`Imperial Standing, Allied Notes, Cruor, Bayld and the like: the trial can't enter those areas`}</li></ul></div>
+  </div>
+  <p class="cnt">${tx`Sources: BG Wiki ${wiki('Conquest_Points', 'Conquest Points')}, ${wiki('Conquest_Points/Bastok_Items', 'Bastok rewards')}, ${wiki('Category:Guild_Points', 'Guild Points')}, ${wiki('Shami', 'Shami')}, ${wiki('Fields_of_Valor', 'Fields of Valor')} and ${wiki('Free_Trial', 'Free Trial')}, read 1 January 2027. Item stats and levels are from game data, not checked at the overseers.`}</p>`;
+}
+$('pointsPane').addEventListener('change', e => { if (e.target.id === 'cpMine') { cpMine = e.target.checked; $('cpGear').innerHTML = cpGear() } });
 
 /* login campaign (December 2026, campaign 162) */
 const PICKS = [
@@ -929,7 +1060,7 @@ function drawRov() {
   <p class="cnt">${tx`Sources: BG Wiki <a href="https://www.bg-wiki.com/ffxi/Rhapsodies_of_Vana%27diel">Rhapsodies of Vana'diel</a> and its mission and key item pages, read 13 December 2026. That trial accounts can't enter Norg was checked in the game in December 2026.`}</p>`;
 }
 
-/* isakoth: what Sparks buy, what to buy for a job, selling it for gil, and earning more */
+/* isakoth (lower half of the Eminence tab): earning Sparks, what to buy for a job, and selling it for gil */
 // armour sold as one set, by the pieces' ids
 const SETS = {bronze: [12448, 12576, 12704, 12832, 12960], robe: [12472, 12600, 12728, 12856, 12984], leather: [12440, 12568, 12696, 12824, 12952],
   kenpogi: [12456, 12584, 12712, 12840, 12968], scale: [12432, 12560, 12688, 12816, 12944], headgear: [12464, 12592, 12720, 12848, 12976],
@@ -1038,8 +1169,6 @@ function drawSparks() {
   const all = rows.flatMap(r => r[2]);
   const pick = rows.map(([k, at, ids]) => `<tr class="${at > lv ? 'later' : nowLv[k] === at ? 'now' : 'done'}"><td data-l="${tx`Lv`}">${at}${nowLv[k] === at ? ` <span class="tag h">${tw('Now')}</span>` : ''}</td><td data-l="${tx`Type`}">${kinds[k]}</td><td data-l="${tx`Item`}">${ids.map(itemChip).join(' ')}</td><td data-l="${strip(SPK())}">${n(costOf(ids))}</td><td data-l="${tx`Shop pays`}">${n(sellsFor(ids))}</td></tr>`).join('');
   const best = [...SHOP.menu].filter(([menu, id, c]) => menu >= 3 && menu <= 9 && sellOf(id) >= c * 9.9).sort((a, b) => sellOf(b[1]) - sellOf(a[1])).slice(0, 8);
-  const jump = [['sp-buy', tw('What to buy')], ['sp-gil', tw('Sell for gil')], ['sp-earn', tw('Earn Sparks')], ['sp-all', tw('Everything he sells')]];
-
   const earn = [
     [tw('Timed challenge (above)'), tw('Given to you by itself'), tx`<b>300</b> per completion, about 15 a kill`, tw('As often as you like for 4 hours')],
     [tx`Daily: Vanquish Multiple Enemies (D)`, tw('30 kills'), tx`100 + a Copper Voucher (1,000)`, tw('Daily')],
@@ -1059,16 +1188,27 @@ function drawSparks() {
     [tw('Deal 10–20, 110–120, 310–320, 510–520 damage, 10 times each'), tx`300 each: easy with weak hits on weak monsters`],
     [tw('Missions, level cap quests, weapon skill and job quests'), tx`300 a mission, 100 a quest`]];
 
-  $('sparksPane').innerHTML = `<h2>${tx`Isakoth: what your ${SPK()} buy`}</h2>
-  <p class="sub">${tx`${SPK()} are the points ${ROE()} pays. Isakoth, in Bastok Markets (E-11), trades them for gear, skill books and a few items. Gear bought from him can be sold to any shop, which makes ${SPK()} the trial's best source of gil.`}</p>
+  $('sparksPane').innerHTML = `<h3 class="sec" id="sp-earn">${tx`Earn ${SPK()}`}</h3>
+  <p class="sub">${tx`The fastest is the timed challenge: a new one every 4 hours, and it pays again each time you complete it. Take the other repeating objectives too, so each kill counts more than once.`}</p>
+  <div class="panel clock" id="spClock"></div>
+  <ol class="steps">
+    <li><h3>${tx`1. Take once, forget`}</h3>${tx`Take the one-time objectives that fill up by themselves: damage, healing, damage taken, kills.`}</li>
+    <li><h3>${tx`2. Before going out`}</h3>${tx`Take the crystal and drop objectives for your camp, Vanquish Multiple Enemies I and the area's Conflict objectives.`}</li>
+    <li><h3>${tx`3. Play with the clock`}</h3>${tx`When the challenge suits you (a monster family near your level), fight that family for as long as you can.`}</li>
+    <li><h3>${tx`4. Dailies`}</h3>${tx`Three daily objectives pay a Copper Voucher each. Finish them if vouchers work for your character.`}</li>
+  </ol>
+  <div class="tbl"><table class="stack spark"><thead><tr><th>${tx`Again and again`}</th><th>${tx`Do`}</th><th>${SPK()}</th><th>${tx`How often`}</th></tr></thead><tbody>${earn.map(([o, d, s, r]) => `<tr><td data-l="${tx`Objective`}"><b>${o}</b></td><td data-l="${tx`Do`}">${d}</td><td data-l="${strip(SPK())}">${s}</td><td data-l="${tx`How often`}">${r}</td></tr>`).join('')}</tbody></table></div>
+  <div class="tbl"><table class="stack spark"><thead><tr><th>${tx`One time only`}</th><th>${SPK()}</th></tr></thead><tbody>${once.map(([o, s]) => `<tr><td data-l="${tx`Objective`}"><b>${o}</b></td><td data-l="${strip(SPK())}">${s}</td></tr>`).join('')}</tbody></table></div>
+  <p class="cnt">${tx`For example, 34 timed challenges (680 kills) make about 10,000 ${SPK()}, enough to fill your wallet. EXP rings do not raise ${ROE()} rewards.`}</p>
+
+  <h3 class="sec" id="sp-isakoth">${tx`Isakoth: what your ${SPK()} buy`}</h3>
+  <p class="sub">${tx`Isakoth, in Bastok Markets (E-11), trades ${SPK()} for gear, skill books and a few items. Gear bought from him can be sold to any shop, which makes ${SPK()} the trial's best source of gil.`}</p>
   <ol class="steps">
     <li><h3>${tx`Talk to him`}</h3>${tx`Take and finish "First Step Forward" first. He asks no level to sell you a piece: a level 1 character can buy level 75 gear to sell.`}</li>
     <li><h3>${tx`Weekly limit`}</h3>${tx`You can spend 100,000 ${SPK()} a week. It resets on Sunday at 3 pm UK time (midnight in Japan).`}</li>
     <li><h3>${tx`Gil limit`}</h3>${tx`A trial character holds 100,000 gil at most, which is only about 10,000 ${SPK()} of gear. ${SPK()} don't count towards it, so save them and sell when you need gil.`}</li>
     <li><h3>${tx`Copper Vouchers`}</h3>${tx`Trade them to him: 1 voucher becomes 1,000 ${SPK()}. This is not checked on a trial account.`}</li>
   </ol>
-  <div class="chips">${jump.map(([id, t]) => `<button type="button" data-jump="${id}">${t}</button>`).join('')}</div>
-
   <h3 class="sec" id="sp-buy">${tx`What to buy for ${JB(JOBS[job])}`}</h3>
   <div class="tips">
     <div><h3>${tx`Weapons first`}</h3><p>${tx`A better weapon adds more than a better armour piece. Skip a step if you have something as good.`}</p></div>
@@ -1087,19 +1227,6 @@ function drawSparks() {
   <div class="tbl"><table class="stack spark"><thead><tr><th>${tx`Best to sell`}</th><th>${SPK()}</th><th>${tx`A shop pays (gil)`}</th><th>${tx`Gil per Spark`}</th></tr></thead><tbody>${best.map(([, id, c]) => `<tr><td data-l="${tx`Item`}">${itemChip(id)}</td><td data-l="${strip(SPK())}">${n(c)}</td><td data-l="${tx`Shop pays`}">${n(sellOf(id))}</td><td data-l="${tx`Gil each`}">${(sellOf(id) / c).toFixed(1)}</td></tr>`).join('')}</tbody></table></div>
   <p class="cnt">${tx`Don't buy these to sell: ${itemChip(16593)} and ${itemChip(17955)} fetch 1 gil, a skill book fetches 103 gil for 200 ${SPK()}, and the 50 and 60 ${SPK()} pieces give back less than 10 a Spark.`}</p>
 
-  <h3 class="sec" id="sp-earn">${tx`Earn ${SPK()}`}</h3>
-  <p class="sub">${tx`The fastest is the timed challenge: a new one every 4 hours, and it pays again each time you complete it. Take the other repeating objectives too, so each kill counts more than once.`}</p>
-  <div class="panel clock" id="spClock"></div>
-  <ol class="steps">
-    <li><h3>${tx`1. Take once, forget`}</h3>${tx`Take the one-time objectives that fill up by themselves: damage, healing, damage taken, kills.`}</li>
-    <li><h3>${tx`2. Before going out`}</h3>${tx`Take the crystal and drop objectives for your camp, Vanquish Multiple Enemies I and the area's Conflict objectives.`}</li>
-    <li><h3>${tx`3. Play with the clock`}</h3>${tx`When the challenge suits you (a monster family near your level), fight that family for as long as you can.`}</li>
-    <li><h3>${tx`4. Dailies`}</h3>${tx`Three daily objectives pay a Copper Voucher each. Finish them if vouchers work for your character.`}</li>
-  </ol>
-  <div class="tbl"><table class="stack spark"><thead><tr><th>${tx`Again and again`}</th><th>${tx`Do`}</th><th>${SPK()}</th><th>${tx`How often`}</th></tr></thead><tbody>${earn.map(([o, d, s, r]) => `<tr><td data-l="${tx`Objective`}"><b>${o}</b></td><td data-l="${tx`Do`}">${d}</td><td data-l="${strip(SPK())}">${s}</td><td data-l="${tx`How often`}">${r}</td></tr>`).join('')}</tbody></table></div>
-  <div class="tbl"><table class="stack spark"><thead><tr><th>${tx`One time only`}</th><th>${SPK()}</th></tr></thead><tbody>${once.map(([o, s]) => `<tr><td data-l="${tx`Objective`}"><b>${o}</b></td><td data-l="${strip(SPK())}">${s}</td></tr>`).join('')}</tbody></table></div>
-  <p class="cnt">${tx`For example, 34 timed challenges (680 kills) make about 10,000 ${SPK()}, enough to fill your wallet. EXP rings do not raise ${ROE()} rewards.`}</p>
-
   <h3 class="sec" id="sp-all">${tx`Everything he sells`}</h3>
   <p class="sub">${tx`The menus as you see them at Isakoth. With Copper Vouchers he also swaps them for other points, or 2 vouchers for a Pluton, Beitetsu or Riftborn Boulder (level 99 materials).`}</p>
   <div class="chips" id="spMenus" role="group" aria-label="${tx`Menu`}">${MENUS().map(([k, t]) => `<button type="button" aria-pressed="${k === spMenu}" data-menu="${k}">${t}</button>`).join('')}</div>
@@ -1112,8 +1239,7 @@ function drawSparks() {
 }
 $('sparksPane').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
-  if (b.dataset.jump) $(b.dataset.jump).scrollIntoView({behavior: 'smooth'});
-  else if (b.dataset.j !== undefined) { sView = +b.dataset.j; drawSparks() }
+  if (b.dataset.j !== undefined) { sView = +b.dataset.j; drawSparks() }
   else if (b.dataset.menu !== undefined) { spMenu = +b.dataset.menu; spFind = ''; drawSparks() }
 });
 $('sparksPane').addEventListener('input', e => {
@@ -1142,7 +1268,7 @@ function drawSparksGear() {
   const rows = D.sparks.filter(([id]) => { const d = D.items[id]; return d && d.lv >= lo && d.lv <= hi && d.jobs & bit })
     .sort((a, b) => D.items[b[0]].lv - D.items[a[0]].lv || a[1] - b[1]);
   $('sparksGear').innerHTML = `<h3 style="margin-top:20px">${tx`Gear from ${ROE()}: earn ${SPK()}, buy at Isakoth, sell it on`}</h3>
-  <p class="sub">${tx`${ROE()} objectives pay ${SPK()}. Isakoth in Bastok Markets (E-11) trades them for ${n(D.sparks.length)} pieces of gear, from 50 ${SPK()} for level 1 pieces. When you outgrow a piece, a shop pays about 10 gil for each ${page === 'zh' || jp ? SPK() : 'Spark'} it cost (less for the cheapest pieces). The ${TL('sparks')} tab lists every price.`}</p>
+  <p class="sub">${tx`${ROE()} objectives pay ${SPK()}. Isakoth in Bastok Markets (E-11) trades them for ${n(D.sparks.length)} pieces of gear, from 50 ${SPK()} for level 1 pieces. When you outgrow a piece, a shop pays about 10 gil for each ${page === 'zh' || jp ? SPK() : 'Spark'} it cost (less for the cheapest pieces). The ${TL('roe')} tab lists every price.`}</p>
   <ol class="steps">
     <li><h3>${tx`1. Start`}</h3>${tx`Talk to Isakoth, then take and finish the objective "First Step Forward" (Tutorial, Basics): 100 ${SPK()} and 300 EXP, and the rest of the list opens.`}</li>
     <li><h3>${tx`2. Earn`}</h3>${tx`Keep objectives active while you level (see the ${TL('roe')} tab). The timed challenges are the quickest: a new one every 4 hours, 300 ${SPK()} each time you complete it.`}</li>
@@ -1314,7 +1440,7 @@ const TERMS = [
     ['Training regime', '', '訓練', 1, 'A "defeat these monsters" task. Repeat it for EXP and tabs.', '「この敵を倒せ」という課題。繰り返すと経験値とタブがもらえる。', 'camps'],
     ['Tabs', '', 'タブ', 0, 'The Fields and Grounds of Valor currency, for Sneak, Invisible and other buffs.', 'ヴァラーの通貨。スニークやインビジなどと交換できる。', 'camps'],
     ['Conquest', '', 'コンクェスト', 0, "The three nations' weekly contest for control of each region.", '3国が各地方の支配を競う、週ごとの戦い。', ''],
-    ['Conquest Points', 'CP', '個人戦績', 0, 'Points earned with Signet on. Spend them on EXP bands at your nation\'s overseers.', 'シグネット中にたまるポイント。経験値の指輪と交換できる。', 'fast'],
+    ['Conquest Points', 'CP', '個人戦績', 0, 'Points earned with Signet on. Spend them on EXP bands at your nation\'s overseers.', 'シグネット中にたまるポイント。経験値の指輪と交換できる。', 'points'],
     ['Login points', '', 'ログインポイント', 0, 'Points for logging in each day during the monthly login campaign (継続ログインキャンペーン).', '毎月のログインキャンペーン中、ログインするとたまるポイント。', 'login'],
     ['Rank', '', 'ランク', 0, 'Your standing in your nation, raised by missions. Rank 3 and 6 unlock Trusts.', '国での地位。ミッションで上がる。ランク3と6でフェイスが増える。', 'caps'],
     ['Mission', '', 'ミッション', 0, "Your nation's story line. Finishing missions raises your rank.", '国のストーリー。クリアするとランクが上がる。', 'trust'],
@@ -1451,9 +1577,10 @@ function drawNow() {
 }
 
 /* tabs and language */
-const TABS = [['now', 'Now', '今やること', '現在要做'], ['plan', 'Plan', '攻略', '攻略'], ['job', 'Job', 'ジョブ', '職業'], ['roe', 'Eminence', 'エミネンス', '功績'], ['sparks', 'Isakoth', 'エミネンス交換', '功績兌換'], ['login', 'Login points', 'ログイン', '登入點數'], ['camps', 'Where to level', '狩場', '練級地點'], ['trust', 'Trust', 'フェイス', '親信'], ['fast', 'Faster fights', '効率アップ', '提升效率'], ['mounts', 'Mounts', 'マウント', '陸行鳥與坐騎'], ['gear', 'Gear', '装備', '裝備'], ['craft', 'Crafting', '合成', '合成'], ['caps', 'Level caps', '限界突破', '突破上限'], ['rov', 'Rhapsodies', '星唄', '星唄'], ['terms', 'Glossary', '用語集', '用語表'], ['rules', 'Trial rules', 'トライアル', '試玩限制']];
+const TABS = [['now', 'Now', '今やること', '現在要做'], ['plan', 'Plan', '攻略', '攻略'], ['job', 'Job', 'ジョブ', '職業'], ['roe', 'Eminence', 'エミネンス', '功績'], ['points', 'Points', 'ポイント', '其他點數'], ['login', 'Login points', 'ログイン', '登入點數'], ['camps', 'Where to level', '狩場', '練級地點'], ['trust', 'Trust', 'フェイス', '親信'], ['fast', 'Faster fights', '効率アップ', '提升效率'], ['mounts', 'Mounts', 'マウント', '陸行鳥與坐騎'], ['gear', 'Gear', '装備', '裝備'], ['craft', 'Crafting', '合成', '合成'], ['caps', 'Level caps', '限界突破', '突破上限'], ['rov', 'Rhapsodies', '星唄', '星唄'], ['terms', 'Glossary', '用語集', '用語表'], ['rules', 'Trial rules', 'トライアル', '試玩限制']];
 const KEYS = TABS.map(t => t[0]);
-let tab = KEYS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'now';
+const ASKED = location.hash.slice(1) === 'sparks' ? 'roe' : location.hash.slice(1);   // Isakoth had a tab of its own
+let tab = KEYS.includes(ASKED) ? ASKED : 'now';
 function drawTabs() {
   $('tabs').innerHTML = TABS.map(([k]) => `<button type="button" role="tab" id="t-${k}" aria-controls="p-${k}" aria-selected="${k === tab}">${tabName(k)}</button>`).join('');
   for (const k of KEYS) $('p-' + k).hidden = k !== tab;
@@ -1484,9 +1611,9 @@ $('page').addEventListener('click', e => {
   if (page === 'zh' && store('ffxi-trial:lang:v1') === null) { jp = true; store('ffxi-trial:lang:v1', 'ja') }   // Chinese starts with Japanese names beside
   drawStatic(); all();
 });
-function all() { const f = document.activeElement && document.activeElement.id; hideTip(); MARKS.clear(); drawTabs(); drawMe(); drawPlan(); drawMounts(); drawJob(); drawRoe(); drawSparks(); drawLogin(); drawRoute(); drawTrust(); drawFast(); drawRov(); drawTerms(); drawGear(); drawCraft(); drawCamps(); drawLevel() ; drawNow(); if (f && $(f) && document.activeElement !== $(f)) $(f).focus() }
+function all() { const f = document.activeElement && document.activeElement.id; hideTip(); MARKS.clear(); drawTabs(); drawMe(); drawPlan(); drawMounts(); drawJob(); drawRoe(); drawSparks(); drawPoints(); drawLogin(); drawRoute(); drawTrust(); drawFast(); drawRov(); drawTerms(); drawGear(); drawCraft(); drawCamps(); drawLevel() ; drawNow(); if (f && $(f) && document.activeElement !== $(f)) $(f).focus() }
 // an old save without job levels: start from the main and support job
 if (!ME.jobs.some(Boolean)) { ME.jobs[gJob] = level; if (ME.sub >= 0) ME.jobs[ME.sub] = ME.subLv; saveMe() }
 drawStatic(); all();
-setInterval(() => { if (document.hidden) return; if (tab === 'now') drawNow(); if (tab === 'sparks') drawClock() }, 60000);   // keep the clocks current
+setInterval(() => { if (document.hidden) return; if (tab === 'now') drawNow(); if (tab === 'roe') drawClock() }, 60000);   // keep the clocks current
 }
