@@ -1,5 +1,6 @@
 // The guide's page: tabs, step lists, the character panel and the item hover box. Data: data.js, desc.js, regimes.js.
 {
+const MISSIONS = window.MISSIONS || {names: {}, nations: []};
 const STORY = window.STORY || {names: {}, chapters: []}, SPICS = window.STORYPICS || {};
 const ic = (k, cls = 'ic') => `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true">${(window.ICONS || {})[k] || ''}</svg>`;
 const D = window.D, $ = id => document.getElementById(id), n = x => x.toLocaleString('en-GB');
@@ -343,7 +344,7 @@ function drawPlan() {
   $('tutorial').innerHTML = stepList(tut.map(([h, text, need, how], k) => { const [what, reward] = text.split(/ Reward: |獎勵：|報酬：/); return {id: `tut:${k + 1}`, label: `${k + 1}<small>${h}</small>`, body: how || what, pv: what,
     side: reward ? `<span class="tag g">${tx`Reward`}</span>${reward.replace(/[.。]$/, '')}` : '', done: isDone(`tut:${k + 1}`), need, check: true,
     mark: k === 9 ? on => { setList(ME.done, ['tut:10'], on); if (on) ME.rings = Logic.setRing(ME.rings, 'echad', true) } : undefined} }), true);
-  $('missionNote').innerHTML = tx`The 60 → 65 quest needs Rank 4 and Bastok Mission 4-1 (${TE('mission0:Magicite', 'Magicite')}) started. This is the easiest place to get stuck, so do missions as you level. Rank 3 also unlocks the ${TRUST()} ${SP('Ayame')}.${level >= 45 && ME.rank < 4 ? tx` <b>You are Rank ${ME.rank}: reach Rank 4 and start Mission 4-1 before level 56.</b>` : ''}`;
+  $('missionNote').innerHTML = tx`The 60 → 65 quest needs Rank 4 and Bastok Mission 4-1 (${TE('mission0:Magicite', 'Magicite')}) started. This is the easiest place to get stuck, so do missions as you level. Rank 3 also unlocks the ${TRUST()} ${SP('Ayame')}.${level >= 45 && ME.rank < 4 ? tx` <b>You are Rank ${ME.rank}: reach Rank 4 and start Mission 4-1 before level 56.</b>` : ''} ${tx`Steps, level and story of each one: ${TL('missions')}.`}`;
   $('quests').innerHTML = stepList(quests().map(([a, b, s, title, pv, body]) => ({id: `cap:${a}`, label: tx`${a} → ${b}<small>from level ${s}</small>`,
     pv: `${Q(title)}${COLON()}${pv}`, body: `<h3>${Q(title)}</h3>${body}`,
     done: level > a, need: level >= s})));
@@ -1617,8 +1618,8 @@ function drawNow() {
   const om = ORDERMETA();
   NOWDATA.order.forEach(([lv, how], k) => { const [id, ts, need] = om[k];
     if (!hasAll(ts) && need) add(5 + k / 100, `${TRUST()}: ${(how.match(/<b>(.*?)<\/b>/) || ['', lv])[1].replace(/[.。]$/, '')}`, how.replace(/<b>.*?<\/b>\s*/, ''), 'trust', id) });
-  if (level >= 45 && ME.rank < 4) add(6, tw('Bastok missions: reach Rank 4'), tx`The level 56 cap quest needs Rank 4 and Mission 4-1 started. You are Rank ${ME.rank}.`, 'caps');
-  else if (ME.rank < 3 && level >= 20) add(8.5, tw('Bastok missions'), tx`Rank 3 unlocks ${SP('Ayame')}, ${SP('Curilla')} and ${SP('Nanaa Mihgo')}. You are Rank ${ME.rank}.`, 'trust');
+  if (level >= 45 && ME.rank < 4) add(6, tw('Bastok missions: reach Rank 4'), tx`The level 56 cap quest needs Rank 4 and Mission 4-1 started. You are Rank ${ME.rank}.`, 'missions');
+  else if (ME.rank < 3 && level >= 20) add(8.5, tw('Bastok missions'), tx`Rank 3 unlocks ${SP('Ayame')}, ${SP('Curilla')} and ${SP('Nanaa Mihgo')}. You are Rank ${ME.rank}.`, 'missions');
   if (now < LOGIN_SWAP_END && !hasT('Shantotto II')) add(7, tx`Login points: ${SP('Shantotto II')}`, tx`150 points at the Greeter Moogle in Port Bastok (J-13). ${Logic.daysLeft(now, LOGIN_SWAP_END)} days left to exchange.`, 'login');
   if (now < JUBILEE_END && !hasRing('jubilee')) add(7.5, tx`Log in for the ${I(27593)}`, tx`It arrives by itself: +50% EXP while you wear it, until 31 January. Then tick it in My character.`, 'fast');
   if (level >= 6 && !['empress', 'chariot', 'emperor'].some(hasRing)) add(9.5, tw('Get an EXP band'), tx`${I(15762)} for 1,000 Conquest Points from Rabid Wolf, I.M. (Bastok Markets E-11), or free with the fifth tutorial quest's voucher.`, 'fast');
@@ -1677,20 +1678,21 @@ function drawNow() {
 let endings = store('ffxi-trial:endings:v1') === '1';
 // story texts are [English, Chinese, Japanese]; a Japanese title written into one shows only with Japanese names on
 const two = x => { const t = x[PAGES.indexOf(page)]; return jp ? t : t.replace(/ ?<span class="en" lang="ja">.*?<\/span>/g, '') };
-function drawStory() {
-  const S = STORY.chapters;
-  // {Name}: with its Japanese the first time in a chapter, alone after that
-  const names = () => {
+// {Name} in a story text: with its Japanese the first time in a chapter or a mission, alone after that
+const nameOf = en => STORY.names[en] || MISSIONS.names[en] || [D.zones[ZID[en]]?.ja, LANGS.zh.names[en]];
+const names = () => {
     const seen = new Set();
     return x => two(x).replace(/ ?\{([^}]+)\} ?/g, (m, en) => {
-      const [ja, zh] = STORY.names[en], first = !seen.has(en);
+      const [ja, zh] = nameOf(en), first = !seen.has(en);
       seen.add(en);
       if (page === 'ja') return esc(ja || en);
       const shown = page === 'zh' && zh || en, html = esc(shown) + (first && jp && ja && ja !== shown ? `<span class="en" lang="ja">${esc(ja)}</span>` : '');
       return shown === zh ? html : m.replace(`{${en}}`, () => html);   // a Chinese word needs no spaces around it
     });
-  };
-  const img = (k, cls, at) => { const p = SPICS[k]; return `<img class="${cls}" src="${p[0]}" width="${p[1]}" height="${p[2]}" alt="" loading="lazy"${at ? ` style="object-position:${at}"` : ''}>` };
+};
+const img = (k, cls, at) => { const p = SPICS[k]; return `<img class="${cls}" src="${p[0]}" width="${p[1]}" height="${p[2]}" alt="" loading="lazy"${at ? ` style="object-position:${at}"` : ''}>` };
+function drawStory() {
+  const S = STORY.chapters;
   const trial = {yes: () => `<span class="stag yes">${tw('Playable on the trial')}</span>`, part: () => `<span class="stag part">${tw('The first four missions are on the trial')}</span>`, no: () => `<span class="stag">${tw('Needs the full game')}</span>`, '': () => ''};
   const jaTitle = c => c.ja && page !== 'ja' && jp ? `<span lang="ja">${esc(c.ja)}</span>` : '';
   const person = ([who, role]) => {
@@ -1715,18 +1717,59 @@ function drawStory() {
     <p class="cnt">${tw('Retold in our own words from the Final Fantasy Wiki and BG Wiki, so small details are left out. Pictures: BG Wiki. © SQUARE ENIX CO., LTD.')}</p>`;
 }
 $('storyPane').addEventListener('click', e => { const b = e.target.closest('button'); if (b && b.dataset.jump) $(b.dataset.jump).scrollIntoView({behavior: 'smooth'}) });
-$('storyPane').addEventListener('change', e => { if (e.target.id === 'stEnd') { endings = e.target.checked; store('ffxi-trial:endings:v1', endings ? '1' : '0'); drawStory(); $('stEnd').focus() } });
+$('storyPane').addEventListener('change', e => { if (e.target.id === 'stEnd') { endings = e.target.checked; store('ffxi-trial:endings:v1', endings ? '1' : '0'); drawStory(); drawMissions(); $('stEnd').focus() } });
+
+/* the missions tab: the 60 missions of the three nations, their texts and names in missions.js */
+let nation = MISSIONS.nations.some(x => x.id === store('ffxi-trial:nation:v1')) ? store('ffxi-trial:nation:v1') : 'bastok', msAll = false;
+const MSOPEN = new Set();   // the missions opened by hand
+const MSGIL = {2: 1000, 3: 3000, 4: 5000, 5: 10000, 6: 20000, 7: 40000, 8: 60000, 9: 80000, 10: 100000};
+const MSPIC = {bastok: 'bastok', sandoria: 'ronfaure', windurst: 'windurst'};
+function drawMissions() {
+  const own = MISSIONS.nations.find(x => x.id === nation), home = nation === 'bastok';
+  const lvl = m => m.lv[1] ? tx`Lv ${m.lv[0]}–${m.lv[1]}` : tx`Lv ${m.lv[0]}`;
+  const reward = m => [tx`Rank ${m.rank}`, GIL(MSGIL[m.rank]), ...(m.rank === 5 ? [tw('an airship pass')] : m.rank === 10 ? [tw("your nation's flag")] : [])].join(' + ');
+  const row = m => {
+    const plainSay = names(), say = t => plainSay(t).replace(/[A-P]-\d{1,2}/g, '<span class="nw">$&</span>');   // a map position stays on one line
+    const key = `${nation}:${m.n}`, ja = m.name[2], rank = +m.n[0], ok = level >= m.lv[0];
+    return `<details class="ms-m" data-ms="${key}"${msAll || MSOPEN.has(key) ? ' open' : ''}><summary>${img(m.pic, '')}<b class="ms-n">${m.n}</b>
+      <span class="ms-t"><strong>${esc(two(m.name))}</strong>${jp && page !== 'ja' && ja !== two(m.name) ? `<small lang="ja">${esc(ja)}</small>` : ''}${page === 'zh' && m.name[0] !== m.name[1] ? `<small>${esc(m.name[0])}</small>` : ''}</span>
+      <span class="ms-g">${m.opt ? `<i>${tw('Can be skipped')}</i>` : ''}${m.rank ? `<i class="up">${tx`Gives Rank ${m.rank}`}</i>` : ''}${home && rank < ME.rank ? `<i class="ok">${tw('Done')}</i>` : ''}</span>
+      <span class="ms-l${ok ? ' ok' : ''}">${lvl(m)}</span></summary>
+      <div class="ms-b"><section><h3>${ic('list')}${tw('What to do')}</h3><ol>${m.steps.map(t => `<li>${say(t)}</li>`).join('')}</ol>
+        <p class="ms-w"><b>${tx`Recommended: ${lvl(m)}`}</b> ${say(m.why)}</p>${m.rank ? `<p class="ms-w"><b>${tw('Reward')}</b> ${reward(m)}</p>` : ''}</section>
+      <section><h3>${ic('story')}${tw('The story')}</h3>${img(m.pic, 'ms-p')}${m.story.map(t => `<p>${say(t)}</p>`).join('')}
+        ${m.end ? `<details class="ms-e"${endings ? ' open' : ''}><summary>${ic('eye')}<span>${tw('How it ends')}</span><small>${tw('Spoiler')}</small></summary>${m.end.map(t => `<p>${say(t)}</p>`).join('')}</details>` : ''}</section></div></details>`;
+  };
+  const group = r => `<section class="ms-r${home && r === ME.rank ? ' here' : ''}"><h2>${tx`Rank ${r}`}${home && r === ME.rank ? `<i>${tw('You are here')}</i>` : ''}${r === 6 ? `<i class="no">${tw('From here on: not on the trial')}</i>` : ''}</h2>${own.list.filter(m => +m.n[0] === r).map(row).join('')}</section>`;
+  $('missionsPane').innerHTML = `<div class="tips ms-how">
+      <div><h3>${ic('list')}${tw('How missions work')}</h3><p>${tw('Talk to a Gate Guard of your nation to get a mission. For the next one, trade crystals to a Conquest Overseer until your rank bar is full enough. Early on that is 1 to 3 crystals, from Mission 4-1 about 8 or more.')}</p></div>
+      <div><h3>${ic('chart')}${tw('Recommended level')}</h3><p>${tx`For playing alone with three ${TRUSTS_W()}. Green means ${JB(JOBS[gJob])} ${level} is high enough. In a boss battle call them again after you go in: you lose your buffs at the door.`}</p></div>
+      <div><h3>${ic('rules')}${tw('On the trial')}</h3><p>${tw('You can play up to Mission 5-2, which gives Rank 6. From 6-1 on, every nation sends you to an area of Rise of the Zilart, which the trial does not have. The rest is here for the story.')}</p></div></div>
+    <div class="ms-nat" role="group" aria-label="${tw('Nation')}">${MISSIONS.nations.map(x => `<button type="button" id="ms-${x.id}" data-nation="${x.id}" aria-pressed="${x.id === nation}">${img(MSPIC[x.id], '')}<span>${names()(Array(3).fill(`{${x.name}}`))}</span></button>`).join('')}</div>
+    <div class="sintro"><p><b>${tw('Gate Guards')}${COLON()}</b>${names()(Array(3).fill(own.guards))}</p>
+      <div class="ms-sw"><label class="tg"><input type="checkbox" id="msAll"${msAll ? ' checked' : ''}>${tw('Open every mission')}</label><label class="tg"><input type="checkbox" id="msEnd"${endings ? ' checked' : ''}>${tw('Show every ending')}</label></div></div>
+    ${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(group).join('')}
+    <p class="cnt">${tw('Levels are our own estimate from the advice on BG Wiki and the level of the enemies; not tested on a trial account. Story retold in our own words from FFXIclopedia and the Final Fantasy Wiki. Pictures: BG Wiki. © SQUARE ENIX CO., LTD.')}</p>`;
+}
+$('missionsPane').addEventListener('click', e => { const b = e.target.closest('button'); if (b && b.dataset.nation) { nation = b.dataset.nation; store('ffxi-trial:nation:v1', nation); drawMissions(); $('ms-' + nation).focus() } });
+$('missionsPane').addEventListener('change', e => {
+  const {id, checked} = e.target;
+  if (id === 'msAll') { msAll = checked; MSOPEN.clear(); drawMissions() }
+  if (id === 'msEnd') { endings = checked; store('ffxi-trial:endings:v1', endings ? '1' : '0'); drawStory(); drawMissions() }
+  if (id) $(id).focus();
+});
+$('missionsPane').addEventListener('toggle', e => { const k = e.target.dataset.ms; if (k && !msAll) MSOPEN[e.target.open ? 'add' : 'delete'](k) }, true);
 
 /* tabs and language */
-const TABS = [['now', 'Now', '今やること', '現在要做'], ['story', 'Story', '物語', '主線故事'], ['plan', 'Plan', '攻略', '攻略'], ['job', 'Job', 'ジョブ', '職業'], ['roe', 'Eminence', 'エミネンス', '功績'], ['points', 'Points', 'ポイント', '其他點數'], ['login', 'Login points', 'ログイン', '登入點數'], ['camps', 'Where to level', '狩場', '練級地點'], ['trust', 'Trust', 'フェイス', '親信'], ['fast', 'Faster fights', '効率アップ', '提升效率'], ['mounts', 'Mounts', 'マウント', '陸行鳥與坐騎'], ['gear', 'Gear', '装備', '裝備'], ['craft', 'Crafting', '合成', '合成'], ['caps', 'Level caps', '限界突破', '突破上限'], ['rov', 'Rhapsodies', '星唄', '星唄'], ['terms', 'Glossary', '用語集', '用語表'], ['rules', 'Trial rules', 'トライアル', '試玩限制']];
+const TABS = [['now', 'Now', '今やること', '現在要做'], ['story', 'Story', '物語', '主線故事'], ['missions', 'Missions', '三国ミッション', '三國任務'], ['plan', 'Plan', '攻略', '攻略'], ['job', 'Job', 'ジョブ', '職業'], ['roe', 'Eminence', 'エミネンス', '功績'], ['points', 'Points', 'ポイント', '其他點數'], ['login', 'Login points', 'ログイン', '登入點數'], ['camps', 'Where to level', '狩場', '練級地點'], ['trust', 'Trust', 'フェイス', '親信'], ['fast', 'Faster fights', '効率アップ', '提升效率'], ['mounts', 'Mounts', 'マウント', '陸行鳥與坐騎'], ['gear', 'Gear', '装備', '裝備'], ['craft', 'Crafting', '合成', '合成'], ['caps', 'Level caps', '限界突破', '突破上限'], ['rov', 'Rhapsodies', '星唄', '星唄'], ['terms', 'Glossary', '用語集', '用語表'], ['rules', 'Trial rules', 'トライアル', '試玩限制']];
 // the menu: its groups of tabs, and the line under each tab's name in its banner
-const GROUPS = [['start', () => tw('Start here'), ['now', 'plan', 'rules', 'terms']], ['story', () => tw('The story'), ['story', 'rov']],
+const GROUPS = [['start', () => tw('Start here'), ['now', 'plan', 'rules', 'terms']], ['story', () => tw('The story'), ['story', 'missions', 'rov']],
   ['level', () => tw('Level up'), ['camps', 'roe', 'fast', 'caps']], ['mine', () => tw('My character'), ['job', 'trust', 'gear', 'mounts']],
   ['earn', () => tw('Earn and make'), ['points', 'login', 'craft']]];
 const LINES = {
   now: () => tw('Your next steps, picked for your job and level.'), plan: () => tw('The whole road from level 1 to 75.'),
   rules: () => tw('What a free trial account can and can\'t do.'), terms: () => tw('The words of the game, explained in plain language.'),
-  story: () => tw('The main story of Final Fantasy XI, from the first game to the last chapter.'), rov: () => tw('The story missions the trial can play, and what they give you.'),
+  story: () => tw('The main story of Final Fantasy XI, from the first game to the last chapter.'), missions: () => tw('All 60 missions of the three nations: what to do, at what level, and what happens.'), rov: () => tw('The story missions the trial can play, and what they give you.'),
   camps: () => tw('Which area to fight in at every level.'), roe: () => tw('Tasks that pay EXP and Sparks while you play.'),
   fast: () => tw('Rings, skillchains and habits that save hours.'), caps: () => tw('The five quests that let you level past 50.'),
   job: () => tw('How each job plays alone, level by level.'), trust: () => tw('Computer allies: who to get, how, and who to call.'),
@@ -1778,7 +1821,7 @@ $('page').addEventListener('click', e => {
   page = b.dataset.page; store('ffxi-trial:page:v1', page); jp = wantJp();
   drawStatic(); all();
 });
-function all() { const f = document.activeElement && document.activeElement.id; hideTip(); MARKS.clear(); drawTabs(); drawMe(); drawStory(); drawPlan(); drawMounts(); drawJob(); drawRoe(); drawSparks(); drawPoints(); drawLogin(); drawRoute(); drawTrust(); drawFast(); drawRov(); drawTerms(); drawGear(); drawCraft(); drawCamps(); drawLevel() ; drawNow(); if (f && $(f) && document.activeElement !== $(f)) $(f).focus() }
+function all() { const f = document.activeElement && document.activeElement.id; hideTip(); MARKS.clear(); drawTabs(); drawMe(); drawStory(); drawMissions(); drawPlan(); drawMounts(); drawJob(); drawRoe(); drawSparks(); drawPoints(); drawLogin(); drawRoute(); drawTrust(); drawFast(); drawRov(); drawTerms(); drawGear(); drawCraft(); drawCamps(); drawLevel() ; drawNow(); if (f && $(f) && document.activeElement !== $(f)) $(f).focus() }
 // an old save without job levels: start from the main and support job
 if (!ME.jobs.some(Boolean)) { ME.jobs[gJob] = level; if (ME.sub >= 0) ME.jobs[ME.sub] = ME.subLv; saveMe() }
 drawStatic(); all();

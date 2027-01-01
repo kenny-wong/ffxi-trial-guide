@@ -8,8 +8,8 @@ const { openPage } = require('./fake-page.js');
 const pub = path.join(__dirname, '..', 'public');
 const read = f => fs.readFileSync(path.join(pub, f), 'utf8');
 const win = {};
-vm.runInNewContext(read('story.js') + read('storypics.js') + read('icons.js'), { window: win });
-const { STORY, STORYPICS, ICONS } = win;
+vm.runInNewContext(read('story.js') + read('missions.js') + read('storypics.js') + read('icons.js'), { window: win });
+const { STORY, MISSIONS, STORYPICS, ICONS } = win;
 // every [English, Chinese, Japanese] text of a chapter
 const texts = c => [c.name, c.line, ...c.beats.flatMap(b => [b[1], b[2]]), ...c.cast.map(p => p[1]), ...(c.end || []).slice(1)];
 const names = s => (s.match(/\{[^}]+\}/g) || []).map(x => x.slice(1, -1));
@@ -57,6 +57,7 @@ test('the Chinese story shows Japanese names beside, and the English one only wh
 
 test('every story picture is on disk and used, and every tab has an icon, a banner and a place in the menu', () => {
   const used = new Set(STORY.chapters.flatMap(c => [c.scene, ...c.figs, ...c.beats.map(b => b[0]), ...c.cast.map(p => p[0]), ...(c.end ? [c.end[0]] : [])]));
+  for (const x of MISSIONS.nations) for (const m of x.list) used.add(m.pic);
   assert.deepEqual(Object.keys(STORYPICS).filter(k => !used.has(k)), []);
   for (const [file, w, h] of Object.values(STORYPICS)) assert.ok(w && h && fs.existsSync(path.join(pub, file)), file);
   const app = read('app.js');

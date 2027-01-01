@@ -28,7 +28,7 @@ npm run deploy   # wrangler pages deploy --branch main
 
 - Plain HTML/CSS/JS, no build, no runtime dependencies. Classic scripts (not modules) so `public/index.html` also
   works from `file://`, which the user used before it was a site.
-- `public/index.html` loads `data.js`, `desc.js`, `regimes.js`, `pics.js`, `sparks.js`, `points.js`, `icons.js`, `storypics.js`, `story.js`, `zh.js`, `ja.js`, `logic.js`, `app.js` in that order (`tests/fake-page.js` and `tests/page.test.js` list them too). No inline script
+- `public/index.html` loads `data.js`, `desc.js`, `regimes.js`, `pics.js`, `sparks.js`, `points.js`, `icons.js`, `storypics.js`, `story.js`, `missions.js`, `zh.js`, `ja.js`, `logic.js`, `app.js` in that order (`tests/fake-page.js` and `tests/page.test.js` list them too). No inline script
   (CSP `script-src 'self'` in `public/_headers`); inline `style=` attributes are allowed (`style-src 'unsafe-inline'`).
   Google Fonts (Barlow; Marcellus and Noto Serif TC / JP for titles) is the only outside resource.
 - `logic.js`: DOM-free progress logic (`stepStates`, `levelRow`, `parseMe`), exported as `window.Logic` or by
@@ -71,6 +71,26 @@ scenes, and then "more detail" (2027-01-01): each chapter is told in 5 to 11 num
   figures on a white backdrop, and writes `storypics.js`, `img/story/` and `img/banner/`. Every picture must be used.
 - Facts: Final Fantasy Wiki and BG Wiki, read 2027-01-01. Sources for the last story are thin, so that chapter says
   little. The closing note quotes the producer's post of 31 December 2026 (smaller stories planned).
+
+## Missions tab (0.21.0, 2027-01-01)
+
+All 60 missions of San d'Oria, Bastok and Windurst, asked for by the user: a guide, the story and a recommended level
+for each. `missions.js` (window.MISSIONS), drawn by `drawMissions()`.
+
+- Every text is `[English, Chinese, Japanese]` with `{Name}` placeholders, as in the story. A name is looked up in
+  `STORY.names`, then `MISSIONS.names`, then the areas of `data.js` (`nameOf()`). NPC and monster names stay in Latin
+  letters in the steps, because the Japanese client shows them that way too.
+- `tests/missions.test.js` checks that the three languages name the same things and the same map positions.
+- Levels (`lv`) are for solo play with three Trusts: our own estimate from BG Wiki's advice and the enemies' levels, not
+  tested on a trial account. 4-1 must stay below 56, because the 60 to 65 cap quest needs it started.
+- The trial stops after 5-2 (Rank 6) in every nation: 6-1 needs Western Altepa Desert or Full Moon Fountain.
+- The nation shown is kept in `ffxi-trial:nation:v1`. Rows opened by hand are remembered only while the page is open.
+  Only Bastok's rows are marked Done / You are here, since My character holds the Bastok rank. Endings share the Story
+  tab's switch.
+- Steps shared by the nations (Delkfutt's Tower, the magicites, Fei'Yin, the Shadow Lord) are constants at the top.
+- Facts: BG Wiki (steps), FFXIclopedia's scripts and the Final Fantasy Wiki (story), read 2027-01-01. Japanese names
+  from the client's tables and the FF11 dictionary wiki.ffo.jp. Keep it in step with the Story tab: the ambassador of
+  3-3 is there called kidnapped, the scripts say struck down from behind in the tower.
 
 ## How a step is drawn (0.17.0, 2027-01-01)
 

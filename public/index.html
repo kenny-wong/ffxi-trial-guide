@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Bastok trial to 75: a Final Fantasy XI free trial guide</title>
-<meta name="description" content="A solo plan for a Bastok character on the Final Fantasy XI free trial, and the main story of the game in pictures: levelling to 75 with Trusts, EXP rings, Records of Eminence, Conquest Points, login points and a glossary in English and Japanese.">
+<meta name="description" content="A solo plan for a Bastok character on the Final Fantasy XI free trial, with the main story of the game in pictures and every mission of the three nations with its level: levelling to 75 with Trusts, EXP rings, Records of Eminence, Conquest Points, login points and a glossary in English and Japanese.">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/icon-192.png" type="image/png" sizes="192x192">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
@@ -28,7 +28,7 @@
 <div class="me" id="me" hidden></div></header>
 
 <div class="shell">
-<nav class="sidenav" id="side" aria-label="Guide sections"><div class="tabs" role="tablist" aria-orientation="vertical" id="tabs"></div><button class="lang" id="lang2" type="button" aria-pressed="false">JP names</button><p class="ver"><span id="ver">v0.20.0</span></p></nav>
+<nav class="sidenav" id="side" aria-label="Guide sections"><div class="tabs" role="tablist" aria-orientation="vertical" id="tabs"></div><button class="lang" id="lang2" type="button" aria-pressed="false">JP names</button><p class="ver"><span id="ver">v0.21.0</span></p></nav>
 <main id="main">
 <div class="banner" id="banner"></div>
 <section class="pane" id="p-now" role="tabpanel"><div class="band"><div class="in" id="nowPane"></div></div></section>
@@ -69,6 +69,7 @@
 </section>
 
 <section class="pane" id="p-story" role="tabpanel" hidden><div class="band"><div class="in" id="storyPane"></div></div></section>
+<section class="pane" id="p-missions" role="tabpanel" hidden><div class="band"><div class="in" id="missionsPane"></div></div></section>
 
 <section class="pane" id="p-job" role="tabpanel" hidden><div class="band"><div class="in" id="jobPane"></div></div></section>
 
@@ -158,12 +159,12 @@
   </div>
   <div class="foot" style="margin-top:20px">
     <p data-t>Unofficial fan guide, not made or endorsed by Square Enix. Checked 11 to 13 December 2026. The route comes from published guides and has not been tested on a trial account. Shop stock, prices, item levels, recipes, item texts and Japanese names come from the game's own data; shop prices change a little with your nation's conquest standing.</p>
-    <p data-t>Item icons come from the game client. Monster family pictures, Trust portraits, job artwork, mount pictures and the pictures of the Story tab and the page banners come from <a href="https://www.bg-wiki.com/ffxi/">BG Wiki</a>. FINAL FANTASY XI © SQUARE ENIX CO., LTD. Your character settings stay in your own browser.</p>
+    <p data-t>Item icons come from the game client. Monster family pictures, Trust portraits, job artwork, mount pictures and the pictures of the Story and Missions tabs and the page banners come from <a href="https://www.bg-wiki.com/ffxi/">BG Wiki</a>. FINAL FANTASY XI © SQUARE ENIX CO., LTD. Your character settings stay in your own browser.</p>
     <p data-t>Sources: <a href="https://na.store.square-enix-games.com/final-fantasy_-xi_-free-trial---digital">Square Enix free trial page</a>, and BG Wiki:
     <a href="https://www.bg-wiki.com/ffxi/Free_Trial">Free Trial</a>, <a href="https://www.bg-wiki.com/ffxi/Experience_Points">Experience Points</a>,
     <a href="https://www.bg-wiki.com/ffxi/Fields_of_Valor">Fields of Valor</a>, <a href="https://www.bg-wiki.com/ffxi/Grounds_of_Valor">Grounds of Valor</a>,
     <a href="https://www.bg-wiki.com/ffxi/Fantastic_EXPs_and_Where_to_Find_Them">EXP camps</a>, <a href="https://www.bg-wiki.com/ffxi/New_Player_Leveling_Guide">New Player Leveling Guide</a>,
-    <a href="https://www.bg-wiki.com/ffxi/Category:Trust">Trust</a>, <a href="https://www.bg-wiki.com/ffxi/Shattering_Stars">Shattering Stars</a>, <a href="https://www.bg-wiki.com/ffxi/Repeat_Login_Campaign">Repeat Login Campaign</a>; a June 2026 Red Mage speed run to 99 posted by a player; the r/ffxi thread <a href="https://www.reddit.com/r/ffxi/comments/57u6u6/planning_speedrun_to_level_99/">Planning speedrun to level 99</a> (2016); and for the story the <a href="https://finalfantasy.fandom.com/wiki/Final_Fantasy_XI">Final Fantasy Wiki</a>.</p>
+    <a href="https://www.bg-wiki.com/ffxi/Category:Trust">Trust</a>, <a href="https://www.bg-wiki.com/ffxi/Shattering_Stars">Shattering Stars</a>, <a href="https://www.bg-wiki.com/ffxi/Repeat_Login_Campaign">Repeat Login Campaign</a>; a June 2026 Red Mage speed run to 99 posted by a player; the r/ffxi thread <a href="https://www.reddit.com/r/ffxi/comments/57u6u6/planning_speedrun_to_level_99/">Planning speedrun to level 99</a> (2016); and for the story and the missions the <a href="https://finalfantasy.fandom.com/wiki/Final_Fantasy_XI">Final Fantasy Wiki</a> and <a href="https://ffxiclopedia.fandom.com/wiki/Category:Missions">FFXIclopedia</a>.</p>
   </div>
 </div></div></section>
 </main>
@@ -179,6 +180,7 @@
 <script src="icons.js"></script>
 <script src="storypics.js"></script>
 <script src="story.js"></script>
+<script src="missions.js"></script>
 <script src="zh.js"></script>
 <script src="ja.js"></script>
 <script src="logic.js"></script>

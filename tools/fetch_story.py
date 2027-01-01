@@ -121,6 +121,16 @@ SCENES = {
     "tvr-sea": "Voracious Resurgence5-5-1.png", "tvr-sword": "Voracious Resurgence6-3-2.png",
     "tvr-rebirth": "Voracious Resurgence10-6-1.png", "tvr-past": "Voracious Resurgence8-2.png",
     "tvr-odin": "Voracious Resurgence10-6-3.png", "tvr-chaos": "Voracious Resurgence11-1-1.png",
+    # the Missions tab
+    "zeruhn": "Zeruhn Mines Area.jpg", "gustaberg": "South Gustaberg Area.jpg", "palborough": "Palborough Mines Area.jpg",
+    "konschtat": "Konschtat Highlands Area.jpg", "gusgen": "Gusgen Mines header.jpg", "waughroon": "Waughroon Shrine Area.jpg",
+    "quicksand": "Quicksand Caves header.jpg", "kuftal": "Kuftal Tunnel header.jpg", "rabao": "Rabao header.jpg",
+    "ronfaure": "West Ronfaure-view.jpg", "tomb": "King Ranperre's Tomb header.jpg", "ghelsba": "Ghelsba Outpost header.jpg",
+    "ordelle": "Ordelle's Caves header.jpg", "horlais": "Horlais Peak header.jpg", "oubliette": "Bostaunieux Oubliette-view.jpg",
+    "batallia": "Batallia Downs header.jpg", "horutoto": "Inner Horutoto Ruins header.jpg", "esaruta": "East Sarutabaruta header.jpg",
+    "wsaruta": "West Sarutabaruta header.jpg", "giddeus": "Giddeus header.jpg", "shakhrami": "Maze of Shakhrami header.jpg",
+    "tahrongi": "Tahrongi Canyon Area.jpg", "toraimarai": "Toraimarai Canal header.jpg", "balga": "Balga's Dais header.jpg",
+    "walls": "Windurst Walls header.jpg", "boyahda": "The Boyahda Tree header.jpg", "kazham": "Kazham header.jpg",
 }
 # tab -> (BG Wiki file, height of the middle of the strip, 0 top to 1 bottom)
 BANNERS = {
@@ -130,6 +140,7 @@ BANNERS = {
     "mounts": ("East Sarutabaruta header.jpg", .5), "gear": ("Selbina header.jpg", .5), "craft": ("South Gustaberg Area.jpg", .5),
     "caps": ("Ru'Lude Gardens Area.jpg", .5), "rov": ("RhapsodiesIllust.jpg", .45), "terms": ("The Sanctuary of Zi'Tah Area.jpg", .5),
     "rules": ("Valkurm Dunes header.jpg", .5), "story": ("Voracious Resurgence11-2-8.png", .5),
+    "missions": ("Metalworks-consuls.jpg", .5),
 }
 
 
